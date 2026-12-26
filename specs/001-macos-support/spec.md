@@ -17,6 +17,12 @@ not answer waveod's protocol, so no pedal feature has been exercised. Of 16 test
 failed (no ARM toolchain), `test_update.py` could not run as intended (no built firmware), and
 `test_emulator.py` was not run.
 
+## Found with a pedal (2026-12-26)
+
+Firmware writes from macOS failed for three reasons, now fixed; see
+[`docs/update_troubleshooting.md`](../../docs/update_troubleshooting.md#macos-what-was-fixed). The other pedal
+features of User Story 3 still need their checklist.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - A contributor learns at once that a change broke something (Priority: P1)

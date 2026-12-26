@@ -2,6 +2,19 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- O waveod Studio no macOS grava o firmware: a pedaleira volta a ser vista depois de reiniciar no modo de
+  atualização, e as mensagens da atualização não são mais descartadas. Veja
+  [solução de problemas](docs/update_troubleshooting.md) (em inglês).
+- O waveod Studio identifica o arquivo de atualização pelo que ele contém (`waveod v0.6.0`, `Sonicake V1.2.2`), sem
+  mostrar `V122` num arquivo do waveod.
+- O app do macOS leva a versão e uma assinatura válida, e as duas interfaces guardam as configurações em
+  `~/Library/Application Support/waveodStudio`.
+- Para rodar pelos fontes, o waveod Studio agora precisa do Python 3.11 ou mais novo.
+- Para quem contribui: os testes do Studio rodam no Windows e no macOS a cada mudança (`python studio/run_tests.py`
+  localmente), e funções novas começam por uma spec (`.specify/memory/constitution.md`, `specs/`).
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

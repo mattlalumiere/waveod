@@ -21,6 +21,29 @@ Close the original editor first: the MIDI port is exclusive. The app opens it on
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
 latency [L|R|SEND|AUX|PRESET]`.
 
+## macOS
+
+The packaged app is for Apple silicon. It is signed ad hoc and not notarized, so macOS refuses a downloaded copy the
+first time: open **System Settings › Privacy & Security** and choose **Open Anyway**. Settings and update logs are
+in `~/Library/Application Support/waveodStudio` (an older `~/waveodStudio` is moved there).
+
+From the sources, with Python 3.11+ and Node 20+, from the repository root:
+
+    python3 -m venv .venv && source .venv/bin/activate
+    pip install -e "studio[web]"
+    (cd studio/ui && npm install && npm run build)
+    cd studio && python -m waveod_studio --web
+
+To build the app (the NAM converter also needs Apple's command line tools, CMake, Ninja and the repository's
+submodules):
+
+    pip install pyinstaller pywebview sounddevice pillow certifi
+    python tools/wvbuild.py clonefit
+    python tools/package_studio.py waveod-studio-macos.zip --clonefit out/clonefit/clonefit
+
+When changing `usb/coremidi.py`, check with a real pedal: the tests cannot simulate its restart or a firmware
+write (`../docs/update_troubleshooting.md` says what broke before).
+
 ## Tests
 
     python studio/run_tests.py          # from the repository root; no pedal and no build needed
@@ -77,7 +100,7 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `waveod_studio/ui/kit.py` | theme, fonts and widgets (canvas-drawn, anti-aliased by `ui/aa.py`) |
 | `waveod_studio/ui/updateview.py` | the firmware update dialog |
 | `waveod_studio/usb/htmidi.py` | the editor protocol's SysEx packets, LZO, Windows MIDI ports (winmm) |
-| `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes); `htmidi` uses it there |
+| `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes; whole messages with `MIDISend`, 2 ms apart); `htmidi` uses it there |
 | `waveod_studio/usb/qmeupdate.py` | firmware upload through the bootloader |
 | `waveod_studio/usb/fastupdate.py` | firmware update written by a pedal that runs waveod (`docs/update.md`) |
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
@@ -173,7 +196,8 @@ own update (`usb/fastupdate.py`, `../docs/update.md`) is sent the sections its f
 them itself, in seconds (cancellable until the writing begins). Any other, and one where that did not work, is
 rebooted into its bootloader and sent the four sections with the progress in packets (`usb/qmeupdate.py`, like
 the original editor; cancellable). Either way it logs every message to
-`%APPDATA%\waveodStudio\update-*.log` and lets the connection find the pedal again. The waiting screen offers it
+`update-*.log` in the settings folder (`%APPDATA%\waveodStudio`; on macOS `~/Library/Application Support/waveodStudio`;
+`../docs/update_troubleshooting.md` reads it) and lets the connection find the pedal again. The waiting screen offers it
 too when the pedal does not answer (stuck in its bootloader, another firmware) or runs an older waveod.
 `tests/test_update.py` runs it against a simulated bootloader. **Flash copy** (the same screen, read only): the whole 8 MB or the bootloader into a file, with
 the progress in KB (Cancel stops at the next read); a whole dump, or one saved before (**Open copy…**), is drawn as a

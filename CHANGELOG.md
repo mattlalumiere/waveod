@@ -2,6 +2,18 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- waveod Studio on macOS can write firmware: the pedal is seen again after it restarts into update mode, and the
+  update's messages are no longer dropped. See [troubleshooting](docs/update_troubleshooting.md).
+- waveod Studio names an update file by what it holds (`waveod v0.6.0`, `Sonicake V1.2.2`), no longer showing
+  `V122` for a waveod file.
+- The macOS app carries the version and a valid signature, and both interfaces keep settings in
+  `~/Library/Application Support/waveodStudio`.
+- waveod Studio now needs Python 3.11 or newer when run from the sources.
+- For contributors: the Studio's tests run on Windows and macOS for every change (`python studio/run_tests.py`
+  locally), and features start with a spec (`.specify/memory/constitution.md`, `specs/`).
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,
