@@ -14,6 +14,7 @@ if sys.platform != 'darwin':
     print('skipped: CoreMIDI is macOS only')
     sys.exit(0)
 
+from waveod_studio.usb import htmidi  # noqa: E402,F401  (first: it imports coremidi)
 from waveod_studio.usb import coremidi  # noqa: E402
 
 coremidi.list_ports()
