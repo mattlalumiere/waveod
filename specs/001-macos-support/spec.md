@@ -58,6 +58,10 @@ failed (no ARM toolchain), `test_update.py` could not run as intended (no built 
 - **FR-008**: [NEEDS CLARIFICATION: is Developer ID signing and notarization wanted? It needs a paid Apple
   developer account.]
 
+- **FR-009**: Studio's tooling MUST use currently supported releases: Python 3.11 (oldest) to 3.15, the newest
+  Node LTS, and current GitHub actions and packages. The firmware toolchain and LVGL are out of scope, since
+  they can change what the pedal does.
+
 ## Success Criteria
 
 - **SC-001**: A clean Mac clone reaches a passing test run by following the contributor guide alone.

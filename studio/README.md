@@ -4,7 +4,7 @@ The PC app of the waveod firmware (QME-200 / Sonicake Matribox II Pro). It talks
 (0xF, `../src/editor/wv_msgs.c`) and its own preset format (`../src/fw/wv_preset.h`), so it is not limited by
 what the original PC editor knows.
 
-Self-contained: Python 3.10+ and its standard library only (Tkinter; USB MIDI through the Windows multimedia API
+Self-contained: Python 3.11+ and its standard library only (Tkinter; USB MIDI through the Windows multimedia API
 with ctypes, or CoreMIDI on macOS). Releases bring it as an app for Windows and for macOS (`tools/package_studio.py`). The new interface (`--web`, below) adds pywebview. The visual kit, the USB MIDI transport and the firmware updater started as copies of Matribox
 Studio's (MIT licence) and live in `waveod_studio/ui` and `waveod_studio/usb`; the IBM Plex fonts are under the
 SIL Open Font License (`waveod_studio/fonts/OFL.txt`).
@@ -217,7 +217,7 @@ on the pedal, rename (F2), empty. A MIDI file comes in through a preview of what
 again when the kick / snare kit or the ending (loop or once) changes, with what was left out; nothing is written
 before "Write".
 
-    waveod-studio-web.bat                          # all of the below: finds Python 3.10+, installs pywebview,
+    waveod-studio-web.bat                          # all of the below: finds Python 3.11+, installs pywebview,
                                                    # builds the page when it changed, opens the window
     waveod-studio-web-emu.bat                      # the same on the emulated pedal (out/QME-200_waveod_grid.bin)
     python ..\tools\buildfw.py                     # that firmware from the last commit, with its ELF beside it

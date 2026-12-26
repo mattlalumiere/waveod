@@ -24,11 +24,11 @@ jobs:
       fail-fast: false              # one system's failure must not hide the other's result
       matrix:
         os: [windows-latest, macos-latest]
-        python: ['3.10', '3.13']
+        python: ['3.11', '3.15']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
 
@@ -47,6 +47,41 @@ jobs:
           python tools/version.py check
           python tools/i18n.py check --strict
 
+  package:
+    name: macOS app
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: Python packages
+        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 pillow
+
+      # fails when the app's signature does not verify
+      - name: Package
+        run: |
+          python tools/wvbuild.py clonefit
+          python tools/package_studio.py work/studio.zip --clonefit out/clonefit/clonefit
+
+      - name: The app carries the version
+        run: |
+          ditto -x -k work/studio.zip work/unzipped
+          app=work/unzipped/waveod-studio/waveod-studio.app
+          test "$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)" = "$(tr -d '[:space:]' < VERSION)"
+          codesign --verify --deep --strict $app
+
   interface:
     name: Interface on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -59,11 +94,11 @@ jobs:
       run:
         working-directory: studio/ui
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           cache-dependency-path: studio/ui/package-lock.json
 

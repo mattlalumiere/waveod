@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 
+from waveod_studio import paths
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
 from waveod_studio import clonecap as CC
@@ -50,8 +51,7 @@ DEV_URL = 'http://localhost:5173'
 NEEDS = 8                                           # the protocol of the chain screen (src/editor/wv_rig_msgs.c)
 SEARCH_S, RETRY_S, WATCH_S = 1.5, 3.0, 2.0         # looking for the pedal; a port that failed; a connected one
 LOST = 'py.link_lost'                               # the catalog's key: the message in the language of the moment
-LOG_DIR = os.path.join(os.path.expanduser('~/Library/Application Support') if sys.platform == 'darwin' else
-                       os.environ.get('APPDATA', os.path.expanduser('~')), 'waveodStudio')
+LOG_DIR = paths.data_dir()
 # the file dialogs' filters: (label's key, patterns) per kind; pywebview takes only letters, digits and spaces
 # before '(' (file_types() makes the texts, in the language of the moment)
 FILES = dict(

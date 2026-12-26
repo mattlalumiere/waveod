@@ -21,3 +21,14 @@ No product code changes (I, II). Tests need no pedal (III). No new runtime depen
 ## Not covered
 
 Firmware tests, packaging the app, and branch protection (the repository owner's setting).
+
+---
+
+# Implementation Plan: supported versions and the Mac app (User Story 2, FR-004, FR-005, FR-009)
+
+- Versions: Python minimum 3.11, CI on 3.11 and 3.15, builds on 3.15, Node 26, current actions and packages.
+- Settings: one `waveod_studio/paths.py` for both interfaces (Principle II). On macOS an existing
+  `~/waveodStudio/session.json` is copied to the new folder, and the old one is left in place.
+- Packaging: on macOS, build in a temporary folder (outside synced folders), write the version into
+  `Info.plist`, sign again (ad hoc) and fail the build if the signature does not verify.
+- CI packages the macOS app and checks it, so these stay fixed.

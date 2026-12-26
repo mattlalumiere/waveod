@@ -43,7 +43,7 @@ terms:
 | Python | the app's interpreter (PyInstaller) | PSF License |
 | pywebview | the window | BSD-3-Clause |
 | Unicorn Engine 2.1.4 | the emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
-| Capstone 5.0.6 | the disassembler (the delinker) | BSD-3-Clause |
+| Capstone 5.0.9 | the disassembler (the delinker) | BSD-3-Clause |
 
 ## Used, not included
 

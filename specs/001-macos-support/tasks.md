@@ -7,3 +7,11 @@
 - [x] T005 `studio/README.md`: the one command
 - [x] T006 Verify on a clean copy on macOS
 - [ ] T007 Verify on GitHub's Windows and macOS runners (needs a push)
+
+# Tasks: supported versions and the Mac app
+
+- [x] T008 Python 3.11 minimum (project, launcher, docs)
+- [x] T009 Current actions, Python, Node and packages in the workflows
+- [x] T010 Shared settings folder, with migration and a test
+- [x] T011 macOS package: version, signature, check in CI
+- [ ] T012 Verify locally and on GitHub
