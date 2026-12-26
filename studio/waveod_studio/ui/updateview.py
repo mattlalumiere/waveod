@@ -124,7 +124,7 @@ class UpdateDialog:
                 self.img = U.Image.load(path)
                 s = self.img.sections
                 self.file_info.configure(fg=T['muted'], text='%s · %s  ·  app %s · efeitos %s · IRs %s · presets %s' % (
-                    self.img.version, U.fmt_size(len(self.img.raw)), U.fmt_size(len(s[U.LOC_MCU])),
+                    self.img.name, U.fmt_size(len(self.img.raw)), U.fmt_size(len(s[U.LOC_MCU])),
                     U.fmt_size(len(s[U.LOC_DSP])), U.fmt_size(len(s[U.LOC_IR])), U.fmt_size(len(s[U.LOC_BANK]))))
             except (OSError, U.FirmwareError) as ex:
                 self.file_info.configure(text='Não dá para gravar: %s' % ex, fg=T['red'])

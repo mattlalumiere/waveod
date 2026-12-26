@@ -15,3 +15,9 @@
 - [x] T010 Shared settings folder, with migration and a test
 - [x] T011 macOS package: version, signature, check in CI
 - [ ] T012 Verify locally and on GitHub
+- [x] T013 macOS: see the pedal again after it restarts (usb/coremidi.py); verify a firmware write from normal mode
+- [x] T014 macOS: send with MIDISend, not MIDISendSysex, which the bootloader drops; verify a firmware write
+- [x] T015 Show waveod's own version for an update file, not the stock header's V122
+
+Verified 2026-12-26 on a Matribox II Pro from an Apple silicon Mac: a full write of waveod v0.6.0 from the stock
+firmware (138 s, one packet resent).

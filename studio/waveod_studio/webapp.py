@@ -1386,7 +1386,7 @@ class Api:
             img = U.Image.load(path)
         except (OSError, U.FirmwareError) as e:
             raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
-        return dict(path=path, file=os.path.basename(path), version=img.version, size=len(img.raw),
+        return dict(path=path, file=os.path.basename(path), version=img.name, size=len(img.raw),
                     sections=[dict(name=U.LOC_NAMES[loc], size=len(img.sections[loc])) for loc in U.ORDER])
 
     def update_firmware(self, path):
@@ -1410,7 +1410,7 @@ class Api:
                 pedal.close()
             except Exception:                       # noqa: BLE001
                 pass
-        self._set('updating', msg('py.update_writing', version=img.version))
+        self._set('updating', msg('py.update_writing', version=img.name))
         os.makedirs(LOG_DIR, exist_ok=True)
         log_path = os.path.join(LOG_DIR, 'update-%s.log' % time.strftime('%Y%m%d-%H%M%S'))
         trace = open(log_path, 'w', encoding='utf-8')
@@ -1440,12 +1440,12 @@ class Api:
                     r = fastupdate.update(port, img, fast_progress, log, cancel=lambda: self._cancel_update)
                     log('concluído (%s)' % ('o pedal gravou e reinicia' if r['written'] else 'nada a gravar'))
                     ok, same = True, not r['written']
-                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                    return dict(seconds=time.time() - t0, version=img.name, log=log_path, fast=True,
                                 written=r['written'])
                 except fastupdate.Cancelled:        # nothing written: the pedal went back to playing
                     away = False
                     log('cancelado antes de gravar')
-                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                    return dict(seconds=time.time() - t0, version=img.name, log=log_path, fast=True,
                                 written=False, cancelled=True)
                 except fastupdate.Unsupported as e:  # nothing was written: the bootloader's way
                     log('atualização rápida não usada: %s' % e)
@@ -1469,7 +1469,7 @@ class Api:
             U.run(port, up, cancel=lambda: self._cancel_update)
             log('concluído')
             ok = True
-            return dict(seconds=time.time() - t0, version=img.version, log=log_path)
+            return dict(seconds=time.time() - t0, version=img.name, log=log_path)
         except Exception as e:                      # noqa: BLE001 - shown on the page
             log('erro: %s' % e)
             raise RuntimeError(str(e) or e.__class__.__name__) from None

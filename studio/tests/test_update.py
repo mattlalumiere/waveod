@@ -361,7 +361,7 @@ def main():
     img = U.Image.load(FW)
     api = webapp.Api()
     info = api.firmware_info(FW)
-    check(info['version'] == img.version and len(info['sections']) == 4,
+    check(info['version'] == img.name and len(info['sections']) == 4,
           'firmware_info: %s %s, %s' % (info['file'], info['version'], ', '.join(
               '%s %d KB' % (s['name'], s['size'] // 1024) for s in info['sections'])))
     try:
