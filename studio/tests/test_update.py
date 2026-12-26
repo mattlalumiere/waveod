@@ -5,6 +5,8 @@ connection looks for the pedal again afterwards. Then against a simulated waveod
 pedal playing, and a failed write goes on through the bootloader. No pedal needed.
 
     python tests/test_update.py [FW.bin]
+
+FW.bin: the built out/QME-200_waveod.bin when there is one, else the stock update file in blobs/.
 """
 import os
 import struct
@@ -23,7 +25,9 @@ from waveod_studio.usb import qmeupdate as U        # noqa: E402
 
 i18n.set_language('pt-BR')                          # the messages checked below are the Portuguese ones
 
-FW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod.bin')
+BUILT = os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod.bin')
+STOCK = os.path.join(HERE, '..', '..', 'blobs', 'QME-200_FW_USB_V1.2.2.bin')
+FW = sys.argv[1] if len(sys.argv) > 1 else BUILT if os.path.exists(BUILT) else STOCK
 failed = 0
 
 
@@ -83,6 +87,7 @@ class World:
     fast = None
     jumps = 0
     opened = []
+    asked = staticmethod(lambda: None)              # run() records the page's progress here
 
 
 class AppPort:
@@ -197,6 +202,7 @@ class FastApp:
 
     def handle(self, cmd, payload):
         """the answer's payload, None for none"""
+        World.asked()
         if cmd == F.BEGIN:
             w = struct.unpack('<8I', payload)
             self.sizes, self.crcs, self.state = list(w[:4]), list(w[4:]), F.RECEIVING
@@ -263,6 +269,12 @@ def run(api):
     """one update_firmware with what the page would have seen: (result or None, error or None, progress dicts)"""
     out, err, seen = [], [], []
 
+    def record():                                   # polling alone can miss a step: the fake pedal answers at once
+        p = api.progress()
+        if p and p not in seen:
+            seen.append(p)
+    World.asked = record
+
     def go():
         try:
             out.append(api.update_firmware(FW))
@@ -271,10 +283,9 @@ def run(api):
     t = threading.Thread(target=go)
     t.start()
     while t.is_alive():
-        p = api.progress()
-        if p and p not in seen:
-            seen.append(p)
+        record()
         time.sleep(0.002)
+    World.asked = lambda: None
     return (out[0] if out else None), (err[0] if err else None), seen
 
 

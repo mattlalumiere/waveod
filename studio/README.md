@@ -21,6 +21,13 @@ Close the original editor first: the MIDI port is exclusive. The app opens it on
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
 latency [L|R|SEND|AUX|PRESET]`.
 
+## Tests
+
+    python studio/run_tests.py          # from the repository root; no pedal and no build needed
+
+The same tests run on Windows and macOS for every pull request (`.github/workflows/studio-tests.yml`). Changes
+follow `.specify/memory/constitution.md`; features start with a spec under `specs/`.
+
 ## What it does
 
 - **Presets**: the 240 places (waveod's own records, the original's presets read only, empty ones), the details

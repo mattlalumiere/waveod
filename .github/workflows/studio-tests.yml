@@ -1,0 +1,72 @@
+# waveod Studio's tests on Windows and macOS (specs/001-macos-support). The same tests run locally with
+# python studio/run_tests.py
+name: Studio tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false              # one system's failure must not hide the other's result
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Python packages
+        run: python -m pip install pywebview==6.2.1
+
+      - name: The system's MIDI API loads
+        working-directory: studio
+        run: python -c "from waveod_studio.usb import htmidi; print(htmidi.Port.__module__, htmidi.list_ports())"
+
+      - name: Tests
+        run: python studio/run_tests.py
+
+      - name: Version and translations
+        run: |
+          python tools/version.py check
+          python tools/i18n.py check --strict
+
+  interface:
+    name: Interface on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: studio/ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
