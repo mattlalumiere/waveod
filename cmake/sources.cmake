@@ -162,6 +162,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/analyzer.c
     ui/widgets/block_pills.c
     ui/widgets/card_row.c
+    ui/widgets/chain_map.c
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
     ui/widgets/list_col.c
@@ -270,4 +271,4 @@ set(WAVEOD_TEST_SOURCES
 )
 
 # the files that show the version (cmake/version.cmake)
-set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_settings.c)
+set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_menu.c ui/screens/scr_settings.c)

@@ -2,6 +2,54 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
+  um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
+  vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo
+  seguinte; o **knob 1** troca o grupo, os **knobs 2** e **3** mudam o valor. Uma linha com **›** abre uma tela
+  própria. Os doze grupos viraram oito: `Output EQ` e `Latency` estão em `Audio` (era `Input and output`),
+  `Pedal 2 jack` e `Controls` em `Pedals` (era `Expression pedals`), e `About` é um grupo como os outros. Veja
+  [Configurações globais](docs/manual/pt-br/12-global.md).
+
+- MIDI: uma ação de um CC MIDI pode agir só em um valor (`Only at one value`), como o CC 20 com valor 5, em vez de em
+  todos. Assim um só número de CC escolhe entre muitas ações: blocos, knobs, cenas, funções, moduladores e mensagens
+  MIDI. A tela do próprio CC tem o ajuste em `CC value`, que é `All` até você escolher um, na pedaleira e no waveod
+  Studio (que precisa deste firmware). As ações criadas antes funcionam como antes. Um firmware mais antigo ignora as
+  novas, e um preset salvo nele as perde, assim como o waveod Studio 0.6.0 ou anterior ao salvar os controles.
+
+- Correção: atribuir um CC MIDI a partir de um bloco, com um botão que manda 0 ao ser solto, criava a ação e a removia
+  em seguida.
+
+- Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
+  nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
+
+- Tela inicial do modo Stomp, visualização `Chain`: **BANK −**, **BANK +**, **C** e **D** agora também mostram o que
+  segurar o footswitch faz, numa segunda linha do cartão (em **C** e **D** o nome fica ao lado da letra, em fonte menor quando preciso).
+
+- A tela inicial do modo Stomp pode mostrar a cadeia de sinal. Settings › `Display` › `Stomp screen` escolhe uma de
+  três visualizações: `Cards` (como antes, o ajuste de fábrica), `Cards + badges` (os blocos da cadeia numa linha
+  abaixo da barra superior, como na tela inicial do modo Presets) ou `Chain` (a cadeia desenhada como na tela da
+  cadeia, com o nome de cada efeito, o que os pares **A + B**, **B + C**, **C + D** fazem, e então **A**, **B** e
+  **C** / **D** cortados em dois sob **BANK −** / **BANK +**). Em `Chain` a cadeia é só para ver. Guardado depois dos
+  outros ajustes (registros antigos são lidos como `Cards`); ajuste 51 para o waveod Studio, que o mostra em
+  Global › Display. Veja
+  [As visualizações da tela Stomp](docs/manual/pt-br/02-playing-live.md#as-visualizações-da-tela-stomp).
+
+- Tela inicial do modo Cenas, visualizações `Chain` e `Chain + bank`: a ponta **IN** do mapa da cadeia tem a
+  largura certa (saía tão larga quanto **OUT L**, porque o teste de largura lia além do fim do texto). O mapa agora
+  é uma peça só, compartilhada com a visualização `Chain` da tela inicial do modo Stomp.
+
+- Segunda função do footswitch: Auto off. Um footswitch ALTERNATE na segunda função volta sozinho para a primeira
+  5, 10, 15, 30 ou 60 s depois do último uso: uma pisada, um toque no cartão, ou CTRL 1-4 por MIDI ou por um
+  footswitch externo (Off = fica até você segurar). A linha Auto off da tela
+  da tecla (e do editor de controles do waveod Studio) segue o ajuste da segunda função: o do próprio preset com
+  On in this preset, o de todos os presets com Same as every preset. Guardado no fim da tabela de controles (um
+  byte por tecla), então o firmware anterior lê o resto como antes. Veja
+  [A segunda função](docs/manual/pt-br/07-controls.md#a-segunda-função).
+
+- A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
+
 ## v0.6.1
 
 Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.
