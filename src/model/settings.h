@@ -36,7 +36,8 @@ struct settings {
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
     uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
-    uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
+    uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark), or a custom
+                                               theme (fw/wv_theme.h) */
     uint8_t tuner_mono;                     /* the tuner reads one note only: no strummed view of the six strings */
     uint8_t io_vol[SETTINGS_JACKS];         /* each jack's own volume, 0..100 (100 = as it comes), enum io_jack;
                                                model/io_volume.h. JACK_INPUT and JACK_AUX: always 100, unused */
@@ -60,7 +61,7 @@ extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off),
 #define SETTINGS_CPU_CHOICES 5
 #define SETTINGS_SCENE_VIEWS 3
 #define SETTINGS_STOMP_VIEWS 3
-#define SETTINGS_THEMES 4
+#define SETTINGS_THEMES 7
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 void settings_load(struct settings *s, const struct preset_source *src);

@@ -50,6 +50,15 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
 
+- Temas próprios: o pedal guarda até oito, lista-os depois dos de fábrica em Ajustes › `Tela` › `Tema` e mostra um
+  tema vindo do computador sem gravá-lo (protocolo do editor 31). Eles são criados no waveod Studio, não no pedal;
+  o editor deles no Studio ainda não está nesta versão.
+- O protocolo do editor pode esvaziar um IR de usuário ou qualquer slot do Clone (protocolo 31).
+- Mais três temas: `Arco-íris escuro`, um escuro cinza-azulado com uma cor própria em cada footswitch, knob e cartão
+  do menu; `Arco-íris`, sobre índigo, também com contornos coloridos e blocos mais vivos; e `Quente`, marrons e
+  tangerina com contornos quentes. Ajustes › `Tela` › `Tema`, e o waveod Studio tem as cores deles.
+
+
 ## v0.6.1
 
 Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.

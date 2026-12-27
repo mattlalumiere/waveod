@@ -122,6 +122,8 @@
   "studio.py.global_not_written": "actions of every preset not written: {error}",
   "studio.py.put_failed": "preset {n} not written: {error}",
   "studio.py.erase_failed": "preset {n} not deleted: {error}",
+  "studio.py.theme_failed": "theme not stored: {error}",
+  "studio.py.delete_failed": "slot {n} not emptied",
   "studio.py.live_failed": "preset {n} did not take the controls: {error}",
   "studio.py.erase_undo_gone": "There is no deletion of {label} to undo.",
   "studio.py.erase_undo_taken": "{label} holds another preset now: the deleted one was not put back.",

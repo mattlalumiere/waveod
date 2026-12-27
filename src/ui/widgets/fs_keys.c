@@ -88,6 +88,7 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
     c->name_set = c->sub_set = c->foot_set = 0;
     c->big_fits = 1;
     c->warn = 0;
+    c->pos = (int8_t)(key[0] >= 'A' && key[0] <= 'D' && !key[1] ? key[0] - 'A' : -1);
     c->broken = 0;
     c->box = theme_box(parent, x, y, w, h, C_SURFACE);
     lv_obj_set_style_radius(c->box, R_CARD, 0);
@@ -163,8 +164,8 @@ void fs_card_paint(struct fs_card *c, uint32_t bg, uint32_t ring, uint32_t key)
 {
     ring = c->ring ? c->ring : ring;
     theme_set_bg(c->box, bg);
-    theme_set_border(c->box, ring ? ring : bg);
-    theme_set_color(c->key, key);
+    theme_set_border(c->box, ring ? ring : bg == C_SURFACE ? theme_edge(c->pos, bg) : bg);
+    theme_set_color(c->key, key == C_SECOND || (key == C_PRIMARY && bg == C_SURFACE) ? theme_ink(c->pos, key) : key);
 }
 
 /* shown or hidden only when that changes: a refresh that changes nothing redraws nothing */
@@ -584,7 +585,7 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
     int own = control_table_colour(tab, key, mode, alt);
     uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT;
     uint32_t bg = !on ? C_SURFACE : own ? fs_dim(col) : menu >= 0 ? theme_menu_dim(menu) : C_ACCENT_BG;
-    fs_card_paint(c, bg, 0, on ? C_PRIMARY : C_SECOND);
+    fs_card_paint(c, bg, on ? theme_lit_ring(col) : 0, on ? C_PRIMARY : C_SECOND);
     /* the dot: filled while on (or when the key runs something without a state), a ring while off; BANK - / + only
        with a state or a colour of their own (the bank steps are their usual job) */
     int dot = w.kind != FSK_NOTHING && (key < CK_BANK_DOWN || state >= 0 || own);

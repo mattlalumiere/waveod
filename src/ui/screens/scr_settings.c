@@ -34,6 +34,7 @@
 #include "ui/images/icons.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
+#include "fw/wv_theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
@@ -41,6 +42,31 @@
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
+
+/* The built-in themes, then the custom ones waveod Studio stored: picked here, made only there. */
+static uint8_t theme_step(uint8_t theme, int d)
+{
+    uint8_t list[THEME_COUNT + WV_THEMES];
+    int n = 0, at = 0;
+    for (int i = 0; i < THEME_COUNT + WV_THEMES; i++) {
+        int v = i < THEME_COUNT ? i : WV_THEME_FIRST + i - THEME_COUNT;
+        if (i >= THEME_COUNT && !wv_theme_get(i - THEME_COUNT))
+            continue;
+        if (v == theme)
+            at = n;
+        list[n++] = (uint8_t)v;
+    }
+    return list[((at + d) % n + n) % n];
+}
+
+static void theme_name(uint8_t theme, char *out, unsigned size)
+{
+    const uint8_t *r = theme >= WV_THEME_FIRST ? wv_theme_get(theme - WV_THEME_FIRST) : 0;
+    if (r)
+        lv_snprintf(out, size, "%.*s", r[2], (const char *)r + 3);
+    else
+        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (theme < THEME_COUNT ? theme : 0)));
+}
 
 #ifndef WAVEOD_VERSION
 #define WAVEOD_VERSION "dev"
@@ -443,7 +469,7 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     case R_THEME:                           /* ui_tick builds every screen again in its colours */
         if (d) {
-            st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
+            st->theme = theme_step(st->theme, d);
             settings_apply(st);
         }
         break;
@@ -628,7 +654,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
     case R_THEME:
-        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (st->theme < THEME_COUNT ? st->theme : 0)));
+        theme_name(st->theme, out, size);
         return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
@@ -975,7 +1001,8 @@ static void refresh(struct ui_ctx *ui)
     for (int i = 0; i < GROUPS; i++) {
         int on = i == s.sel;
         theme_set_bg(s.group[i], on ? C_ACCENT_BG : C_SURFACE);
-        theme_set_icon(s.icon[i], groups[i].icon, on ? C_ACCENT : C_SECOND);
+        theme_set_icon(s.icon[i], groups[i].icon, on ? C_ACCENT : theme_ink(i, C_SECOND));
+        theme_outline(s.group[i], on ? 0 : theme_edge(i, 0));
         theme_set_color(s.name[i], on ? C_ACCENT : C_PRIMARY);
     }
     list_col_clamp(&s.top, VIS, group_rows(s.sel));

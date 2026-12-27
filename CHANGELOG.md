@@ -49,6 +49,15 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
+- Custom themes: the pedal keeps up to eight, lists them after the built-in ones in Settings › `Display` › `Theme`
+  and shows a theme from the computer without storing it (editor protocol 31). They are made in waveod Studio, not
+  on the pedal; the Studio's editor for them is not in this version yet.
+- The editor protocol can empty a user IR or any Clone slot (protocol 31).
+- Three more themes: `Dark Rainbow`, a slate dark theme with a colour of its own on each footswitch, knob and menu
+  card; `Rainbow`, on indigo, with coloured outlines as well and brighter blocks; and `Warm`, browns and tangerine
+  with warm outlines. Settings › `Display` › `Theme`, and waveod Studio has their colours.
+
+
 ## v0.6.1
 
 Hold a setting to go back to its saved value, and waveod Studio writes firmware on macOS.

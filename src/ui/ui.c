@@ -890,12 +890,11 @@ static void relang(void)
 
 /* The theme changed. What lives on the top layer is made once (the bar, the sheets, the toast, the notices): its
    colours are turned into the new theme's where they stand. */
-_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id");
+_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id or a custom place");
 static void retheme(void)
 {
-    int from = theme_current();
     theme_set(ctx.settings->theme);
-    theme_recolour(lv_layer_top(), from);
+    theme_recolour(lv_layer_top());
     top_bar_retheme();
     rebuild();
 }
@@ -1062,10 +1061,10 @@ SDRAM_FUNC void ui_tick(void)                               /* main loop: SDRAM 
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
-        if (ctx.settings->theme != theme_current())
-            retheme();
         ui_changed();
     }
+    if (theme_changed(ctx.settings->theme))     /* the setting, or a theme from waveod Studio */
+        retheme();
     if (ctx.rig->gen != rig_gen || globals_generation() != globals_gen) {      /* changed elsewhere (the editor) */
         rig_gen = ctx.rig->gen;
         globals_gen = globals_generation();

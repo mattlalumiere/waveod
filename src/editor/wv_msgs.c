@@ -88,6 +88,7 @@
  *                                                                     over the physical controls (input/remote.h)
  *                                                                     until the next one or 2 s without any
  *   0x1F000022..26 the favorites (protocol 17, wv_fav_msgs.c)
+ *   0x1F000034..38 custom themes, user IR / Clone slot deletion (protocol 31, wv_theme_msgs.c)
  *   0x1F000021 screen  {u32 first row, u32 rows}                 -> {u32 first row, u32 rows, the pixels row by
  *                                                                     row, u32 0x00RRGGBB each}; at most 4 rows a
  *                                                                     message (the picture last shown)
@@ -162,7 +163,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 30                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 31                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -188,7 +189,8 @@
                                                wv_fw_msgs.c), 27: the long IR 2 Clone captures (WV_CLONE_LONG),
                                                28: block links that flip their block (CB_TOGGLE), 29: what each
                                                block does to the level (0x1F00002E, wv_levels_msgs.c), 30: a MIDI
-                                               key's links for one value of its CC (CW_VALUE) */
+                                               key's links for one value of its CC (CW_VALUE), 31: custom themes and
+                                               user IR / Clone slot deletion (wv_theme_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };
@@ -845,6 +847,11 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_FAV_PUT:
     case CMD_WV_FAV_OF:
     case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
+    case CMD_WV_THEMES:
+    case CMD_WV_THEME_GET:
+    case CMD_WV_THEME_PUT:
+    case CMD_WV_THEME_SHOW:
+    case CMD_WV_MEDIA_DELETE: msg_waveod_themes(m); break;
     default: msg_waveod_rig(m); break;
     }
 }

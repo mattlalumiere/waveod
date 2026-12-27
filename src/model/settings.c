@@ -1,3 +1,4 @@
+#include "fw/wv_theme.h"
 #include "model/settings.h"
 #include "engine/audio_engine.h"
 #include "engine/cabir.h"
@@ -125,7 +126,8 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->ctl_list = o.ctl_list == 1;
     s->cpu_clock = o.cpu_clock < SETTINGS_CPU_CHOICES ? o.cpu_clock : 0;
     s->scene_view = o.scene_view < SETTINGS_SCENE_VIEWS ? o.scene_view : 0;
-    s->theme = o.theme < SETTINGS_THEMES ? o.theme : 0;
+    s->theme = o.theme < SETTINGS_THEMES ||
+               (o.theme >= WV_THEME_FIRST && o.theme < WV_THEME_FIRST + WV_THEMES) ? o.theme : 0;
     s->tuner_mono = o.tuner_mono == 1;
     for (int j = 0; j < SETTINGS_JACKS; j++)
         if (j != JACK_INPUT && j != JACK_AUX)
