@@ -22,6 +22,7 @@ ERRORS = ('', 'not the moment for it', 'the bootloader is not locked in the flas
           'the flash does not read back what was written', 'the mark could not be written')
 SECTIONS = U.FILE_ORDER                         # the pedal's section numbers are the file's order
 CHECK_EVERY = 0x40000                           # bytes sent between two looks at how far they came
+ONE_PACKET = htmidi.CHUNK - 24                  # data bytes of a message that fits one packet (160)
 SILENT = 6.0                                    # s without an answer while the pedal writes
 RESTART = 5.0                                   # s for the pedal to leave the port once it is done
 
@@ -66,10 +67,12 @@ def packets(msg, flag=htmidi.FLAG_DATA):
 
 
 def ask(port, cmd, payload=b'', timeout=4.0, tries=1):
+    """one request and the status it gets back. A NAK is passed over: the requests are one packet each, so it speaks
+    of data sent before, and the status says how far that came"""
     for attempt in range(tries):
         try:
             return parse(htmidi.transact(port, cmd, payload, flag=htmidi.FLAG_REQ, want=cmd, timeout=timeout,
-                                         gap=0.0, log=lambda *a: None))
+                                         gap=0.0, log=lambda *a: None, naks=False))
         except TimeoutError:
             if attempt == tries - 1:
                 raise
@@ -135,6 +138,11 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
                     raise give_up(Unsupported('section %d does not get past %d' % (s, at)))
                 if st['got'][s] != end:
                     log('fast update: section %d at %d, not %d: sent again from there' % (s, st['got'][s], end))
+                    if chunk > ONE_PACKET:
+                        # macOS lets several programs use the port, and a request of another one that arrives between
+                        # the packets of a message makes the pedal drop it. A message of one packet cannot be split
+                        log('fast update: is another program using the pedal? Going on in one-packet messages')
+                        chunk = ONE_PACKET
                 sent += max(st['got'][s] - at, 0)
                 at = st['got'][s]
                 progress('send', sent, total, SECTIONS[s])
