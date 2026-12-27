@@ -41,13 +41,16 @@ from waveod_studio.assistant.local import SERVER as LOCAL_SERVER
 from waveod_studio.api.drums import DrumOps
 from waveod_studio.api.favorites import FavoriteOps
 from waveod_studio.api.files import file_types
+from waveod_studio.api.layouts import LayoutOps
 from waveod_studio.api.library import LibraryOps
 from waveod_studio.api.media import MediaOps
+from waveod_studio.api.remote import RemoteOps
 from waveod_studio.api.sounds import SoundOps
 from waveod_studio.api.storage import StorageOps
 from waveod_studio.api.themes import ThemeOps
 from waveod_studio.api.views import module_view
 from waveod_studio.i18n import tr
+from waveod_studio.remote import autostart, owner
 from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
@@ -369,13 +372,16 @@ def pack_choices(choices):
 
 
 class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, ThemeOps, AssistantOps,
-          LocalModelOps):
+          LocalModelOps, LayoutOps, RemoteOps):
     """What the page may call (docs/studio_api.md). Public methods, the inherited ones included, are exposed to
     JavaScript; they return plain data or raise with a message for the user. The subjects are in api/; here are the
     connection and the operations not moved there yet."""
 
-    def __init__(self, emu=None, port=None):
+    def __init__(self, emu=None, port=None, standby=False):
+        """standby: leave the pedal alone until _take() (the headless service, while the Studio runs)"""
         self._emu, self._port = emu, port
+        self._standby = standby
+        self._pedal_lock = owner.pedal_lock()       # one process at a time has the pedal's port
         self._lock = threading.Lock()               # one call to the pedal at a time
         self._pedal = None
         self._info = None
@@ -460,7 +466,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             self._booted.set()
             return
         while not self._closing:
-            if self._updating:
+            if self._updating or self._standby:
                 wait = WATCH_S
             elif self._pedal is None:
                 self._try()
@@ -496,6 +502,16 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         if len(outs) > 1:
             self._set('searching', msg('py.link_many', ports=', '.join(outs)))
             return
+        if not self._pedal_lock.acquire():          # another waveod process has it (on macOS the port would open)
+            self._set('busy', msg('py.link_busy'), name=outs[0])
+            return
+        try:
+            self._open(outs)
+        finally:
+            if self._pedal is None:
+                self._pedal_lock.release()
+
+    def _open(self, outs):
         try:
             pedal = P.Pedal(self._port).__enter__()
         except RuntimeError as e:
@@ -532,6 +548,9 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
     def _attach(self, pedal, info):
         self._sticky = ''
         with self._lock:
+            if self._standby:                       # asked to stand aside while the port was opening
+                pedal.close()
+                return
             self._pedal, self._info = pedal, info
             self._connections += 1
         self._set('connected', '', name=pedal.name, version=info['version'], protocol=info['protocol'])
@@ -546,8 +565,26 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
                 pedal.close()
             except Exception:                       # noqa: BLE001 - its handles may be gone with the device
                 pass
+        self._pedal_lock.release()
         self._sticky = why
         self._set('searching', msg(why))
+        self._wake.set()
+
+    def _leave(self):
+        """give the pedal up (the Studio opened): after the call under way"""
+        self._standby = True
+        with self._lock:
+            pedal, self._pedal = self._pedal, None
+        if pedal is not None:
+            try:
+                pedal.close()
+            except Exception:                       # noqa: BLE001
+                pass
+        self._pedal_lock.release()
+        self._set('searching', msg('py.link_none'))
+
+    def _take(self):
+        self._standby = False
         self._wake.set()
 
     def _call(self, fn):
@@ -970,6 +1007,8 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         if self._emu:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
+        if not self._pedal_lock.acquire(wait=3.0):
+            raise RuntimeError(tr('py.link_busy'))
         self._updating, self._cancel_update = True, False
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
@@ -1502,6 +1541,8 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
     def _close(self):
         self.t3k_cancel()                           # its window would keep the process alive
         self._ai_door(False)                        # the assistant app's door closes with the Studio
+        if self._serving is not None:
+            self._serving.close('quit' if self._standby else 'handover')
         self._lm_cancel = True
         LOCAL_SERVER.stop()                         # and so does the local model's server
         self._reamp.close()
@@ -1515,6 +1556,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
                 pedal.close()
             except Exception:                       # noqa: BLE001 - closing anyway
                 pass
+        self._pedal_lock.release()
 
 
 def fresh_page(index, storage):
@@ -1563,7 +1605,11 @@ def main(argv=None):
     if not a.dev and not os.path.exists(index):
         print(tr('py.page_missing'), file=sys.stderr)
         return 1
+    if not a.emu:
+        owner.claim_studio()                        # the headless service stands aside while this process lives
     api = Api(a.emu, a.port)
+    autostart.repair()                              # the app may have moved since the login entry was made
+    api._remote_host().watch()                      # serves only while remote control is on
     LOCAL_SERVER.stop_on_signals()
     api._ai_resume()
     window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=api, width=1440,

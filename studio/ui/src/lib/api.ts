@@ -7,9 +7,19 @@ import type {
   BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem,
+  LiveState, RemoteAction, RemoteChanges, RemoteLayout, RemoteLevel, RemotePairing, RemoteStatus,
 } from './types';
 
 export interface Backend {
+  // remote control from a phone: its switch, pairing and the paired phones
+  remoteStatus(): Promise<RemoteStatus>;
+  remoteSet(changes: RemoteChanges): Promise<RemoteStatus>;
+  remotePairStart(): Promise<void>;
+  remotePairState(): Promise<RemotePairing>;
+  remotePairAnswer(allow: boolean, code: string): Promise<boolean>;
+  remotePairCancel(): Promise<void>;
+  remoteDeviceSet(id: string, level: RemoteLevel): Promise<RemoteStatus>;
+  remoteDeviceRemove(id: string): Promise<RemoteStatus>;
   // the page's own preferences (kept between runs) and its language, for the backend's messages
   prefs(): Promise<Record<string, unknown>>;
   aiStatus(): Promise<AiStatus>;
@@ -187,6 +197,19 @@ export interface Backend {
 }
 
 interface PyApi {
+  remote_status(): Promise<RemoteStatus>;
+  remote_set(changes: RemoteChanges): Promise<RemoteStatus>;
+  remote_pair_start(): Promise<null>;
+  remote_pair_state(): Promise<RemotePairing>;
+  remote_pair_answer(allow: boolean, code: string): Promise<boolean>;
+  remote_pair_cancel(): Promise<null>;
+  remote_device_set(device_id: string, level: RemoteLevel): Promise<RemoteStatus>;
+  remote_device_remove(device_id: string): Promise<RemoteStatus>;
+  live_state(): Promise<LiveState>;
+  layouts(): Promise<{ layouts: RemoteLayout[] }>;
+  layout_save(layout: RemoteLayout): Promise<RemoteLayout>;
+  layout_delete(id: string): Promise<null>;
+  run_action(action: RemoteAction): Promise<null>;
   prefs(): Promise<Record<string, unknown>>;
   set_prefs(changes: Record<string, unknown>): Promise<null>;
   sound_catalog(): Promise<SoundCatalog>;
@@ -361,6 +384,14 @@ function waitForPywebview(ms: number): Promise<PyApi | null> {
 
 class PyBackend implements Backend {
   constructor(private api: PyApi) {}
+  remoteStatus() { return this.api.remote_status(); }
+  remoteSet(changes: RemoteChanges) { return this.api.remote_set(changes); }
+  async remotePairStart() { await this.api.remote_pair_start(); }
+  remotePairState() { return this.api.remote_pair_state(); }
+  remotePairAnswer(allow: boolean, code: string) { return this.api.remote_pair_answer(allow, code); }
+  async remotePairCancel() { await this.api.remote_pair_cancel(); }
+  remoteDeviceSet(id: string, level: RemoteLevel) { return this.api.remote_device_set(id, level); }
+  remoteDeviceRemove(id: string) { return this.api.remote_device_remove(id); }
   prefs() { return this.api.prefs(); }
   aiStatus() { return this.api.assistant_status(); }
   aiSetKey(provider: AiProvider, key: string) { return this.api.assistant_set_key(provider, key); }

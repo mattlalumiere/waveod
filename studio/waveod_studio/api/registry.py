@@ -97,6 +97,13 @@ SUBJECTS = {
         'theme_remove': (WRITE, ASK, 31, 'Empties the place. A copy goes to the vault first.'),
         'theme_use': (WRITE, NONE, 31, 'The Theme setting only.'),
     },
+    'Remote control': {
+        **_plain(LOCAL, 'remote_status', 'remote_pair_state', 'remote_pair_answer', 'remote_pair_cancel',
+                 'remote_device_set', 'remote_device_remove', 'layouts', 'layout_save', 'layout_delete'),
+        **_plain(NET, 'remote_set', 'remote_pair_start'),
+        **_plain(READ, 'live_state'),
+        'run_action': (LIVE, NONE, 0, ''),
+    },
     'Assistant': {
         **_plain(LOCAL, 'assistant_status', 'assistant_cancel_sign_in', 'assistant_disconnect', 'assistant_offered',
                  'assistant_app', 'assistant_open', 'assistant_service', 'assistant_local_progress',

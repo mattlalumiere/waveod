@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio: remote control from a phone. Turned on in **Pedal › Remote control**, the waveod apps for iPhone and
+  Android control the pedal over your network: presets, stomps and scenes, footswitches and MIDI, in layouts you can
+  change. Off until you turn it on, only for phones you pair, and it can run at login without the window
+  (`python -m waveod_studio service run`). See [Remote control](docs/remote.md).
+
 - Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
   one per row with its name and value in full, in place of large group cards on two pages with three settings at a
   time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next
