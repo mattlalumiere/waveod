@@ -130,6 +130,8 @@ def main():
          '--paths', STUDIO,
          '--add-data', '%s%swaveod_studio/web' % (os.path.join(PKG, 'web'), sep),
          '--add-data', '%s%swaveod_studio/fonts' % (os.path.join(PKG, 'fonts'), sep),
+         '--add-data', '%s%swaveod_studio' % (os.path.join(PKG, 'catalog.json'), sep),
+         '--add-data', '%s%swaveod_studio' % (os.path.join(PKG, 'themes_builtin.json'), sep),
          '--add-binary', '%s%s.' % (clonefit, sep),
          '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
          '--distpath', dist, '--workpath', os.path.join(WORK, 'build'),

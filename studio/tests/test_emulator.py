@@ -75,6 +75,9 @@ def main():
     ap.add_argument('--elf', help='the firmware''s ELF (default: FW.elf beside it, else build/fw''s)')
     a = ap.parse_args()
     from waveod_studio.emulated import firmware_elf
+    from waveod_studio import vault                          # deletes here keep their copies out of the user's folder
+    copies = tempfile.mkdtemp()
+    vault.root = lambda: copies
     w = ce.Waveod(a.fw, a.elf or firmware_elf(a.fw))
     p = Pedal(transport=EmuTransport(w), timeout=60)
 
@@ -354,13 +357,65 @@ def main():
     favorites(p)
     fx_loop(p)
     custom_themes(p, w)
+    studio_themes(p, w)
     lanes(p)
     live_controls(p)
     sound_editing(p)
     preset_meter(p, w)
     levels(p, w)
+    assistant_patch(p, vault)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def assistant_patch(p, vault):
+    """a sound of the AI Assistant put on the pedal: tried, saved, added to (api/assistant.py)"""
+    from waveod_studio import catalog as C
+    from waveod_studio.api.assistant import AssistantOps, PRESET_EMPTY
+    from waveod_studio.assistant import sounds as S
+    cat = C.load()
+    blocks = []
+    for tag in ('AMP', 'CAB', 'DLY'):
+        item = next(m for m in cat['menus'] if m['tag'] == tag)['items'][0]
+        q = item['params'][0]
+        blocks.append(dict(menu=tag, model=item['name'], on=tag != 'DLY', params=[dict(name=q['name'], value=q['max'])]))
+    option = S.validate(dict(note='', options=[dict(name='TRY %d' % i, why='', tempo=93, blocks=blocks)
+                                                for i in range(4)]), cat)['options'][0]
+    ops = AssistantOps.__new__(AssistantOps)
+    ops._call = lambda fn: fn(p)
+    place = next(i for i, x in enumerate(p.presets()) if p.get(i)[0] == PRESET_EMPTY)
+    r = ops.assistant_apply(option, place, 'new', True)
+    now = p.rig()
+    names = [b['on'] for b in sorted(now['blocks'], key=lambda b: b['cell'])]
+    check(r['skipped'] == [] and now['dirty'] and names == [True, True, False] and p.get(place)[0] == PRESET_EMPTY,
+          'assistant: a sound is on the edited preset, its delay off, nothing stored')
+    ops.assistant_save(place)
+    check(wvpreset.Preset.decode(p.get(place)[1]).name == 'TRY 0', 'assistant: saved into the empty place')
+    # a place the person picked that holds a preset: built over it, not onto it, and what was there is kept
+    taken = next(i for i, x in enumerate(p.presets()) if i != place and p.get(i)[0] != PRESET_EMPTY)
+    kept, held = len(vault.items()), p.get(taken)[1]
+    ops.assistant_apply(option, taken, 'replace', True)
+    check(p.rig()['index'] == taken and len(p.rig()['blocks']) == 3 and p.get(taken)[1] == held,
+          'assistant: tried on a taken place, nothing stored yet')
+    ops.assistant_save(taken)
+    check(wvpreset.Preset.decode(p.get(taken)[1]).name == 'TRY 0' and len(vault.items()) == kept + 1,
+          'assistant: overwritten once saved, the old preset in the vault')
+    ops.assistant_apply(option, place, 'replace', True)
+    before = len(vault.items())
+    ops.assistant_apply(option, place, 'add', True)
+    check(len(p.rig()['blocks']) == 6, 'assistant: added after the preset\'s own blocks')
+    ops.assistant_save(place)
+    check(len(vault.items()) == before + 1, 'assistant: the replaced preset went to the vault')
+    try:
+        ops.assistant_apply(option, place, 'new', True)
+        check(False, 'assistant: a new preset in a used place')
+    except RuntimeError:
+        check(True, 'assistant: a new preset does not go over a used place')
+    try:
+        ops.assistant_apply(dict(option, blocks=option['blocks'] * 3), place, 'add', True)
+        check(False, 'assistant: too many blocks')
+    except RuntimeError:
+        check(len(p.rig()['blocks']) == 6, 'assistant: no room, so nothing is changed')
 
 
 def preset_meter(p, w):
@@ -1046,6 +1101,52 @@ def custom_themes(p, w):
         check(False, 'user IR 21 refused')
     except PedalError:
         check(True, 'user IR 21 refused')
+
+
+def studio_themes(p, w):
+    """the Studio's theme operations and its deletes with a copy first (webapp.Api), on the firmware"""
+    if p.info()['protocol'] < 31:
+        return
+    from waveod_studio import vault, webapp
+    folder = tempfile.mkdtemp()
+    real, vault.root = vault.root, lambda: folder
+    webapp.Api._watch = lambda self: None
+    api = webapp.Api()
+    api._pedal, api._info = p, dict(protocol=p.info()['protocol'])
+    try:
+        mine = themes.derive('Sea', 0x08141c, 0x10242f, 0xdff6ff, 0x2ad1c8, hues=[0x2ad1c8] * 6, outline=True)
+        st = api.theme_install(mine, 7)
+        check(st['themes'] == [dict(place=7, base=mine['base'], name='Sea')] and api.theme_read(7)['roles'] == mine['roles'],
+              'Studio: installed and read back')
+        check(api.theme_use(themes.FIRST + 7)['chosen'] == themes.FIRST + 7, 'Studio: chosen')
+        api.theme_preview(mine)
+        w.play(0.5)
+        check(len(api.theme_picture()['data']) > 600000, 'Studio: the picture of the screen')
+        api.theme_preview_end()
+        check(api.theme_remove(7)['themes'] == [], 'Studio: removed')
+        copy = next(v for v in api.vault_list() if v['kind'] == 'theme')
+        check(api.vault_restore(copy['id'])['place'] == 7 and api.theme_read(7)['name'] == 'Sea', 'Studio: put back')
+        api.theme_remove(7)
+
+        data = bytes(range(256)) * 16
+        p.write_ir(18, 'KEEP', data)
+        api.ir_delete(18)
+        copy = next(v for v in api.vault_list() if v['kind'] == 'ir')
+        check(p.user_irs()[18] is None, 'Studio: IR deleted')
+        api.vault_restore(copy['id'])
+        check(p.user_irs()[18]['data'] == data, 'Studio: IR back, byte for byte')
+        api.ir_delete(18)
+
+        slot = 30
+        p.write_clone(slot, 'KEEPNAM', data)
+        api.capture_delete(slot)
+        copy = next(v for v in api.vault_list() if v['kind'] == 'capture')
+        api.vault_restore(copy['id'])
+        from waveod_studio import pack
+        check(pack._clone_data(p, [slot])[slot]['data'][:len(data)] == data, 'Studio: capture deleted and back')
+        api.capture_delete(slot)
+    finally:
+        vault.root = real
 
 
 if __name__ == '__main__':
