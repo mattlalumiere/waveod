@@ -2,6 +2,13 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- `A–D` no mapa dos footswitches: um toque faz A a D chamarem as cenas 1 a 4, ao segurar (o toque continua fazendo o
+  que fazia) ou no próprio toque, neste preset ou em todos, e tira de novo. Veja
+  [A a D como chaves de cena](docs/manual/pt-br/07-controls.md#a-a-d-como-chaves-de-cena).
+- O buffer do looper ficou 5 KB menor, para caber isto. Ele continua gravando 179 s, ou 89 s em estéreo.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

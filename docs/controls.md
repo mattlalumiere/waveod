@@ -192,6 +192,11 @@ the global ones out. MENU turns move the cursor over the rows, MENU press (or a 
 (the pairs straight away, without KEY), EFX shows the next mode, dragging scrolls. On the global table the same,
 without the active preset's key, the modulators and KNOBS.
 
+A–D (right of C+D; in the list view a row under EXT FS 2; preset and stomp mode): a sheet that makes A-D scenes 1-4 in
+the mode shown, on HOLD (PRESS stays) or on PRESS (what it did goes; HOLD stays), in this preset or in every preset
+(on the global table only the latter; stored at once from a preset's map). An ALTERNATE key is made FREE. REMOVE takes
+the scenes out; on the global table preset mode gets its preset links back.
+
 A second page, CONTROLS · MODULATORS (on a preset only): a card per modulator, MOD 1-4, with its type and rate,
 a small drawing of it playing and its first link (+n for the others); a card opens the modulators screen on it
 (Modulators, below). MENU turns go on from KNOBS to MOD 1-4 and the page follows; swipe sideways or tap a page's

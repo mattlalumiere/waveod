@@ -2,6 +2,13 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- `A–D` on the footswitch map: one tap makes A to D recall scenes 1 to 4, on a long press (a press keeps doing what it
+  did) or on the press itself, in this preset or in every preset, and takes it out again. See
+  [A to D as scene switches](docs/manual/07-controls.md#a-to-d-as-scene-switches).
+- The looper buffer is 5 KB shorter, room for this. It still records 179 s, or 89 s in stereo.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,
