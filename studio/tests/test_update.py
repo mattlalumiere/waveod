@@ -429,11 +429,12 @@ def main():
     except ImportError:
         print('  (pywebview not installed: file filters not checked)')
     else:
+        from waveod_studio.api.files import FILES, file_types
         bad, seen = [], 0
         for lang in i18n.STRINGS:                   # every language's labels
             i18n.set_language(lang)
-            for kind in webapp.FILES:
-                for t in webapp.file_types(kind):
+            for kind in FILES:
+                for t in file_types(kind):
                     seen += 1
                     try:
                         parse_file_type(t)
