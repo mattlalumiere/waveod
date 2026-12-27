@@ -1622,6 +1622,9 @@ export type MsgKey =
   | 'top.theme_midnight'
   | 'top.theme_carbon'
   | 'top.theme_light'
+  | 'top.theme_dark_rainbow'
+  | 'top.theme_rainbow'
+  | 'top.theme_warm'
   | 'global.sub'
   | 'global.sending'
   | 'global.go_pedal'
@@ -3592,6 +3595,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "top.theme_midnight": "Midnight",
     "top.theme_carbon": "Carbon",
     "top.theme_light": "Light",
+    "top.theme_dark_rainbow": "Dark Rainbow",
+    "top.theme_rainbow": "Rainbow",
+    "top.theme_warm": "Warm",
     "global.sub": "The pedal's own settings, the same in every preset",
     "global.sending": "sending…",
     "global.go_pedal": "Go to the Pedal tab",
@@ -5561,6 +5567,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "top.theme_midnight": "Meia-noite",
     "top.theme_carbon": "Carbono",
     "top.theme_light": "Claro",
+    "top.theme_dark_rainbow": "Arco-íris escuro",
+    "top.theme_rainbow": "Arco-íris",
+    "top.theme_warm": "Quente",
     "global.sub": "Os ajustes do próprio pedal, os mesmos em todos os presets",
     "global.sending": "enviando…",
     "global.go_pedal": "Ir à aba Pedal",
@@ -7530,6 +7539,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "top.theme_midnight": "Medianoche",
     "top.theme_carbon": "Carbono",
     "top.theme_light": "Claro",
+    "top.theme_dark_rainbow": "Arcoíris oscuro",
+    "top.theme_rainbow": "Arcoíris",
+    "top.theme_warm": "Cálido",
     "global.sub": "Los ajustes del propio pedal, los mismos en todos los presets",
     "global.sending": "enviando…",
     "global.go_pedal": "Ir a la pestaña Pedal",
@@ -9499,6 +9511,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "top.theme_midnight": "Mitternacht",
     "top.theme_carbon": "Carbon",
     "top.theme_light": "Hell",
+    "top.theme_dark_rainbow": "Regenbogen dunkel",
+    "top.theme_rainbow": "Regenbogen",
+    "top.theme_warm": "Warm",
     "global.sub": "Die Einstellungen des Pedals selbst, in jedem Preset gleich",
     "global.sending": "wird gesendet…",
     "global.go_pedal": "Zum Tab Pedal",
@@ -11468,6 +11483,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "top.theme_midnight": "Mezzanotte",
     "top.theme_carbon": "Carbonio",
     "top.theme_light": "Chiaro",
+    "top.theme_dark_rainbow": "Arcobaleno scuro",
+    "top.theme_rainbow": "Arcobaleno",
+    "top.theme_warm": "Caldo",
     "global.sub": "Le impostazioni del pedale stesso, uguali in ogni preset",
     "global.sending": "invio…",
     "global.go_pedal": "Vai alla scheda Pedale",
