@@ -2,6 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Three more themes: `Dark Rainbow`, a slate dark theme with a colour of its own on each footswitch, knob and menu
+  card; `Rainbow`, on indigo, with coloured outlines as well and brighter blocks; and `Warm`, browns and tangerine
+  with warm outlines. Settings › `Display` › `Theme`, and waveod Studio has their colours.
+
 ## v0.6.1
 
 Hold a setting to go back to its saved value, and waveod Studio writes firmware on macOS.

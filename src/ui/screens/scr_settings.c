@@ -1078,8 +1078,8 @@ static void refresh_grid(struct ui_ctx *ui)
             continue;
         char status[64];
         card_status(ui, c, status, sizeof status);
-        theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
-        theme_set_icon(o->icon, cards[c].icon, C_SECOND);
+        theme_set_border(o->box, c == s.sel ? C_PRIMARY : theme_edge(c, C_SURFACE));  /* the cursor */
+        theme_set_icon(o->icon, cards[c].icon, theme_ink(c, C_SECOND));
         card_texts(o, T(cards[c].name), status);
     }
     for (int k = 0; k < DOCK_CELLS; k++) {

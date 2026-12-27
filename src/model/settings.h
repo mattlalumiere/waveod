@@ -56,7 +56,7 @@ extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off),
 
 #define SETTINGS_CPU_CHOICES 5
 #define SETTINGS_SCENE_VIEWS 3
-#define SETTINGS_THEMES 4
+#define SETTINGS_THEMES 7
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 void settings_load(struct settings *s, const struct preset_source *src);

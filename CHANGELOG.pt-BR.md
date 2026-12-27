@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- Mais três temas: `Arco-íris escuro`, um escuro cinza-azulado com uma cor própria em cada footswitch, knob e cartão
+  do menu; `Arco-íris`, sobre índigo, também com contornos coloridos e blocos mais vivos; e `Quente`, marrons e
+  tangerina com contornos quentes. Ajustes › `Tela` › `Tema`, e o waveod Studio tem as cores deles.
+
 ## v0.6.1
 
 Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.

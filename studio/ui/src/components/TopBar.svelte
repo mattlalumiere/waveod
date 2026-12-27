@@ -8,6 +8,7 @@
 
   const THEME_NAMES: Record<Theme, MsgKey> = {
     dark: 'top.theme_dark', midnight: 'top.theme_midnight', carbon: 'top.theme_carbon', light: 'top.theme_light',
+    'dark-rainbow': 'top.theme_dark_rainbow', rainbow: 'top.theme_rainbow', warm: 'top.theme_warm',
   };
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
