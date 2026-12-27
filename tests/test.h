@@ -38,6 +38,7 @@ void test_favorites(void);
 void test_favorites_rig(void);
 int route_apply(const char *in_path, const char *out_path);
 void test_looper(void);
+void test_practice(void);
 void test_drums(void);
 int drums_apply(const char *fw, const char *ops_path, const char *out_path);
 int dsp_apply(const char *ops_path, const char *out_path);

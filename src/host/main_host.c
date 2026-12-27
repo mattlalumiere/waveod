@@ -442,6 +442,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: waveod-sim --fw firmware.bin [--out DIR] command...\n");
         return 1;
     }
+    host_flash_practice();
     if (flash_dump) {                           /* a pedal's whole flash (waveod_studio dump --all) */
         FILE *f = fopen(flash_dump, "rb");
         if (!f || fread(host_flash_image(), 1, 8u << 20, f) != 8u << 20) {

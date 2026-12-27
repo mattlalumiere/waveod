@@ -2,6 +2,13 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Looper samples, to work on a sound without playing: `Samples` on the looper screen (or a turn of the MENU knob)
+  loads a practice loop of real guitar (`Chords I-IV-V`, `Lead`, `Fingerstyle`), and keeps up to three recordings of
+  your own guitar, 4 seconds each. The looper's longest loop is a second shorter (89 s)
+  to make room. See [Samples](docs/manual/10-looper.md#samples-practice-loops-and-your-own-recordings).
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

@@ -36,6 +36,7 @@ int main(int argc, char **argv)
             return route_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--looper") == 0) {     /* the looper's tests alone */
             test_looper();
+            test_practice();
             printf("%d checks, %d failed\n", test_checks, test_failures);
             return test_failures ? 1 : 0;
         }
@@ -55,6 +56,7 @@ int main(int argc, char **argv)
     test_safety();
     test_globals();
     test_looper();
+    test_practice();
     test_route_insert();
     test_lanes();
     test_level_view();

@@ -1,5 +1,6 @@
 /* Simulator: flash image built from a firmware update file. */
 #include "fw/bytes.h"
+#include "fw/flash_map.h"
 #include "host/host.h"
 #include "platform/flash.h"
 #include <stdio.h>
@@ -188,6 +189,29 @@ static void build_drum_pack(const uint8_t *mcu, uint32_t len)
 const void *plat_drum_pack(void)
 {
     return drum_pack;
+}
+
+static uint32_t put_loop(uint32_t at, const char *name)
+{
+    char path[1024];
+    const char *dir = strrchr(__FILE__, '/');
+    snprintf(path, sizeof path, "%.*s/../../assets/practice/%s.wvl", dir ? (int)(dir - __FILE__) : 1,
+             dir ? __FILE__ : ".", name);
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return at;
+    size_t n = fread(flash + at, 1, 0x20000, f);
+    fclose(f);
+    return (at + (uint32_t)n + 15u) & ~15u;
+}
+
+void host_flash_practice(void)
+{
+    host_flash_image();
+    static const uint8_t images[8] = { 0x28, 0x00, 0x02, 0x00, 0xd8, 0x00, 0x00, 0x00 };   /* 0x20028, 0xD8 bytes */
+    memcpy(flash + 0x20000u + 0x1c, images, sizeof images);
+    put_loop(put_loop(0x20100u, "lead"), "fingerstyle");
+    put_loop(FLASH_PRACTICE, "chords");
 }
 
 int host_flash_load_firmware(const char *path)

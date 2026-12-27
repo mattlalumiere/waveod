@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Amostras no looper, para acertar um som sem tocar: `Samples` na tela do looper (ou girar o knob MENU) carrega um
+  loop de ensaio de guitarra de verdade (`Chords I-IV-V`, `Lead`, `Fingerstyle`) e guarda até três gravações da sua
+  guitarra, de 4 segundos cada. O loop mais longo ficou um segundo menor (89 s) para dar lugar. Veja [Amostras](docs/manual/pt-br/10-looper.md#amostras-loops-de-ensaio-e-as-suas-gravações).
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
