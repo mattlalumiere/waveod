@@ -105,12 +105,19 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `waveod_studio/usb/fastupdate.py` | firmware update written by a pedal that runs waveod (`docs/update.md`) |
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
-| `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
+| `waveod_studio/webapp.py` | the new interface's window (pywebview) and the connection; the calls its page makes are `api/`'s and its own |
+| `waveod_studio/catalog.py`, `catalog.json` | the sound catalogue: every model and parameter, written by `../tools/gen_catalog.py` |
+| `waveod_studio/themes.py`, `assistant/looks.py` | custom themes (made only in Studio): `.wvtheme` files, the pedal record, the readability check, the assistant's theme proposals; `themes_builtin.json` comes from `tools/gen_themes.py` |
+| `waveod_studio/vault.py` | copies of what Studio deletes from the pedal (in the data folder, `vault/`), for the Memory screen to put back |
+| `waveod_studio/api/` | the operations by subject (drums, favorites, effect library, captures and IRs, sound catalogue, memory, assistant); every one of them is described in `../docs/studio_api.md`, written by `python -m waveod_studio.api.reference` |
+| `waveod_studio/assistant/` | the AI Assistant (each patch goes to an empty place, or to any bank and place picked, asking before one is overwritten): prompt (patches) and answer check, the providers, browser sign-ins, the door and MCP server for the person's own assistant app (`python -m waveod_studio mcp`); keys and tokens only in the computer's keychain (`keychain.py`) |
+| `waveod_studio/assistant/local.py`, `api/local_model.py` | a model on this computer: guided setup (MLX on Apple silicon, llama.cpp on Windows) with pinned, checksummed downloads (`local.json`, from `tools/gen_local_models.py`), or a server the person runs (Ollama, LM Studio, oMLX, mlx-serve, llama.cpp, Jan, KoboldCpp, GPT4All, or by port) |
 | `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
 | `waveod_studio/level.py` | preset volume levelling: the chain's output read back over USB, BS.1770 loudness, the volumes |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
 | `PRODUCT.md`, `DESIGN.md` | who the app is for and its visual system (the pedal's palette and icons) |
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
+| `tests/test_api.py` | every operation is in `api/registry.py`, described, and the reference is current (no pedal) |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |

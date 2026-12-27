@@ -20,6 +20,9 @@
     { id: 'drums', label: 'tab.drums', ready: true },
     { id: 'global', label: 'tab.global', ready: true },
     { id: 'perf', label: 'tab.perf', ready: true },
+    { id: 'themes', label: 'tab.themes', ready: true },
+    { id: 'assistant', label: 'tab.assistant', ready: true },
+    { id: 'memory', label: 'tab.memory', ready: true },
     { id: 'pedal', label: 'tab.pedal', ready: true },
   ];
   const sysName = $derived(LANGUAGES.find((x) => x.code === systemLang())?.name ?? '');

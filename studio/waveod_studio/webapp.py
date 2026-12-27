@@ -17,18 +17,14 @@ import sys
 import threading
 import time
 
+from waveod_studio import vault
 from waveod_studio import paths
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
-from waveod_studio import clonecap as CC
-from waveod_studio import clonefit as CF
 from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
-from waveod_studio import drums as D
-from waveod_studio import favorites as FV
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
-from waveod_studio import irs as IRS
 from waveod_studio import level as LV
 from waveod_studio import nam as NAM
 from waveod_studio import native as NV
@@ -39,7 +35,18 @@ from waveod_studio import tone3000 as T3K
 from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
-from waveod_studio import wvstore
+from waveod_studio.api.assistant import AssistantOps
+from waveod_studio.api.local_model import LocalModelOps
+from waveod_studio.assistant.local import SERVER as LOCAL_SERVER
+from waveod_studio.api.drums import DrumOps
+from waveod_studio.api.favorites import FavoriteOps
+from waveod_studio.api.files import file_types
+from waveod_studio.api.library import LibraryOps
+from waveod_studio.api.media import MediaOps
+from waveod_studio.api.sounds import SoundOps
+from waveod_studio.api.storage import StorageOps
+from waveod_studio.api.themes import ThemeOps
+from waveod_studio.api.views import module_view
 from waveod_studio.i18n import tr
 from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
@@ -52,28 +59,6 @@ NEEDS = 8                                           # the protocol of the chain 
 SEARCH_S, RETRY_S, WATCH_S = 1.5, 3.0, 2.0         # looking for the pedal; a port that failed; a connected one
 LOST = 'py.link_lost'                               # the catalog's key: the message in the language of the moment
 LOG_DIR = paths.data_dir()
-# the file dialogs' filters: (label's key, patterns) per kind; pywebview takes only letters, digits and spaces
-# before '(' (file_types() makes the texts, in the language of the moment)
-FILES = dict(
-    preset=(('py.file_preset', '*.wvp'),),
-    export=(('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
-    import_=(('py.file_import_any', '*.wvpack;*.wvp;*.prst'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp'),
-             ('py.file_native', '*.prst')),
-    backup=(('py.file_backup', '*.wvbak'),),
-    firmware=(('py.file_firmware', '*.bin'),),
-    nam=(('py.file_nam_any', '*.nam;*.tone;*.clo'), ('py.file_nam', '*.nam'), ('py.file_clone', '*.tone;*.clo')),
-    module=(('py.file_module', '*.elf'),),
-    bench=(('py.file_bench_any', '*.elf;*.c'), ('py.file_bench_elf', '*.elf'), ('py.file_bench_c', '*.c')),
-    dump=(('py.file_dump', '*.bin'),),
-    ir=(('py.file_ir', '*.wav'),),
-    midi=(('py.file_midi', '*.mid;*.midi'), ('py.file_all', '*.*')),
-    favorites=(('py.file_favorites', '*.wvfav'),),
-)
-
-
-def file_types(kind):
-    """a file dialog's filters for pywebview: ('waveod preset (*.wvp)', ...)"""
-    return tuple('%s (%s)' % (tr(key), pattern) for key, pattern in FILES[kind])
 
 
 def msg(key, **params):
@@ -84,21 +69,6 @@ def msg(key, **params):
 def text(m):
     """msg()'s text, or m when it is text already"""
     return tr(m[0], **m[1]) if isinstance(m, tuple) else m
-
-
-def nam_arch(m):
-    """a .nam's network in words: 'WaveNet A1 (16 / 8 channels)', 'A2 (SlimmableContainer)', 'LSTM', ..."""
-    arch = str(m.get('architecture', '?'))
-    cfg = m.get('config') or {}
-    if arch == 'SlimmableContainer':
-        return 'A2 (SlimmableContainer)'
-    if arch == 'WaveNet':
-        layers = cfg.get('layers') or []
-        ch = [l.get('channels') for l in layers if isinstance(l, dict)]
-        if ch:
-            kind = 'A1' if ch == [16, 8] else 'A2' if len(ch) == 1 else ''
-            return tr('py.nam_wavenet', kind=kind, channels=' / '.join(str(c) for c in ch)).replace('  ', ' ')
-    return arch
 
 
 # ---------------------------------------------------------------- the grid as the pedal lays it out on loading
@@ -291,15 +261,6 @@ def preset_view(index, origin, data):
         controls=pr.chunk(WP.CONTROLS) is not None)
 
 
-def module_view(m):
-    """an effect module (wvlib.Module) as the effects screen shows it"""
-    return dict(id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
-                state=m.state, buffer=m.buffer, size=len(m.elf),
-                params=[dict(name=q['name'] or '', min=q['min'], max=q['max'], step=q['step'], default=q['default'],
-                             unit=q['unit'] or '', options=q['options'] or [], knob=q['knob'], sync=bool(q['sync']))
-                        for q in m.params])
-
-
 def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
@@ -405,9 +366,11 @@ def pack_choices(choices):
     return out
 
 
-class Api:
-    """What the page may call. Public methods are exposed to JavaScript; they return plain data or raise with a
-    message for the user."""
+class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, ThemeOps, AssistantOps,
+          LocalModelOps):
+    """What the page may call (docs/studio_api.md). Public methods, the inherited ones included, are exposed to
+    JavaScript; they return plain data or raise with a message for the user. The subjects are in api/; here are the
+    connection and the operations not moved there yet."""
 
     def __init__(self, emu=None, port=None):
         self._emu, self._port = emu, port
@@ -651,6 +614,7 @@ class Api:
             self._lock.release()
 
     def hello(self):
+        """status() in the short form the page starts with: dict(connected, transport, name, version, protocol, error)"""
         if self._emu:
             self._booted.wait()
         s = self.status()
@@ -658,21 +622,28 @@ class Api:
                     version=s['version'], protocol=s['protocol'], error=s['message'] or None)
 
     def rig(self):
+        """the edited preset as the chain screen shows it (protocol.Pedal.rig)"""
         return self._call(lambda p: p.rig())
 
     def block(self, slot):
+        """the parameters of the edited preset's block in `slot` (protocol.Pedal.block)"""
         return self._call(lambda p: p.block(int(slot)))
 
     def catalog(self, menu):
+        """everything a slot of `menu` can hold, installed modules included (protocol.Pedal.catalog)"""
         return self._call(lambda p: p.catalog(int(menu)))
 
     def edit(self, op, a=0, b=0, c=0, value=0.0, text=None):
+        """one live edit of the edited preset, as the chain screen makes it (protocol.Pedal.edit, the EDIT_* ops);
+        some ops store it"""
         return self._call(lambda p: p.edit(int(op), int(a), int(b), int(c), float(value), text))
 
     def presets(self):
+        """the 240 places as the pedal lists them"""
         return self._call(lambda p: p.presets())
 
     def load(self, index):
+        """stored preset `index` becomes the active one"""
         self._call(lambda p: p.load(int(index)))
 
     # ------------------------------------------------------------------ the presets screen
@@ -708,6 +679,7 @@ class Api:
         self._call(lambda p: p.move(int(src), int(dst)))
 
     def copy(self, src, dst):
+        """the stored preset at `src` written over the place `dst`"""
         self._call(lambda p: p.copy(int(src), int(dst)))
 
     def erase(self, index):
@@ -716,7 +688,9 @@ class Api:
         i = int(index)
 
         def go(p):
-            data = p.get(i)[1]
+            origin, data = p.get(i)
+            if origin != 2:                                 # PRESET_EMPTY: nothing to keep
+                vault.save('preset', i, WP.Preset.decode(data).name.strip(), data)
             p.erase(i)
             return data
         self._erased = (i, self._call(go))
@@ -894,324 +868,6 @@ class Api:
         """a backup (from pick_backup) written over the same places; how many presets"""
         return self._long(tr('py.task_restore'), lambda p, prog: B.restore(p, path, prog))
 
-    # ------------------------------------------------------------------ the drums screen (MEUS RITMOS, protocol 7)
-    def drums(self):
-        """the 20 places: dict(places, sounds, max_events, playing_place, playing, slots=[None or dict])"""
-        return self._call(lambda p: p.drums())
-
-    def drum_pattern(self, place):
-        """what a stored place plays, for its roll: dict(name, once, bpm, events, hits, length)"""
-        i = int(place)
-        r = D.parse_record(self._call(lambda p: p.drum_get(i)))
-        if r is None:
-            raise RuntimeError(tr('py.drum_unreadable', n=i + 1))
-        out = D.roll(r['events'])
-        out.update(name=r['name'], once=r['once'], bpm=r['bpm'], events=len(r['events']))
-        return out
-
-    def pick_midi(self):
-        """a MIDI file the user picks, converted with the defaults: dict(path, file, ...summary) or None"""
-        path = self._ask_path(False, file_types('midi'), 'midi')
-        if not path:
-            return None
-        return self.midi_preview(path)
-
-    def midi_preview(self, path, kit='acustico', once=False):
-        """the pattern a MIDI file gives with that kit and ending (drums.summary), nothing written"""
-        try:
-            with open(path, 'rb') as f:
-                data = f.read()
-            pat = D.convert(data, kit=kit, once=bool(once), name=D.name_from_path(path))
-        except (OSError, D.MidiError) as e:
-            raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
-        return dict(path=path, file=os.path.basename(path), **D.summary(pat))
-
-    def drum_import(self, place, path, name, kit='acustico', once=False):
-        """a MIDI file converted and stored in place; the places afterwards"""
-        i = int(place)
-        with open(path, 'rb') as f:
-            data = f.read()
-        try:
-            pat = D.convert(data, kit=kit, once=bool(once), name=name)
-        except D.MidiError as e:
-            raise RuntimeError(str(e)) from None
-        rec = D.record(pat, name)
-
-        def go(p):
-            p.drum_put(i, rec)
-            return p.drums()
-        return self._call(go)
-
-    def drum_rename(self, place, name):
-        i = int(place)
-
-        def go(p):
-            p.drum_put(i, D.renamed(p.drum_get(i), name))
-            return p.drums()
-        return self._call(go)
-
-    def drum_empty(self, place):
-        i = int(place)
-
-        def go(p):
-            p.drum_put(i, b'')
-            return p.drums()
-        return self._call(go)
-
-    def drum_play(self, place, on=True):
-        """place (None: the bank's pattern) chosen, the drum machine started or stopped; the places afterwards"""
-        i = None if place is None else int(place)
-
-        def go(p):
-            p.drum_play(i, bool(on))
-            return p.drums()
-        return self._call(go)
-
-    # ------------------------------------------------------------------ favorites (protocol 17, favorites.py)
-    def favorites(self):
-        """the pedal's favorites in its order: [dict(key, name, default, menu, index, id, missing)]"""
-        return self._call(lambda p: p.favorites())
-
-    def favorite_save(self, slot, name, key=None):
-        """the edited preset's block in `slot` as a favorite named `name`: a new one, or over favorite `key` (its
-        default mark kept when it is the same model); the favorites afterwards"""
-        s, k = int(slot), None if key is None or int(key) < 0 else int(key)
-
-        def go(p):
-            rec = p.favorite_of(s, name)
-            if k is not None:
-                old = p.favorite_get(k)
-                if old:
-                    o, n = FV.decode(old), FV.decode(rec)
-                    if o['default'] and (o['menu'], o['id']) == (n['menu'], n['id']):
-                        n['default'] = True
-                        rec = FV.encode(n)
-            p.favorite_put(P.FAV_NEW if k is None else k, rec)
-            return p.favorites()
-        return self._call(go)
-
-    def _favorite_edit(self, key, change):
-        k = int(key)
-
-        def go(p):
-            rec = p.favorite_get(k)
-            if not rec:
-                raise RuntimeError(tr('py.fav_gone'))
-            f = FV.decode(rec)
-            change(f)
-            p.favorite_put(k, FV.encode(f))
-            return p.favorites()
-        return self._call(go)
-
-    def favorite_rename(self, key, name):
-        """favorite `key` named `name`; the favorites afterwards"""
-        return self._favorite_edit(key, lambda f: f.update(name=str(name).strip()))
-
-    def favorite_default(self, key, on):
-        """favorite `key` its model's default (the model's other one loses the mark) or not; the favorites"""
-        return self._favorite_edit(key, lambda f: f.update(default=bool(on)))
-
-    def favorite_delete(self, key):
-        k = int(key)
-
-        def go(p):
-            p.favorite_put(k, b'')
-            return p.favorites()
-        return self._call(go)
-
-    def favorite_apply(self, key, slot=-1, cell=-1):
-        """favorite `key` into the block in `slot`, or a new block in the empty `cell`; the block's slot"""
-        k, s, c = int(key), int(slot), int(cell)
-        return self._call(lambda p: p.favorite_apply(k, s, c))
-
-    # ------------------------------------------------------------------ the block clipboard (protocol 19)
-    def block_copy(self, slot):
-        """the edited preset's block in `slot` onto the clipboard, as the pedal writes a favorite of it (its model and
-        every knob word, by parameter name) but not stored; dict(menu, index, id) of the model"""
-        s = int(slot)
-
-        def go(p):
-            rec = p.favorite_of(s, 'CLIPBOARD')
-            f = FV.decode(rec)
-            self._clip = rec
-            return dict(menu=f['menu'], index=f['index'], id=f['id'])
-        return self._call(go)
-
-    def block_paste(self, slot=-1, cell=-1):
-        """the clipboard's block over the block in `slot`, or as a new block in the empty `cell`: the pedal finds the
-        model by its id and puts the values back as the block's (never a scene's); the block's slot"""
-        if not self._clip:
-            raise RuntimeError(tr('py.clip_empty'))
-        rec, s, c = self._clip, int(slot), int(cell)
-        return self._call(lambda p: p.apply_record(rec, s, c))
-
-    def favorite_export(self, keys):
-        """favorites `keys` into a .wvfav file the user picks: dict(file, count) or None"""
-        ks = [int(k) for k in keys]
-        if not ks:
-            return None
-        favs = self._call(lambda p: [FV.decode(r) for r in (p.favorite_get(k) for k in ks) if r])
-        name = favs[0]['name'] if len(favs) == 1 else 'favoritos'
-        path = self._ask_path(True, file_types('favorites'), 'favorites', name=name + FV.EXT)
-        if not path:
-            return None
-        if not path.lower().endswith(FV.EXT):
-            path += FV.EXT
-        with open(path, 'wb') as f:
-            f.write(FV.file_bytes(favs))
-        return dict(file=os.path.basename(path), count=len(favs))
-
-    def favorite_import(self):
-        """the favorites of a .wvfav file the user picks, added to the pedal's (a name already used gets a number
-        after it): dict(file, added, favorites) or None"""
-        path = self._ask_path(False, file_types('favorites'), 'favorites')
-        if not path:
-            return None
-        try:
-            with open(path, 'rb') as f:
-                favs = FV.read_file(f.read())
-        except (OSError, FV.FavoriteError) as e:
-            raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
-
-        def go(p):
-            names = {f['name'] for f in p.favorites()}
-            for f in favs:
-                base, n = f['name'].strip()[:FV.NAME_LEN], 2
-                while f['name'] in names:
-                    tail = ' %d' % n
-                    f['name'] = base[:FV.NAME_LEN - len(tail)] + tail
-                    n += 1
-                names.add(f['name'])
-                p.favorite_put(P.FAV_NEW, FV.encode(f))
-            return p.favorites()
-        got = self._call(go)
-        return dict(file=os.path.basename(path), added=len(favs), favorites=got)
-
-    # ------------------------------------------------------------------ the effects screen (library, protocol 5)
-    def library(self):
-        """the effect modules on the pedal: dict(capacity, used (bytes of the packed library), modules=[...])"""
-        self._lib_cache = None                      # the screen asks for it: read it from the pedal
-        return self._long(tr('py.task_lib_read'), lambda p, prog: self._library(p, prog), unit='KB')
-
-    def wvlib_list(self, q='', menu=''):
-        """the community library's effects (wvstore.list_effects, normalised): dict(total, menus, items). Network
-        only: it never touches the pedal, so it does not wait for the port's lock."""
-        try:
-            return wvstore.list_effects(q=str(q or ''), menu=str(menu or ''))
-        except wvstore.StoreError as e:
-            raise RuntimeError(str(e)) from None
-
-    def wvlib_preview(self, slug, file=''):
-        """an effect of the library, checked the way the pedal checks it (wvlib.describe), nothing written: the
-        module's view plus slug, file (its name in the library), source (the library's mark) and error (why the
-        ELF is unusable, and then the rest is absent)"""
-        slug = str(slug)
-        name = str(file or '') or '%s.elf' % slug
-        try:
-            elf = wvstore.download(slug)
-        except wvstore.StoreError as e:
-            return dict(slug=slug, file=name, error=str(e))
-        try:
-            m = WL.describe(elf)
-        except WL.LibraryError as e:
-            return dict(slug=slug, file=name, error=str(e))
-        self._remember(slug, elf)
-        return dict(module_view(m), slug=slug, file=name, source='wvlib', error='')
-
-    def wvlib_install(self, slug):
-        """the library's effect in the pedal's library (one with the same id is replaced), from the last preview
-        or downloaded again: dict(library, module)"""
-        slug = str(slug)
-        try:
-            elf = self._wvlib.get(slug)
-            if elf is None:
-                elf = wvstore.download(slug)
-            m = WL.describe(elf)
-        except wvstore.StoreError as e:
-            raise RuntimeError(str(e)) from None
-        except WL.LibraryError as e:
-            raise RuntimeError(str(e)) from None
-        self._remember(slug, elf)
-        return dict(library=self._install_elfs([elf]), module=module_view(m))
-
-    def _remember(self, slug, elf):
-        """keep the last four ELFs previewed: the one already there is refreshed, the oldest is dropped"""
-        self._wvlib.pop(slug, None)
-        self._wvlib[slug] = elf
-        while len(self._wvlib) > 4:
-            self._wvlib.pop(next(iter(self._wvlib)))
-
-    def pick_modules(self):
-        """module files (.elf) the user picks, read: [dict(path, file, ...module, error)] or None when cancelled"""
-        paths = self._ask_path(False, file_types('module'), 'modules', many=True)
-        if not paths:
-            return None
-        out = []
-        for path in paths:
-            try:
-                with open(path, 'rb') as f:
-                    m = WL.describe(f.read())
-                out.append(dict(module_view(m), path=path, file=os.path.basename(path), error=''))
-            except (OSError, WL.LibraryError) as e:
-                out.append(dict(path=path, file=os.path.basename(path), error=str(e)))
-        return out
-
-    def install_modules(self, paths):
-        """module files added to the pedal's library (one with the same id is replaced); the library afterwards"""
-        elfs = []
-        for path in paths:
-            with open(path, 'rb') as f:
-                elfs.append(f.read())
-        return self._install_elfs(elfs)
-
-    def _install_elfs(self, elfs):
-        """module ELFs added to the pedal's library (one with the same id is replaced); the library afterwards"""
-
-        def go(p, prog):
-            lib = self._lib_now(p, prog)
-            for elf in elfs:
-                try:
-                    lib.add(elf)
-                except WL.LibraryError as e:
-                    raise RuntimeError(str(e)) from None
-            p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
-            return self._written(p, lib)
-        return self._long(tr('py.task_lib_write'), go, unit='KB')
-
-    def remove_modules(self, ids):
-        """modules taken out of the pedal's library; the library afterwards"""
-        ids = [int(i) for i in ids]
-
-        def go(p, prog):
-            lib = self._lib_now(p, prog)
-            for i in ids:
-                lib.remove(i)
-            p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
-            return self._written(p, lib)
-        return self._long(tr('py.task_lib_write'), go, unit='KB')
-
-    def _lib_now(self, p, prog=None):
-        """the pedal's library: the one last read while the pedal still has it (same size and crc), else read"""
-        info = p.library_info()
-        c = self._lib_cache
-        if c and c[0] == (info['total'], info['crc']):
-            return c[1]
-        lib = p.library((lambda d, t: prog(d // 1024, t // 1024)) if prog else None)
-        self._lib_cache = ((info['total'], info['crc']), lib)
-        return lib
-
-    def _written(self, p, lib):
-        # what was just written is the library now: no need to read it back
-        info = p.library_info()
-        self._lib_cache = ((info['total'], info['crc']), lib)
-        return self._library(p)
-
-    def _library(self, p, prog=None):
-        lib = self._lib_now(p, prog)
-        info = p.library_info()
-        return dict(capacity=info['capacity'], used=len(lib.pack()) if len(lib) else 0,
-                    modules=[module_view(m) for m in lib])
-
     # ------------------------------------------------------------------ the control tables (protocols 2 and 3)
     def controls(self, index, edited=False):
         """what the controls editor needs of preset `index`: its table as the pedal plays it (converted from the
@@ -1279,101 +935,10 @@ class Api:
         return table_view(self._call(lambda p: p.global_controls()))
 
     def write_global_controls(self, table):
+        """the global control table written to the pedal; the number of links written"""
         t = table_from(table, is_global=True)
         self._call(lambda p: p.set_global_controls(t))
         return len(t.links)
-
-    # ------------------------------------------------------------------ the NAM screen (Clone slots, protocol 6)
-    def clones(self):
-        """the Clone slots (33; 20 or 10 on earlier firmware): [dict(slot, kind, kind_text, named, name,
-        sample_rate?, loudness?, crc?)]"""
-        return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(lambda p: p.clones())]
-
-    def pick_nam(self):
-        """a .nam or a Clone capture file the user picks, checked: what nam_preview / capture_preview gives, or None
-        when cancelled"""
-        path = self._ask_path(False, file_types('nam'), 'nam')
-        if not path:
-            return None
-        return self.capture_preview(path) if path.lower().endswith(('.tone', '.clo')) else self.nam_preview(path)
-
-    def capture_preview(self, path):
-        """what a Clone capture file (.tone, .clo) brings (nothing written; clonecap.py): dict(path, file, name,
-        capture=True, ir1, ir2 (taps in the file), kept (IR 2's taps the slot keeps), levels (brought to the pedal's
-        levels), cab (IR 2 holds a cabinet)) and the fields a .nam's preview has (arch: the kind in words)"""
-        data = CC.load(path)
-        return dict(path=path, file=os.path.basename(path), name=CC.default_name(path), capture=True,
-                    arch=tr('py.clonecap_arch'), lite=False, convert=False, sample_rate=44100.0, loudness=None,
-                    weights=0, bytes=CC.STORED, rate48=False, **CC.info(data))
-
-    def write_capture(self, slot, path, name):
-        """a Clone capture file stored in Clone slot `slot` under `name` for the long IR 2 Clone (clonecap.py); it
-        replaces what the slot held. The slots afterwards."""
-        i = int(slot)
-        data = CC.slot_data(CC.load(path))
-        nm = str(name).strip()[:16] or CC.default_name(path)
-
-        def go(p):
-            p.write_clone(i, nm, data)
-            return p.clones()
-        return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(go)]
-
-    def nam_preview(self, path):
-        """what a .nam brings (nothing written): dict(path, file, name, arch (the network, in words), sample_rate,
-        loudness, lite: it holds the A2-Lite network the NAM engine runs (then weights, bytes, rate48: trained at
-        48 kHz, so it may run resampled or at the pedal's 44.1 kHz), convert: it can be converted for the original's
-        Clone (the converter is built), di: the reference that conversion would use ('editor' or 'builtin'))"""
-        try:
-            m = NAM.load(path)
-        except json.JSONDecodeError:
-            raise RuntimeError(tr('py.nam_not_json', file=os.path.basename(path))) from None
-        except (OSError, ValueError) as e:
-            raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
-        if not isinstance(m, dict) or 'architecture' not in m:
-            raise RuntimeError(tr('py.nam_no_arch', file=os.path.basename(path)))
-        base = dict(path=path, file=os.path.basename(path), name=NAM.default_name(path), arch=nam_arch(m),
-                    convert=CF.exe() is not None, di='editor' if CF.editor_di() else 'builtin')
-        meta = m.get('metadata') or {}
-        try:
-            _, info = NAM.capture(path, m=m)
-        except ValueError:
-            fs = float(m.get('sample_rate') or 48000)
-            return dict(base, lite=False, sample_rate=fs, loudness=meta.get('loudness'), weights=0, bytes=0,
-                        rate48=False)
-        return dict(base, lite=True, **info, rate48=47000 < info['sample_rate'] < 49000)
-
-    def write_clone_fit(self, slot, path, name):
-        """a .nam converted for the original's Clone (clonefit.py: the model renders the reference DI, the Clone
-        model is fitted to it; progress() counts the steps) and stored in Clone slot `slot` under `name`, replacing
-        what it held. The slots afterwards."""
-        i = int(slot)
-        nm = str(name).strip()[:NAM.NAME_MAX] or NAM.default_name(path)
-        label = tr('py.task_clone_fit', file=os.path.basename(path))
-
-        def prog(done, total):
-            self._progress = dict(label=label, done=done, total=total, unit=tr('py.unit_steps'))
-        prog(0, CF.STEPS)
-        try:
-            data = CF.convert(path, prog)                  # minutes at most; the pedal is free meanwhile
-        finally:
-            self._progress = None
-
-        def go(p):
-            p.write_clone(i, nm, data[:CF.STORED])
-            return p.clones()
-        return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(go)]
-
-    def write_nam(self, slot, path, name, native=False):
-        """a .nam's A2-Lite network stored in Clone slot `slot` under `name` (native: a 48 kHz capture runs at
-        44.1 kHz); it replaces what the slot held. The slots afterwards."""
-        i = int(slot)
-        data, _ = NAM.capture(path, native_rate=bool(native))
-        nm = str(name).strip()[:NAM.NAME_MAX] or NAM.default_name(path)
-
-        def go(p):
-            p.write_clone(i, nm, data)
-            return p.clones()
-        return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(go)]
 
     # ------------------------------------------------------------------ the firmware (usb/qmeupdate.py)
     def pick_firmware(self):
@@ -1382,6 +947,7 @@ class Api:
         return self.firmware_info(path) if path else None
 
     def firmware_info(self, path):
+        """a firmware .bin read and checked, nothing written: dict(path, file, version, size, sections)"""
         try:
             img = U.Image.load(path)
         except (OSError, U.FirmwareError) as e:
@@ -1535,51 +1101,6 @@ class Api:
         import webbrowser
         webbrowser.open(url)
 
-    # ------------------------------------------------------------------ user IRs (the original's group 4)
-    def irs(self):
-        """the 20 user IR slots: dict(slot, name, used, samples (1024 floats, or None when empty)); the data comes
-        from the pedal's flash"""
-        def go(p):
-            return p.ir_names(), p.user_irs()
-        names, slots = self._call(go)
-        return [dict(slot=i, name=(slots[i] or {}).get('name') or names[i], used=slots[i] is not None,
-                     samples=[round(v, 6) for v in IRS.unpack(slots[i]['data'])] if slots[i] else None)
-                for i in range(IRS.SLOTS)]
-
-    def pick_ir(self):
-        """a .wav the user picks, converted as the slot would hold it (ir_preview), or None when cancelled"""
-        path = self._ask_path(False, file_types('ir'), 'irs')
-        return self.ir_preview(path, False) if path else None
-
-    def ir_preview(self, path, normalize=False):
-        """a .wav as a slot would hold it: dict(path, file, name, samples, and what was done: irs.convert)"""
-        try:
-            x, info = IRS.convert(path, bool(normalize))
-        except (ValueError, OSError, struct.error) as e:
-            raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
-        return dict(info, path=path, file=os.path.basename(path), name=IRS.default_name(path),
-                    samples=[round(v, 6) for v in x])
-
-    def write_ir(self, slot, path, name, normalize=False):
-        """a .wav into user IR slot `slot` under `name` (the slot's IR is replaced); the slots afterwards"""
-        x, _ = IRS.convert(path, bool(normalize))
-        data = IRS.pack(x)
-        n = str(name).strip()[:IRS.NAME_MAX] or IRS.default_name(path)
-        self._call(lambda p: p.write_ir(int(slot), n, data))
-        return self.irs()
-
-    def rename_ir(self, slot, name):
-        """a slot under a new name; the 20 names afterwards"""
-        n = str(name).strip()[:IRS.NAME_MAX]
-        if not n:
-            raise RuntimeError(tr('py.name_empty'))
-
-        def go(p):
-            p.rename_ir(int(slot), n)
-            time.sleep(0.15)                        # no answer: the names again once it is stored
-            return p.ir_names()
-        return self._call(go)
-
     # ------------------------------------------------------------------ TONE3000's catalog (tone3000.py): a capture or
     # an IR picked there for the NAM / IRs screens. Not calls to the pedal: never queued behind one, and the page polls
     # t3k_state() while the catalog's window is open
@@ -1628,6 +1149,7 @@ class Api:
         return s
 
     def t3k_cancel(self):
+        """the TONE3000 flow under way given up and its window closed"""
         flow, self._t3k = self._t3k, None
         if flow is not None:
             flow.close()
@@ -1889,9 +1411,11 @@ class Api:
         self._reamp.begin(name, frames)
 
     def reamp_chunk(self, data):
+        """the next part of the decoded file reamp_begin() announced"""
         self._reamp.chunk(data)
 
     def reamp_end(self):
+        """the decoded file is complete; what reamp_info() then gives"""
         return self._reamp.end()
 
     def reamp_play(self, on):
@@ -1962,16 +1486,22 @@ class Api:
             raise RuntimeError(str(e)) from None
 
     def reamp_seek(self, pos):
+        """the playhead moved to `pos`, in frames"""
         return self._reamp.seek(pos)
 
     def reamp_region(self, start, end):
+        """the part of the file that loops, in frames"""
         return self._reamp.region(start, end)
 
     def reamp_gain(self, db):
+        """the loop's level in dB"""
         return self._reamp.gain(db)
 
     def _close(self):
         self.t3k_cancel()                           # its window would keep the process alive
+        self._ai_door(False)                        # the assistant app's door closes with the Studio
+        self._lm_cancel = True
+        LOCAL_SERVER.stop()                         # and so does the local model's server
         self._reamp.close()
         self._capture.close()
         self._closing = True
@@ -2032,6 +1562,8 @@ def main(argv=None):
         print(tr('py.page_missing'), file=sys.stderr)
         return 1
     api = Api(a.emu, a.port)
+    LOCAL_SERVER.stop_on_signals()
+    api._ai_resume()
     window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=api, width=1440,
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
