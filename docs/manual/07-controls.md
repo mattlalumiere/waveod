@@ -67,6 +67,31 @@ you can give it another target.
 | **Knobs 1, 2, 3** | Nothing. |
 | Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
+### A to D as scene switches
+
+The `A–D` button, right of `C + D`, makes **A** to **D** recall scenes 1 to 4 ([Scenes](06-scenes.md)) without
+setting up each footswitch. It shows in Presets and Stomp mode and applies to the mode whose footswitches the map
+shows. In Scenes mode **A** to **D** already are the scenes.
+
+![The A–D to scenes card](images/07_map_scenes.png)
+
+- `Hold`: holding **A** to **D** for 0.7 s recalls the scene. A press does what it did, but acts when you lift your
+  foot.
+- `Press`: stepping on **A** to **D** recalls the scene, and what a press did is gone. Hold actions, where there are
+  any, stay, so the press then acts when you lift your foot.
+- `this preset` changes the preset you are on; save it to keep the change. `every preset` is stored right away. A
+  preset with its own actions on **A** to **D** keeps them.
+- `Remove` takes the scene actions out. In Presets mode, removing them from every preset gives **A** to **D** their
+  preset back.
+
+In Presets mode, `Hold` takes the place of holding a footswitch to load its preset. A footswitch whose second
+function is `ALTERNATE` is set to `FREE`, as an alternating one has no hold. Opened from Settings, where the map
+shows the actions of every preset, the card has only the two `every preset` choices.
+
+If the `Preset key` has its own `Hold` actions, they win on the footswitch of the preset you are on.
+
+To change one footswitch afterwards, tap its card ([A footswitch's screen](#a-footswitchs-screen)).
+
 ### The list view
 
 ![The list view](images/07_map_list.png)
@@ -75,7 +100,8 @@ The same keys as rows, in groups: `Footswitches` (**A** to **D**, **BANK −**, 
 footswitches, `External 1` and `External 2`), `Pairs` (with `Preset key` in Presets mode), `Expression` (`Toe switch`,
 the two sides of pedal 1 and pedal 2), `Modulators`, `MIDI` (the control changes that have actions) and `Knobs`. Each
 row shows its first two actions (`+2` when there are more) and, at the right, `Every preset` when they are the
-actions of every preset. The bottom line says `MENU: open · hold CTRL: cards`.
+actions of every preset. The bottom line says `MENU: open · hold CTRL: cards`. In Presets and Stomp mode the `A–D`
+row, under `External 2`, opens [A to D as scene switches](#a-to-d-as-scene-switches).
 
 The list is the only way to the external footswitches' screens.
 

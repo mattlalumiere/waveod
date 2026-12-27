@@ -83,6 +83,11 @@ Hold a setting to go back to its saved value, and waveod Studio writes firmware 
 - `Stage lock`: knobs, buttons and touch locked while the footswitches play on; hold the MENU knob to unlock.
 - The screens' memory is 16 KB smaller, room for the above.
 
+- `A–D` on the footswitch map: one tap makes A to D recall scenes 1 to 4, on a long press (a press keeps doing what it
+  did) or on the press itself, in this preset or in every preset, and takes it out again. See
+  [A to D as scene switches](docs/manual/07-controls.md#a-to-d-as-scene-switches).
+- The looper buffer is 5 KB shorter, room for this. It still records 179 s, or 89 s in stereo.
+
 
 ## v0.6.0
 
