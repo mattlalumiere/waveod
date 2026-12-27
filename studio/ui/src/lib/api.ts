@@ -519,7 +519,10 @@ class PyBackend implements Backend {
 }
 
 export async function connectBackend(): Promise<Backend> {
-  const py = await waitForPywebview(4000);
+  // inside the mobile app's frame (phone/Studio.svelte) the parent page hands over the paired computer
+  const framed = location.search.includes('computer')
+    ? (window.parent as unknown as { studioApi?: PyApi }).studioApi : undefined;
+  const py = framed ?? await waitForPywebview(4000);
   if (py) return new PyBackend(py);
   const { DemoBackend } = await import('./demo');
   return new DemoBackend();
