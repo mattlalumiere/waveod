@@ -377,6 +377,10 @@ group (green A, red B) everywhere. The tuner and any warning switch the key LEDs
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
 and half speed on BANK + (yellow). The BANK screen: all six blink cyan together, the playing preset's key white.
+Rest (Settings › Power, `ui/idle_plan.h`) switches every LED off, the EXP one too, until the next control. Standby
+breathes all of them red (or leaves them off): the LEDs have no brightness, so they are switched every millisecond
+(`breathe_on`, `leds_flush`). In standby only a press or a turn wakes, and is swallowed, footswitches too. Stage lock
+takes every event but the footswitches'; MENU held ends it.
 
 ## After a crash
 

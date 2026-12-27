@@ -71,7 +71,13 @@ SETTING_IDS = dict(
                                                                     # input_level and aux)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
     stomp_view=51,                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
-    theme=57)                                                       # protocol 31: 0..6, or themes.FIRST + place (51..56: sleep mode)
+    sleep=52,                                                       # minutes before the screen and LEDs go off, 0 never
+    standby_after=53,                                               # minutes not in use before standby, 0 never
+    standby_sound=54,                                               # 0 muted, 1 the sound goes on
+    standby_dark=55,                                                # 0 the breathing light, 1 none
+    playing_off=56,                                                 # 1: playing does not hold standby off
+    theme=57,                                                       # protocol 31: 0..6, or themes.FIRST + place
+    fs_hold=58)                                                     # a long press, tenths of a second; 0 = 7
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown
