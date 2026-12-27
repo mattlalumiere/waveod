@@ -2,6 +2,17 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Um cartão `Power` numa nova terceira página das configurações, tudo desligado de fábrica. `Rest after` apaga a tela e
+  os LEDs dos footswitches com o som tocando. `Standby after`, ou a nova ação `Standby` de footswitch, também emudece a
+  pedaleira (se você não disser o contrário) e faz os LEDs pulsarem em vermelho; qualquer controle, footswitches
+  também, só a acorda. `Screen turns off` veio de `Display` para cá. O waveod Studio tem os mesmos ajustes. Veja
+  [Repouso, espera e trava de palco](docs/manual/pt-br/01-getting-around.md#repouso-espera-e-trava-de-palco).
+- `Hold time`: o segurar de um footswitch de 0,3 a 1,5 s (0,7 s como antes).
+- `Stage lock`: knobs, botões e toque travados com os footswitches funcionando; segure o knob MENU para destravar.
+- A memória das telas ficou 16 KB menor, para caber isto.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

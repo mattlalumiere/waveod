@@ -2,6 +2,17 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- A `Power` card on a new third page of Settings, everything off as the pedal comes. `Rest after` turns the screen and
+  the footswitch LEDs off with the sound playing on. `Standby after`, or the new `Standby` footswitch action, also
+  mutes the pedal (unless told not to) and breathes the LEDs red; any control, footswitches too, only wakes it.
+  `Screen turns off` moved here from `Display`. waveod Studio has the same settings. See
+  [Rest, standby and stage lock](docs/manual/01-getting-around.md#rest-standby-and-stage-lock).
+- `Hold time`: a footswitch's long press from 0.3 to 1.5 s (0.7 s as before).
+- `Stage lock`: knobs, buttons and touch locked while the footswitches play on; hold the MENU knob to unlock.
+- The screens' memory is 16 KB smaller, room for the above.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

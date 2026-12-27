@@ -47,6 +47,15 @@ struct settings {
     uint8_t master_hold;                    /* MASTER held at level master_hold - 1 (0..100) after a change of what it
                                                turns, until the knob reaches it; 0 = not held (model/io_volume.h) */
     uint8_t boot_anim_off;                  /* no start-up animation (ui/boot.h): the home screen at once */
+    uint8_t sleep_min;                      /* minutes with no control touched before the screen and the footswitch LEDs
+                                               go off (0 = never; ui/idle_plan.h), at most SETTINGS_SLEEP_MAX: REST on the screen */
+    uint8_t standby_min;                    /* minutes not in use before STANDBY (0 = never), at most
+                                               SETTINGS_SLEEP_MAX */
+    uint8_t standby_sound;                  /* STANDBY: 0 = muted, 1 = the sound goes on */
+    uint8_t standby_dark;                   /* STANDBY's light: 0 = breathing red, 1 = none */
+    uint8_t playing_off;                    /* 1 = playing does not hold STANDBY off */
+    uint8_t fs_hold;                        /* a footswitch's long press in tenths of a second, one of
+                                               settings_hold_tenths; 0 = the usual 0.7 s */
 };
 
 #define EQ_PROFILES 10                       /* the global EQ's profiles (model/eq_profile.h) */
@@ -57,6 +66,14 @@ extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off),
 #define SETTINGS_CPU_CHOICES 5
 #define SETTINGS_SCENE_VIEWS 3
 #define SETTINGS_THEMES 4
+#define SETTINGS_SLEEP_MAX 60
+#define SETTINGS_HOLD_CHOICES 5
+extern const uint8_t settings_hold_tenths[SETTINGS_HOLD_CHOICES];    /* 3, 5, 7, 10, 15 */
+/* fs_hold in milliseconds */
+static inline unsigned settings_hold_ms(uint8_t fs_hold)
+{
+    return fs_hold ? fs_hold * 100u : 700u;
+}
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 void settings_load(struct settings *s, const struct preset_source *src);

@@ -9,3 +9,4 @@ wait:3000 tone:220 press:GLOBAL turn:MENU:4 press:MENU turn:MENU:3 press:EFX tur
 wait:3000 press:GLOBAL turn:MENU:4 press:MENU wait:300 press:SAVE wait:600 shot:12_eq_profiles
 wait:3000 tap:24,20 wait:400 tap:305,218 wait:600 shot:12_volumes
 wait:3000 loop:L:20 press:GLOBAL turn:MENU:10 press:MENU wait:300 press:MENU wait:5000 shot:12_latency
+wait:3000 press:GLOBAL turn:MENU:12 wait:300 shot:12_global_power

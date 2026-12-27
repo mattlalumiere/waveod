@@ -846,6 +846,13 @@ def global_screen(p):
     names = [k for k in s if k != 'eq']
     check(len(names) == len(PR.SETTING_IDS) and len(s['eq']) == 31 and all(s['eq']),
           'settings: %d, global EQ: 31 parameters' % len(names))
+    check(s['sleep']['value'] == 0 and p.set_settings(dict(sleep=10))['sleep']['value'] == 10
+          and p.set_settings(dict(sleep=0))['sleep']['value'] == 0, 'sleep mode: off, 10 min, off again')
+    power = dict(standby_after=5, standby_sound=1, standby_dark=1, playing_off=1, fs_hold=10)
+    r = p.set_settings(power)
+    check(all(r[k]['value'] == v for k, v in power.items()) and p.set_settings(dict(fs_hold=9))['fs_hold']['value'] == 0,
+          'power: standby, its sound and light, playing, hold time; a time not offered is the usual')
+    p.set_settings({k: 0 for k in power})
     r = p.set_settings(dict(input_level=4, a4=441, aux=60, eq={14: 5.0}))
     check((r['input_level']['value'], r['a4']['value'], r['aux']['value'], r['eq'][14]['value']) == (4, 441, 60, 5.0)
           and p.settings() == r, 'changed and read back: input +4 dB, A4 441 Hz, AUX 60, EQ B2 +5 dB')

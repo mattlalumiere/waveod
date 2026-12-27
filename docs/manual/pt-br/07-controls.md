@@ -432,6 +432,7 @@ footswitch tem ações de `Hold`.
 | Função | O que faz |
 |---|---|
 | `Tap tempo` | Marca o andamento. |
+| `Standby` | Põe a pedaleira em [espera](01-getting-around.md#repouso-espera-e-trava-de-palco). Deixe-a sozinha na lista: depois de uma ação que carrega um preset, o resto da lista não roda. |
 | `Tuner` | Abre o afinador ([Afinador](09-tuner.md#o-afinador)). |
 | `Looper` | Abre o looper ([Looper](10-looper.md#o-looper)). |
 | `Drums` | Faz a bateria começar ou parar ([A bateria pelos footswitches](11-drums.md#a-bateria-pelos-footswitches)). |

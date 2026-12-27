@@ -35,3 +35,8 @@ void leds_set(int led, int colour)
             shift_reg_out[pin >> 3] |= bit;
     }
 }
+
+void leds_flush(void)
+{
+    shift_reg_xfer(shift_reg_out, 0);
+}

@@ -1,4 +1,7 @@
 #include "ui/leds.h"
+#include "platform/sdram.h"
+#include "model/settings.h"
+#include "ui/idle_plan.h"
 #include "engine/looper.h"
 #include "engine/modulators.h"
 #include "platform/leds.h"
@@ -47,13 +50,21 @@ static struct {
     uint8_t loop_state;
     uint16_t loop_cycle;
     uint32_t loop_dark_until;
+    uint8_t asleep;                         /* 1 = REST (ui_asleep): the LEDs off, what they show kept up to date;
+                                               2 = STANDBY: all of them the standby light */
+    uint8_t glow;                           /* standby: the light on now */
+    uint16_t glow_acc;
+    uint32_t glow_ms;
 } st;
 
 enum { MODE_NORMAL, MODE_DARK, MODE_LOOPER, MODE_PRESETS, MODE_BANK };
 
 static void show(int n)
 {
-    leds_set(n, led[n].lit ? led[n].colour : LED_OFF);
+    if (st.asleep == 2)
+        leds_set(n, st.glow ? LED_RED : LED_OFF);
+    else
+        leds_set(n, led[n].lit && !st.asleep ? led[n].colour : LED_OFF);
 }
 
 /* led_config (FUN_00022B14): lit at once, then a toggle every PERIOD / rate ms, `count` times */
@@ -145,6 +156,7 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
     case FSF_EXP_AB:      w.colour = r->preset.exp_group ? LED_RED : LED_GREEN; break;
     case 21:              w.colour = LED_WHITE; break;
     case FSF_MODE:        w.colour = LED_BLUE; break;
+    case FSF_STANDBY:     w.colour = LED_RED; break;
     case FSF_EQ_PREV:
     case FSF_EQ_NEXT:     w.colour = LED_CYAN; break;
     default:              w.colour = KEEP; break;      /* 22 and the slot switches (24-35) */
@@ -283,9 +295,23 @@ int leds_bank_lit(void)
     return led[LED_BANK_DOWN].lit;
 }
 
-void leds_tick(struct ui_ctx *ui)
+SDRAM_FUNC void leds_tick(struct ui_ctx *ui)
 {
     uint32_t now = time_ms();
+    uint8_t asleep = (uint8_t)(ui_standby() ? 2 : ui_asleep());
+    uint8_t glow = st.glow;
+    if (asleep == 2 && now != st.glow_ms) {
+        st.glow_ms = now;
+        glow = !ui->settings->standby_dark && breathe_on(breathe_level(now), &st.glow_acc);
+    }
+    if (st.asleep != asleep || (asleep == 2 && glow != st.glow)) {
+        st.asleep = asleep;
+        st.glow = glow;
+        for (int n = 0; n < LED_COUNT; n++)
+            show(n);
+        if (asleep == 2)
+            leds_flush();
+    }
     if (now - st.last_ms >= TICK_MS) {
         uint32_t steps = (now - st.last_ms) / TICK_MS;
         st.last_ms += steps * TICK_MS;

@@ -427,6 +427,7 @@ footswitch has `Hold` actions.
 | Function | What it does |
 |---|---|
 | `Tap tempo` | Taps the tempo. |
+| `Standby` | Puts the pedal into [standby](01-getting-around.md#rest-standby-and-stage-lock). Give it an action list of its own: after an action that loads a preset, the rest of the list does not run. |
 | `Tuner` | Opens the tuner ([Tuner](09-tuner.md#the-tuner)). |
 | `Looper` | Opens the looper ([Looper](10-looper.md#the-looper)). |
 | `Drums` | Starts or stops the drums ([Drums from the footswitches](11-drums.md#drums-from-the-footswitches)). |

@@ -54,13 +54,20 @@ enum wv_setting {
     WS_BOOT_ANIM_OFF,                       /* 47, the last one before the system's: 1 = no start-up animation */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
+    /* waveod's, after the system's */
+    WS_SLEEP,                               /* 51: minutes before the screen and the LEDs go off, 0 never */
+    WS_STANDBY_MIN,                         /* 52: minutes not in use before standby, 0 never */
+    WS_STANDBY_SOUND,                       /* 53: 0 muted, 1 the sound goes on */
+    WS_STANDBY_DARK,                        /* 54: 0 the breathing light, 1 none */
+    WS_PLAYING_OFF,                         /* 55: 1 = playing does not hold standby off */
+    WS_FS_HOLD,                             /* 56: a long press in tenths of a second, 0 the usual 7 */
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,
     /* each jack's own volume: WS_IO_VOL + enum io_jack (after the EQ's 64..94) */
     WS_IO_VOL = 96,
 };
 
-_Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on from 51");
+_Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on after WS_SLEEP");
 
 #define RO 1                                /* flags: read only (set on the pedal: the calibration) */
 
@@ -117,6 +124,12 @@ static const struct range {
     { WS_IO_VOL + JACK_OUT_L, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_OUT_R, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_SEND, 0, 0, 100, 1 },
+    { WS_SLEEP, 0, 0, SETTINGS_SLEEP_MAX, 1 },     /* min (0 = never) */
+    { WS_STANDBY_MIN, 0, 0, SETTINGS_SLEEP_MAX, 1 },
+    { WS_STANDBY_SOUND, 0, 0, 1, 1 },
+    { WS_STANDBY_DARK, 0, 0, 1, 1 },
+    { WS_PLAYING_OFF, 0, 0, 1, 1 },
+    { WS_FS_HOLD, 0, 0, 15, 1 },
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },
@@ -195,6 +208,12 @@ static float value_of(int id)
     case WS_EQ_PROFILE: return eq_profile_active();
     case WS_EQ_OUTS: return st->eq_outs;
     case WS_BOOT_ANIM_OFF: return st->boot_anim_off;
+    case WS_SLEEP: return st->sleep_min;
+    case WS_STANDBY_MIN: return st->standby_min;
+    case WS_STANDBY_SOUND: return st->standby_sound;
+    case WS_STANDBY_DARK: return st->standby_dark;
+    case WS_PLAYING_OFF: return st->playing_off;
+    case WS_FS_HOLD: return st->fs_hold;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -245,6 +264,14 @@ static int set(int id, float value)
         case WS_MASTER_OUT: io_volume_target(st, v); break;       /* the volumes move so that nothing jumps */
         case WS_EQ_OUTS: st->eq_outs = (uint8_t)v; break;
         case WS_BOOT_ANIM_OFF: st->boot_anim_off = v != 0; break;     /* from the next power-up */
+        case WS_SLEEP: st->sleep_min = (uint8_t)v; break;
+        case WS_STANDBY_MIN: st->standby_min = (uint8_t)v; break;
+        case WS_STANDBY_SOUND: st->standby_sound = v != 0; break;
+        case WS_STANDBY_DARK: st->standby_dark = v != 0; break;
+        case WS_PLAYING_OFF: st->playing_off = v != 0; break;
+        case WS_FS_HOLD:                                          /* a choice the pedal does not offer: the usual */
+            st->fs_hold = v == 3 || v == 5 || v == 10 || v == 15 ? (uint8_t)v : 0;
+            break;
         default:                                                  /* a jack's volume */
             if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS) {
                 if (io_volume_knob_only(st, id - WS_IO_VOL))

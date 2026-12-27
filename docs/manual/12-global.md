@@ -9,8 +9,8 @@ test.
 ![The settings, page 1, with USB audio selected](images/12_global.png)
 
 Press **GLOBAL** (or tap `Settings` on the [menu screen](01-getting-around.md#the-menu-screen)). The settings are
-sorted into twelve groups, shown as cards, six on each page: `Page 1` and `Page 2` at the right of the top bar say
-which page you are on. Each card shows the group's name and, under it, what it is set to. The white ring marks the
+sorted into thirteen groups, shown as cards, up to six on each page: `Page 1`, `Page 2` and `Page 3` at the right of the top bar
+say which page you are on. Each card shows the group's name and, under it, what it is set to. The white ring marks the
 selected group.
 
 The selected group's settings are on the [knob cards](01-getting-around.md#the-knob-cards) at the bottom, three at a
@@ -41,7 +41,7 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 | **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from. |
 | **EFX** | The chain. |
 | Tap a group | Select it. Tap it again: the same as pushing the **MENU knob** (on `Tuner`: open the tuner). |
-| Swipe the groups sideways, or tap `Page 1` / `Page 2` | The other page. |
+| Swipe the groups sideways, or tap `Page 1`, `Page 2`, `Page 3` | Another page. |
 | Tap a knob card | Step the setting to its next value (a setting with a range goes one step up). A grey card: open what it shows. |
 | Drag a knob card sideways | Change the setting: to the right raises it, to the left lowers it. |
 | **CTRL** | Nothing. |
@@ -49,6 +49,7 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 
 The groups, page 1: `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack`.
 Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
+Page 3: `Power`.
 
 ### `Input and output`
 
@@ -176,12 +177,28 @@ every preset, which work wherever the preset has none of its own.
 | Setting | What it does |
 |---|---|
 | `Brightness` | The screen's brightness, 10 to 100 % in steps of 10 (`60%` as the pedal comes). |
-| `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. The next control lights it again; moving **MASTER** or an expression pedal does too. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
 | `Language` | `English`, `Português`, `Español`, `Deutsch` or `Italiano`: the language of the screens. They change at once. |
 | `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
 | `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
 | `Scenes screen` | How the Scenes home screen looks: `Cards` (as the pedal comes), `Chain` (a small map of the chain above the four scenes, each block lit while it is on) or `Chain + bank` (the same, with **BANK −** and **BANK +** over scenes 3 and 4). See [The chain views](02-playing-live.md#the-chain-views). |
 | `Start-up animation` | `On` (as the pedal comes) plays the logo's animation when the pedal is switched on, about 3 seconds; any control skips it. `Off` shows the home screen at once, with the footswitches and the other controls working from the first moment. The sound is there from the start either way. It takes effect the next time the pedal is switched on. |
+
+### `Power`
+
+![The settings, page 3, with the Power group](images/12_global_power.png)
+
+| Setting | What it does |
+|---|---|
+| `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
+| `Rest after` | `Off` (as the pedal comes), or 1 to 60 minutes: the screen and the footswitch LEDs go off, the sound plays on. |
+| `Standby after` | `Off` (as the pedal comes), or 1 to 60 minutes with the pedal not in use: standby. |
+| `Standby sound` | `Mute` (as the pedal comes) or `Keep playing`. |
+| `Playing keeps awake` | `On` (as the pedal comes): playing the guitar holds standby off. |
+| `Standby light` | `Breathing red` (as the pedal comes) or `Off`. |
+| `Hold time` | How long a footswitch is held for its `Hold` actions: 0.3, 0.5, 0.7 (as the pedal comes), 1.0 or 1.5 s. The other buttons stay at 0.7 s. |
+| `Stage lock` | Turn the knob to the right, or tap: the knobs, buttons and touch are locked until the **MENU knob** is held. Not stored. |
+
+See [Rest, standby and stage lock](01-getting-around.md#rest-standby-and-stage-lock).
 
 ### `Latency`
 

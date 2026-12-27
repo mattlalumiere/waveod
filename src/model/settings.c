@@ -39,6 +39,12 @@ struct stored {
     uint8_t master_hold;                    /* added: MASTER's hold, level + 1; 0 (older records) = not held */
     uint8_t boot_anim_off;                  /* added, in the byte that padded the record: 0 (older records) = the
                                                start-up animation plays */
+    uint8_t sleep_min;                      /* added: 0 (older records) = the pedal never sleeps */
+    uint8_t standby_min;                    /* added: 0 (older records) = no standby */
+    uint8_t standby_sound;                  /* added: 0 (older records) = standby mutes */
+    uint8_t standby_dark;                   /* added: 0 (older records) = the breathing light */
+    uint8_t playing_off;                    /* added: 0 (older records) = playing keeps it awake */
+    uint8_t fs_hold;                        /* added: 0 (older records) = 0.7 s */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
@@ -46,6 +52,7 @@ struct stored {
 
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
 const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
+const uint8_t settings_hold_tenths[SETTINGS_HOLD_CHOICES] = { 3, 5, 7, 10, 15 };
 
 /* master_out as stored and back (the same swap both ways): L = R, the pedal's own MASTER, is 0 */
 static uint8_t stored_master(uint8_t v)
@@ -98,6 +105,12 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->eq_outs = (uint8_t)((s->eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
     o->master_hold = s->master_hold <= 101 ? s->master_hold : 0;
     o->boot_anim_off = s->boot_anim_off != 0;
+    o->sleep_min = s->sleep_min <= SETTINGS_SLEEP_MAX ? s->sleep_min : 0;
+    o->standby_min = s->standby_min <= SETTINGS_SLEEP_MAX ? s->standby_min : 0;
+    o->standby_sound = s->standby_sound != 0;
+    o->standby_dark = s->standby_dark != 0;
+    o->playing_off = s->playing_off != 0;
+    o->fs_hold = s->fs_hold;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -133,6 +146,14 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->eq_outs = (uint8_t)((o.eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
     s->master_hold = o.master_hold <= 101 ? o.master_hold : 0;
     s->boot_anim_off = o.boot_anim_off == 1;
+    s->sleep_min = o.sleep_min <= SETTINGS_SLEEP_MAX ? o.sleep_min : 0;
+    s->standby_min = o.standby_min <= SETTINGS_SLEEP_MAX ? o.standby_min : 0;
+    s->standby_sound = o.standby_sound == 1;
+    s->standby_dark = o.standby_dark == 1;
+    s->playing_off = o.playing_off == 1;
+    for (int i = 0; i < SETTINGS_HOLD_CHOICES; i++)
+        if (o.fs_hold == settings_hold_tenths[i])
+            s->fs_hold = o.fs_hold;
 }
 
 void settings_apply(const struct settings *s)
@@ -175,6 +196,9 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->tuner_mono == defaults.tuner_mono && s->master_out == defaults.master_out &&
         s->eq_profile == defaults.eq_profile && s->eq_outs == defaults.eq_outs &&
         s->master_hold == defaults.master_hold && s->boot_anim_off == defaults.boot_anim_off &&
+        s->sleep_min == defaults.sleep_min && s->standby_min == defaults.standby_min &&
+        s->standby_sound == defaults.standby_sound && s->standby_dark == defaults.standby_dark &&
+        s->playing_off == defaults.playing_off && s->fs_hold == defaults.fs_hold &&
         memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
