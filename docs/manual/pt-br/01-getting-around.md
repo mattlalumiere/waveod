@@ -146,7 +146,8 @@ acordam.
 - Com `Standby sound` em `Mute` a pedaleira não faz som nenhum, nem a guitarra limpa, e para de rodar os efeitos. Com
   `Keep playing` ela soa como antes.
 - Qualquer controle a acorda e não faz mais nada, **os footswitches também**, para você não trocar de preset sem
-  querer. Aperte de novo para usar.
+  querer. Aperte de novo para usar. Um pedal de expressão só a acorda com um movimento claro (cerca de um quinto do
+  curso), para que uma leitura com ruído não a acorde.
 - O tempo não corre enquanto a pedaleira está em uso: o afinador ou uma medição na tela, um loop gravando ou tocando, a
   bateria, o áudio USB aberto no computador e, com `Playing keeps awake` ligado, a guitarra sendo tocada. A ação
   `Standby` entra em espera na hora, seja o que for que esteja acontecendo.

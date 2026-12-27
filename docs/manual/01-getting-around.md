@@ -141,7 +141,8 @@ touch only wakes it; **MASTER**, an expression pedal or a preset loaded from the
 - With `Standby sound` on `Mute` the pedal makes no sound at all, not even your dry guitar, and stops running the
   effects. With `Keep playing` it sounds as before.
 - Any control wakes it and does nothing else, **footswitches too**, so you cannot change preset by accident. Press
-  again to use it.
+  again to use it. An expression pedal wakes it only with a clear move (about a fifth of its travel), so that a
+  noisy reading does not.
 - The timer waits while the pedal is in use: the tuner or a measurement on screen, a loop recording or playing, the
   drums, USB audio open on the computer and, with `Playing keeps awake` on, the guitar being played. The `Standby`
   action goes into standby at once, whatever is going on.

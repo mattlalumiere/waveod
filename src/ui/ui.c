@@ -131,10 +131,7 @@ static struct {
 
 #define FOOTSWITCHES (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
 #define MASTER_MOVE  0.02f          /* of the range: more than the reading's noise */
-/* 12-bit counts. The value a resting pedal sends to the preset still moves EXP_STEP counts now and then (its noise:
-   +-5 counts after the filter, bursts some seconds apart), so every value sent cannot be a touch: that lit the dark
-   screen again and again. 64 counts are about 3 % of a calibrated travel. */
-#define EXP_MOVE     64
+/* A resting pedal's value still moves (its noise), so not every value sent is a touch: idle_pedal_moved. */
 #define BUSY_MS      100            /* how often standby_busy looks */
 
 int ui_asleep(void)
@@ -184,6 +181,9 @@ SDRAM_FUNC static void standby_enter(void)
 {
     idle.standby = 1;
     idle.asleep = 1;
+    for (int n = 0; n < 2; n++)             /* a pedal wakes it by moving from where it is now */
+        if (pedals.value[n] >= 0)
+            idle.exp[n] = pedals.value[n];
     if (!idle.dark) {
         idle.dark = 1;
         display_backlight(0);
@@ -263,7 +263,8 @@ SDRAM_FUNC static void idle_tick(uint32_t now)
         int v = pedals.value[n], d = v - idle.exp[n];
         if (v < 0 || (n == 1 && ctx.globals->exp2_jack != EXP2_PEDAL))
             continue;
-        if (d > EXP_MOVE || d < -EXP_MOVE) {
+        float travel = expression_position(ctx.globals, n, v) - expression_position(ctx.globals, n, idle.exp[n]);
+        if (idle_pedal_moved(idle.standby, d, travel)) {
             idle.exp[n] = (int16_t)v;
             ui_wake();
         }

@@ -497,6 +497,9 @@ static void test_power(void)
 
     CHECK(!idle_standby(INT32_MAX, 0) && !idle_standby(299999, 5) && idle_standby(300000, 5), "standby's time");
     CHECK(!idle_standby(-1, 1), "stamped after the clock was read");
+    CHECK(!idle_pedal_moved(1, 192, 0.01f) && !idle_pedal_moved(1, -192, -0.09f), "standby: a noisy pedal sleeps on");
+    CHECK(idle_pedal_moved(1, 900, 0.4f) && idle_pedal_moved(1, -900, -0.4f), "standby: a moved pedal wakes");
+    CHECK(!idle_pedal_moved(0, 45, 0.02f) && idle_pedal_moved(0, 80, 0.03f), "awake: past the noise");
     for (uint32_t ms = 0; ms < 2 * BREATHE_MS; ms += 7) {
         unsigned l = breathe_level(ms);
         CHECK(l >= BREATHE_LOW && l <= BREATHE_HIGH, "level %u at %u", l, (unsigned)ms);

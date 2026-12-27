@@ -54,7 +54,6 @@ static struct {
                                                2 = STANDBY: all of them the standby light */
     uint8_t glow;                           /* standby: the light on now */
     uint16_t glow_acc;
-    uint32_t glow_ms;
 } st;
 
 enum { MODE_NORMAL, MODE_DARK, MODE_LOOPER, MODE_PRESETS, MODE_BANK };
@@ -295,23 +294,33 @@ int leds_bank_lit(void)
     return led[LED_BANK_DOWN].lit;
 }
 
+/* The standby light, every millisecond from the timer's interrupt: the LEDs only dim by switching, and the main loop
+   is not regular enough for that. */
+SDRAM_FUNC static void standby_glow(uint32_t ms)
+{
+    uint8_t glow = (uint8_t)breathe_on(breathe_level(ms), &st.glow_acc);
+    if (glow == st.glow)
+        return;
+    st.glow = glow;
+    for (int n = 0; n < LED_COUNT; n++)
+        show(n);
+    leds_flush();
+}
+
 SDRAM_FUNC void leds_tick(struct ui_ctx *ui)
 {
     uint32_t now = time_ms();
     uint8_t asleep = (uint8_t)(ui_standby() ? 2 : ui_asleep());
-    uint8_t glow = st.glow;
-    if (asleep == 2 && now != st.glow_ms) {
-        st.glow_ms = now;
-        glow = !ui->settings->standby_dark && breathe_on(breathe_level(now), &st.glow_acc);
-    }
-    if (st.asleep != asleep || (asleep == 2 && glow != st.glow)) {
+    if (st.asleep != asleep) {
+        time_set_tick_hook(0);
         st.asleep = asleep;
-        st.glow = glow;
+        st.glow = 0;
         for (int n = 0; n < LED_COUNT; n++)
             show(n);
-        if (asleep == 2)
-            leds_flush();
+        leds_flush();
     }
+    if (asleep == 2)                        /* GLOBAL > POWER > STANDBY LIGHT may change while it shows (the editor) */
+        time_set_tick_hook(ui->settings->standby_dark ? 0 : standby_glow);
     if (now - st.last_ms >= TICK_MS) {
         uint32_t steps = (now - st.last_ms) / TICK_MS;
         st.last_ms += steps * TICK_MS;
