@@ -88,6 +88,11 @@ Hold a setting to go back to its saved value, and waveod Studio writes firmware 
   [A to D as scene switches](docs/manual/07-controls.md#a-to-d-as-scene-switches).
 - The looper buffer is 5 KB shorter, room for this. It still records 179 s, or 89 s in stereo.
 
+- Looper samples, to work on a sound without playing: `Samples` on the looper screen (or a turn of the MENU knob)
+  loads a practice loop of real guitar (`Chords I-IV-V`, `Lead`, `Fingerstyle`), and keeps up to three recordings of
+  your own guitar, 4 seconds each. The looper's longest loop is a second shorter (89 s)
+  to make room. See [Samples](docs/manual/10-looper.md#samples-practice-loops-and-your-own-recordings).
+
 
 ## v0.6.0
 

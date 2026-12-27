@@ -423,6 +423,7 @@ overdub shows until it is undone), the levels and a card per footswitch. The foo
 | C + D, EXIT | Leave (the loop keeps playing) |
 | Knob 1 / 3 | Record / playback level (100 / 100 = unity) |
 | Knob 2 | PRE (mono, before the effects: the loop goes through them) / POST (stereo, after them); only while empty |
+| MENU turn, or tap Samples | The samples sheet: with the looper empty load a practice loop or an own recording; with a loop save it (PRE only, first 4 s) |
 | MENU press | Erase the loop (stopped) |
 | SYNC / 1/2 / REV chips (touch, top right of the waveform) | The same three switches |
 

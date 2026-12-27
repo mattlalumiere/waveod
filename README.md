@@ -153,6 +153,7 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `tools/` | Firmware packer, ARM emulator harness, loader and record store cross-checks, font / table generators |
 | `third_party/lvgl` | LVGL v9.2.2 (git submodule) |
 | `assets/fonts` | Barlow Semi Condensed (SIL Open Font License) |
+| `assets/practice` | The looper's practice loops, from Guitar-TECHS (CC BY 4.0) |
 | `assets/logo` | The waveOD logo (boot animation, `tools/mkimages.py`) |
 
 ## Building

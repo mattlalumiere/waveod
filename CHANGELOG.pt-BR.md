@@ -90,6 +90,10 @@ Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmwar
   [A a D como chaves de cena](docs/manual/pt-br/07-controls.md#a-a-d-como-chaves-de-cena).
 - O buffer do looper ficou 5 KB menor, para caber isto. Ele continua gravando 179 s, ou 89 s em estéreo.
 
+- Amostras no looper, para acertar um som sem tocar: `Samples` na tela do looper (ou girar o knob MENU) carrega um
+  loop de ensaio de guitarra de verdade (`Chords I-IV-V`, `Lead`, `Fingerstyle`) e guarda até três gravações da sua
+  guitarra, de 4 segundos cada. O loop mais longo ficou um segundo menor (89 s) para dar lugar. Veja [Amostras](docs/manual/pt-br/10-looper.md#amostras-loops-de-ensaio-e-as-suas-gravações).
+
 
 ## v0.6.0
 
