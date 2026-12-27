@@ -122,6 +122,8 @@
   "studio.py.global_not_written": "acciones de cada preset no escritas: {error}",
   "studio.py.put_failed": "preset {n} no escrito: {error}",
   "studio.py.erase_failed": "preset {n} no borrado: {error}",
+  "studio.py.theme_failed": "tema no guardado: {error}",
+  "studio.py.delete_failed": "ranura {n} no vaciada",
   "studio.py.live_failed": "el preset {n} no aceptó los controles: {error}",
   "studio.py.erase_undo_gone": "No hay un borrado de {label} que deshacer.",
   "studio.py.erase_undo_taken": "{label} tiene otro preset ahora: el borrado no se devolvió.",

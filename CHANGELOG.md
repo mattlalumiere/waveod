@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Custom themes: the pedal keeps up to eight, lists them after the built-in ones in Settings › `Display` › `Theme`
+  and shows a theme from the computer without storing it (editor protocol 30). They are made in waveod Studio, not
+  on the pedal; the Studio's editor for them is not in this version yet.
+- The editor protocol can empty a user IR or any Clone slot (protocol 30).
 - Three more themes: `Dark Rainbow`, a slate dark theme with a colour of its own on each footswitch, knob and menu
   card; `Rainbow`, on indigo, with coloured outlines as well and brighter blocks; and `Warm`, browns and tangerine
   with warm outlines. Settings › `Display` › `Theme`, and waveod Studio has their colours.

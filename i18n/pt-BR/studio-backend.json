@@ -122,6 +122,8 @@
   "studio.py.global_not_written": "ações de todos os presets não gravadas: {error}",
   "studio.py.put_failed": "preset {n} não gravado: {error}",
   "studio.py.erase_failed": "preset {n} não apagado: {error}",
+  "studio.py.theme_failed": "tema não salvo: {error}",
+  "studio.py.delete_failed": "slot {n} não esvaziado",
   "studio.py.live_failed": "o preset {n} não aceitou os controles: {error}",
   "studio.py.erase_undo_gone": "Não há exclusão de {label} para desfazer.",
   "studio.py.erase_undo_taken": "{label} tem outro preset agora: o apagado não foi devolvido.",

@@ -70,12 +70,22 @@ extern const uint32_t *theme_now;           /* the chosen theme's values, by rol
 #define C_MID         theme_rgb(TR_MID)
 #define C_FAINT       theme_rgb(TR_FAINT)
 
-/* The theme from now on (out of range: THEME_DARK). Objects made before keep their colours: theme_recolour gives
-   an object and its children the new theme's value wherever they hold the old one's (ui.c, for the top layer; the
-   screens are built again). */
+/* The theme from now on: a built-in (enum theme_id) or a custom one (WV_THEME_FIRST + place, fw/wv_theme.h); what
+   cannot be shown is THEME_DARK. Objects made before keep their colours: theme_recolour gives an object and its
+   children the new theme's value wherever they hold the one before's (ui.c, for the top layer; the screens are
+   built again). */
 void theme_set(int theme);
-int theme_current(void);
-void theme_recolour(lv_obj_t *obj, int from);
+int theme_current(void);        /* the built-in in use, a custom theme's base */
+uint32_t theme_stamp(void);     /* counts theme_set: for what is redrawn when the colours change */
+void theme_recolour(lv_obj_t *obj);
+
+/* A custom theme shown without storing it (waveod Studio, while one is made): it lasts THEME_PREVIEW_MS unless sent
+   again, and ends when the setting is changed. theme_changed says, once per change, that the UI must apply the
+   theme again: a preview began or ended, or a stored theme was replaced (theme_reload). */
+#define THEME_PREVIEW_MS 30000
+int theme_preview(const uint8_t *rec, unsigned len);    /* len 0: end; 0 = done, -1 = not a theme */
+void theme_reload(void);
+int theme_changed(int setting);
 
 /* layout (480 x 272) */
 #define UI_W          480

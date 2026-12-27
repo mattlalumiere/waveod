@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 
 import check_editor as ce                           # noqa: E402
 from waveod_studio.usb import htmidi                # noqa: E402
-from waveod_studio import backup, controls, drums, i18n, wvpreset  # noqa: E402
+from waveod_studio import backup, controls, drums, i18n, themes, wvpreset  # noqa: E402
 import test_drums                                   # noqa: E402  (its MIDI file writer)
 from waveod_studio import protocol as PR            # noqa: E402
 from waveod_studio import favorites as FV           # noqa: E402
@@ -353,6 +353,7 @@ def main():
     scene_menu(p)
     favorites(p)
     fx_loop(p)
+    custom_themes(p, w)
     lanes(p)
     live_controls(p)
     sound_editing(p)
@@ -974,6 +975,57 @@ def fx_loop(p):
             check(e['param']['text'] == 'Invert', '%s Return Phase: %s' % (name, e['param']['text']))
         p.edit(PR.EDIT_REMOVE, slot)
     p.load(0)
+
+
+def custom_themes(p, w):
+    """protocol 30 (src/editor/wv_theme_msgs.c): custom themes stored, shown and removed; the Theme setting takes
+    one; user IR and Clone slots emptied"""
+    if p.info()['protocol'] < 30:
+        check(False, 'protocol 30: custom themes')
+        return
+    colours = {g: [0x101010 * (1 + i % 12) for i in range(n)] for g, n in themes.GROUPS}
+    colours['roles'][0] = 0x400080                              # the background
+    rec = themes.pack('Violet', 0, colours)
+    check(themes.unpack(rec)[0] == 'Violet' and len(rec) == themes.SIZE, 'the record')
+    check(p.themes() == [] and p.theme(0) is None, 'no theme yet')
+
+    def background():
+        w.play(0.5)
+        words = memoryview(p.screen()).cast('I')
+        return sum(1 for v in words if v & 0xF8FCF8 == 0x400080) / len(words)
+
+    was = background()
+    p.show_theme(rec)
+    shown = background()
+    check(was < 0.01 and shown > 0.2 and p.themes() == [], 'preview: %.0f%% of the screen, nothing stored' % (100 * shown))
+    p.show_theme()
+    check(background() < 0.01, 'preview ended')
+    p.put_theme(2, rec)
+    check(p.themes() == [dict(place=2, base=0, name='Violet')] and p.theme(2) == rec, 'stored in place 3')
+    p.set_settings(dict(theme=themes.FIRST + 2))
+    check(p.settings()['theme']['value'] == themes.FIRST + 2 and background() > 0.2, 'chosen: the screen takes it')
+    p.put_theme(2, b'')
+    check(p.themes() == [] and background() < 0.01, 'removed while chosen: Dark')
+    p.set_settings(dict(theme=0))
+    for place, bad in ((8, rec), (0, rec[:-1]), (0, b'\x02' + rec[1:])):
+        try:
+            p.put_theme(place, bad)
+            check(False, 'a bad theme refused')
+        except PedalError:
+            check(True, 'a bad theme refused (place %d, %d bytes)' % (place, len(bad)))
+
+    data = bytes(range(256)) * 16
+    p.write_ir(19, 'TO GO', data)
+    check(p.user_irs()[19]['name'] == 'TO GO', 'user IR 20 written')
+    p.delete_media(False, 19)
+    p.delete_media(False, 19)
+    check(p.user_irs()[19] is None, 'user IR 20 emptied, twice is fine')
+    try:
+        p.delete_media(False, 20)
+        check(False, 'user IR 21 refused')
+    except PedalError:
+        check(True, 'user IR 21 refused')
+
 
 if __name__ == '__main__':
     sys.exit(main())

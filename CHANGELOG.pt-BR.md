@@ -4,6 +4,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Temas próprios: o pedal guarda até oito, lista-os depois dos de fábrica em Ajustes › `Tela` › `Tema` e mostra um
+  tema vindo do computador sem gravá-lo (protocolo do editor 30). Eles são criados no waveod Studio, não no pedal;
+  o editor deles no Studio ainda não está nesta versão.
+- O protocolo do editor pode esvaziar um IR de usuário ou qualquer slot do Clone (protocolo 30).
 - Mais três temas: `Arco-íris escuro`, um escuro cinza-azulado com uma cor própria em cada footswitch, knob e cartão
   do menu; `Arco-íris`, sobre índigo, também com contornos coloridos e blocos mais vivos; e `Quente`, marrons e
   tangerina com contornos quentes. Ajustes › `Tela` › `Tema`, e o waveod Studio tem as cores deles.

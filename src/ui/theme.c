@@ -1,5 +1,7 @@
 #include "ui/theme.h"
 #include "fw/library.h"
+#include "fw/wv_theme.h"
+#include "platform/time.h"
 #include "platform/sdram.h"
 #include "src/core/lv_obj_private.h"            /* an object's local styles, for theme_recolour */
 #include "src/core/lv_obj_style_private.h"
@@ -129,10 +131,70 @@ static const uint32_t *dim_of(int theme)
            : theme == THEME_RAINBOW || theme == THEME_WARM ? rainbow_dim : menu_dark;    /* warm: brown hides menu_dark */
 }
 
-void theme_set(int theme)
+_Static_assert(WV_THEME_ROLES == TR_COUNT && WV_THEME_MENUS == LIB_MAX_MENUS && WV_THEME_HUES == HUES &&
+               WV_THEME_BASES == THEME_COUNT, "fw/wv_theme.h's record holds this palette");
+
+/* The colours in use and the ones before (theme_recolour). A custom theme is expanded into one of two tables, so
+   the one before stays whole. */
+struct look {
+    const uint32_t *roles, *bright, *dim, *ink, *edge;
+};
+static struct look look, was;
+static uint32_t custom[2][WV_THEME_COLOURS];
+static uint8_t custom_at, asked;
+static uint32_t stamp;
+static uint8_t preview[WV_THEME_RECORD], previewing, changed;
+static uint32_t preview_until;
+
+/* theme_recolour goes by value: two roles of one value could not be told apart, so the later one moves a step of
+   blue */
+static SDRAM_FUNC void expand(uint32_t *to, const uint8_t *rec)
 {
-    theme_id = (uint8_t)(theme >= 0 && theme < THEME_COUNT ? theme : THEME_DARK);
-    theme_now = themes[theme_id];
+    for (int i = 0; i < WV_THEME_COLOURS; i++) {
+        to[i] = wv_theme_colour(rec, i);
+        for (int j = 0; i < WV_THEME_ROLES && j < i; j++)
+            if (to[j] == to[i]) {
+                to[i] = (to[i] & 0xFFFF00) | ((to[i] + 1) & 0xFF);
+                j = -1;                             /* against every one again */
+            }
+    }
+}
+
+static SDRAM_FUNC void builtin(int t)
+{
+    theme_id = (uint8_t)t;
+    look = (struct look){ themes[t], bright_of(t), dim_of(t), inks[t], edges[t] };
+}
+
+static SDRAM_FUNC void show(const uint8_t *rec)
+{
+    custom_at ^= 1;
+    uint32_t *c = custom[custom_at];
+    expand(c, rec);
+    theme_id = rec[1];                              /* what goes by the built-in follows the base */
+    const uint32_t *bright = c + WV_THEME_ROLES, *dim = bright + WV_THEME_MENUS, *ink = dim + WV_THEME_MENUS;
+    look = (struct look){ c, bright, dim, ink, ink + WV_THEME_HUES };
+}
+
+SDRAM_FUNC void theme_set(int theme)
+{
+    was = look;
+    if (!was.roles) {
+        builtin(THEME_DARK);
+        was = look;
+    }
+    if (previewing && theme != asked)
+        previewing = 0;                             /* the setting was changed: the preview is over */
+    asked = (uint8_t)theme;
+    changed = 0;
+    stamp++;
+    const uint8_t *rec = previewing ? preview
+                         : theme >= WV_THEME_FIRST ? wv_theme_get(theme - WV_THEME_FIRST) : 0;
+    if (rec)
+        show(rec);
+    else
+        builtin(theme >= 0 && theme < THEME_COUNT ? theme : THEME_DARK);
+    theme_now = look.roles;
 }
 
 int theme_current(void)
@@ -140,14 +202,50 @@ int theme_current(void)
     return theme_id;
 }
 
+uint32_t theme_stamp(void)
+{
+    return stamp;
+}
+
+SDRAM_FUNC int theme_preview(const uint8_t *rec, unsigned len)
+{
+    if (!len) {
+        changed |= previewing;
+        previewing = 0;
+        return 0;
+    }
+    if (!wv_theme_ok(rec, len))
+        return -1;
+    preview_until = time_ms() + THEME_PREVIEW_MS;
+    if (previewing && memcmp(preview, rec, len) == 0)
+        return 0;                                   /* sent again to keep it: nothing to redraw */
+    memcpy(preview, rec, len);
+    previewing = changed = 1;
+    return 0;
+}
+
+void theme_reload(void)
+{
+    changed = 1;
+}
+
+SDRAM_FUNC int theme_changed(int setting)
+{
+    if (previewing && (int32_t)(time_ms() - preview_until) >= 0) {
+        previewing = 0;
+        changed = 1;
+    }
+    return changed || setting != asked;
+}
+
 uint32_t theme_menu_color(int menu)
 {
-    return menu >= 0 && menu < LIB_MAX_MENUS ? bright_of(theme_id)[menu] : C_TEXT;
+    return menu >= 0 && menu < LIB_MAX_MENUS ? (look.bright ? look.bright : menu_bright)[menu] : C_TEXT;
 }
 
 uint32_t theme_menu_dim(int menu)
 {
-    return menu >= 0 && menu < LIB_MAX_MENUS ? dim_of(theme_id)[menu] : C_LINE;
+    return menu >= 0 && menu < LIB_MAX_MENUS ? (look.dim ? look.dim : menu_dark)[menu] : C_LINE;
 }
 
 uint32_t theme_led_colour(int led)
@@ -162,22 +260,22 @@ uint32_t theme_led_colour(int led)
 
 SDRAM_FUNC uint32_t theme_ink(int pos, uint32_t def)
 {
-    return pos >= 0 && inks[theme_id][0] ? inks[theme_id][pos % HUES] : def;
+    return pos >= 0 && look.ink && look.ink[0] ? look.ink[pos % HUES] : def;
 }
 
 SDRAM_FUNC uint32_t theme_edge(int pos, uint32_t def)
 {
-    return pos >= 0 && edges[theme_id][0] ? edges[theme_id][pos % HUES] : def;
+    return pos >= 0 && look.edge && look.edge[0] ? look.edge[pos % HUES] : def;
 }
 
 SDRAM_FUNC uint32_t theme_lit_ring(uint32_t col)
 {
-    return edges[theme_id][0] ? col : 0;
+    return look.edge && look.edge[0] ? col : 0;
 }
 
 SDRAM_FUNC void theme_outline(lv_obj_t *o, uint32_t col)
 {
-    if (!edges[theme_id][0])
+    if (!look.edge || !look.edge[0])
         return;
     lv_opa_t opa = col ? LV_OPA_COVER : LV_OPA_TRANSP;
     if (lv_obj_get_style_outline_width(o, 0) != 2) {
@@ -190,30 +288,29 @@ SDRAM_FUNC void theme_outline(lv_obj_t *o, uint32_t col)
         lv_obj_set_style_outline_color(o, rgb(col), 0);
 }
 
-/* colour c of theme `from` as the theme of now has it (a role's, a block's), or c itself */
-static uint32_t recoloured(uint32_t c, int from)
+/* colour c of the theme before as the theme of now has it (a role's, a block's), or c itself */
+static uint32_t recoloured(uint32_t c)
 {
     for (int r = 0; r < TR_COUNT; r++)
-        if (themes[from][r] == c)
-            return theme_now[r];
-    const uint32_t *b = bright_of(from), *d = dim_of(from);
+        if (was.roles[r] == c)
+            return look.roles[r];
     for (int m = 0; m < LIB_MAX_MENUS; m++) {
-        if (b[m] && b[m] == c)
-            return bright_of(theme_id)[m];
-        if (d[m] && d[m] == c)
-            return dim_of(theme_id)[m];
+        if (was.bright[m] && was.bright[m] == c)
+            return look.bright[m];
+        if (was.dim[m] && was.dim[m] == c)
+            return look.dim[m];
     }
     return c;
 }
 
-SDRAM_FUNC void theme_recolour(lv_obj_t *obj, int from)    /* main loop: SDRAM (the ITCM is the audio path's) */
+SDRAM_FUNC void theme_recolour(lv_obj_t *obj)    /* main loop: SDRAM (the ITCM is the audio path's) */
 {
     static const lv_style_prop_t props[] = {
         LV_STYLE_BG_COLOR, LV_STYLE_BG_GRAD_COLOR, LV_STYLE_BORDER_COLOR, LV_STYLE_OUTLINE_COLOR,
         LV_STYLE_SHADOW_COLOR, LV_STYLE_TEXT_COLOR, LV_STYLE_LINE_COLOR, LV_STYLE_ARC_COLOR,
         LV_STYLE_IMAGE_RECOLOR, LV_STYLE_BG_IMAGE_RECOLOR,
     };
-    if (from < 0 || from >= THEME_COUNT || from == theme_id)
+    if (!was.roles || was.roles == look.roles)
         return;
     for (uint32_t i = 0; i < obj->style_cnt; i++) {
         if (!obj->styles[i].is_local)
@@ -223,8 +320,8 @@ SDRAM_FUNC void theme_recolour(lv_obj_t *obj, int from)    /* main loop: SDRAM (
             lv_style_value_t v;
             if (lv_obj_get_local_style_prop(obj, props[p], &v, sel) != LV_STYLE_RES_FOUND)
                 continue;
-            uint32_t was = lv_color_to_u32(v.color) & 0xFFFFFF, now = recoloured(was, from);
-            if (now != was) {
+            uint32_t old = lv_color_to_u32(v.color) & 0xFFFFFF, now = recoloured(old);
+            if (now != old) {
                 v.color = rgb(now);
                 lv_obj_set_local_style_prop(obj, props[p], v, sel);
             }
@@ -232,7 +329,7 @@ SDRAM_FUNC void theme_recolour(lv_obj_t *obj, int from)    /* main loop: SDRAM (
     }
     uint32_t n = lv_obj_get_child_count(obj);
     for (uint32_t i = 0; i < n; i++)
-        theme_recolour(lv_obj_get_child(obj, (int32_t)i), from);
+        theme_recolour(lv_obj_get_child(obj, (int32_t)i));
 }
 
 lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg)

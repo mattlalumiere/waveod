@@ -158,6 +158,8 @@ export type MsgKey =
   | 'py.global_not_written'
   | 'py.put_failed'
   | 'py.erase_failed'
+  | 'py.theme_failed'
+  | 'py.delete_failed'
   | 'py.live_failed'
   | 'py.erase_undo_gone'
   | 'py.erase_undo_taken'
@@ -2131,6 +2133,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "actions of every preset not written: {error}",
     "py.put_failed": "preset {n} not written: {error}",
     "py.erase_failed": "preset {n} not deleted: {error}",
+    "py.theme_failed": "theme not stored: {error}",
+    "py.delete_failed": "slot {n} not emptied",
     "py.live_failed": "preset {n} did not take the controls: {error}",
     "py.erase_undo_gone": "There is no deletion of {label} to undo.",
     "py.erase_undo_taken": "{label} holds another preset now: the deleted one was not put back.",
@@ -4103,6 +4107,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "ações de todos os presets não gravadas: {error}",
     "py.put_failed": "preset {n} não gravado: {error}",
     "py.erase_failed": "preset {n} não apagado: {error}",
+    "py.theme_failed": "tema não salvo: {error}",
+    "py.delete_failed": "slot {n} não esvaziado",
     "py.live_failed": "o preset {n} não aceitou os controles: {error}",
     "py.erase_undo_gone": "Não há exclusão de {label} para desfazer.",
     "py.erase_undo_taken": "{label} tem outro preset agora: o apagado não foi devolvido.",
@@ -6075,6 +6081,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "acciones de cada preset no escritas: {error}",
     "py.put_failed": "preset {n} no escrito: {error}",
     "py.erase_failed": "preset {n} no borrado: {error}",
+    "py.theme_failed": "tema no guardado: {error}",
+    "py.delete_failed": "ranura {n} no vaciada",
     "py.live_failed": "el preset {n} no aceptó los controles: {error}",
     "py.erase_undo_gone": "No hay un borrado de {label} que deshacer.",
     "py.erase_undo_taken": "{label} tiene otro preset ahora: el borrado no se devolvió.",
@@ -8047,6 +8055,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "Aktionen aller Presets nicht geschrieben: {error}",
     "py.put_failed": "Preset {n} nicht geschrieben: {error}",
     "py.erase_failed": "Preset {n} nicht gelöscht: {error}",
+    "py.theme_failed": "Design nicht gespeichert: {error}",
+    "py.delete_failed": "Slot {n} nicht geleert",
     "py.live_failed": "Preset {n} hat die Steuerungen nicht übernommen: {error}",
     "py.erase_undo_gone": "Es gibt kein Löschen von {label}, das sich rückgängig machen lässt.",
     "py.erase_undo_taken": "{label} enthält jetzt ein anderes Preset: das gelöschte wurde nicht zurückgelegt.",
@@ -10019,6 +10029,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "azioni di tutti i preset non scritte: {error}",
     "py.put_failed": "preset {n} non scritto: {error}",
     "py.erase_failed": "preset {n} non eliminato: {error}",
+    "py.theme_failed": "tema non salvato: {error}",
+    "py.delete_failed": "slot {n} non svuotato",
     "py.live_failed": "il preset {n} non ha accettato i controlli: {error}",
     "py.erase_undo_gone": "Non c'è un'eliminazione di {label} da annullare.",
     "py.erase_undo_taken": "{label} ora contiene un altro preset: quello eliminato non è stato rimesso.",
