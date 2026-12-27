@@ -2,8 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.6.1
 
+Hold a setting to go back to its saved value, and waveod Studio writes firmware on macOS.
+
+- Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
+  every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
 - waveod Studio on macOS can write firmware: the pedal is seen again after it restarts into update mode, and the
   update's messages are no longer dropped. See [troubleshooting](docs/update_troubleshooting.md).
 - waveod Studio names an update file by what it holds (`waveod v0.6.0`, `Sonicake V1.2.2`), no longer showing

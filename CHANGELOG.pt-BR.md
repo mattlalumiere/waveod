@@ -2,8 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Unreleased
+## v0.6.1
 
+Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.
+
+- Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
+  opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
 - O waveod Studio no macOS grava o firmware: a pedaleira volta a ser vista depois de reiniciar no modo de
   atualização, e as mensagens da atualização não são mais descartadas. Veja
   [solução de problemas](docs/update_troubleshooting.md) (em inglês).
