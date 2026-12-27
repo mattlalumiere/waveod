@@ -75,7 +75,7 @@ static void theme_name(uint8_t theme, char *out, unsigned size)
 #define BODY_Y    (UI_TOPBAR_H + 2)
 #define RAIL_W    130                       /* the groups' card */
 #define RAIL_PAD  3
-#define RAIL_ROW  27
+#define RAIL_ROW  24
 #define ICON      22
 #define ICON_X    6
 #define RAIL_TX   (ICON_X + ICON + 6)
