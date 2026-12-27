@@ -7229,7 +7229,7 @@ STRINGS = {
         'py.theme_gone': 'dieses Design ist nicht mehr auf dem Pedal',
         'py.slot_empty': 'Slot {n} ist leer',
         'py.vault_slot_taken': 'Slot {n} enthält jetzt etwas anderes: erst leeren, dann {name} zurücklegen',
-        'py.file_theme': 'waveod-Design',
+        'py.file_theme': 'waveod Design',
         'py.theme_bad': 'keine waveod-Designdatei',
         'py.theme_newer': 'dieses Design stammt aus einem neueren waveod Studio',
         'py.theme_name': 'der Name braucht 1 bis {max} Zeichen, die das Pedal zeigen kann',
