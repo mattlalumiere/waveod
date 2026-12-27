@@ -15,6 +15,7 @@
 #include "fw/settings_record.h"
 #include "model/io_volume.h"
 #include "model/settings.h"
+#include "ui/idle_plan.h"
 #include "platform/audio.h"
 #include "usb/usb_audio.h"
 #include "test.h"
@@ -342,7 +343,7 @@ static void test_hold(void)
     settings_load(&t, 0);
     CHECK(t.master_hold == 1 && t.master_out == MASTER_SEND, "the hold at 0 read back as %d", t.master_hold);
     int hold_at = 26;                       /* after the 26 bytes of the first builds (a pad byte follows) */
-    CHECK(record[hold_at] == 1 && record_len == 30, "the hold not at byte 26 of %d", record_len);
+    CHECK(record[hold_at] == 1 && record_len == 36, "the hold not at byte 26 of %d", record_len);
     record_len = 26;                        /* a record of the first builds of the volumes */
     settings_load(&t, 0);
     CHECK(t.master_hold == 0 && t.master_out == MASTER_SEND, "an older record held at %d", t.master_hold);
@@ -425,7 +426,7 @@ static void test_boot_anim(void)
     settings_save(&s, 0);
     settings_load(&t, 0);
     CHECK(t.boot_anim_off == 1, "the switch not read back");
-    CHECK(record_len == 30 && record[27] == 1, "the switch not at byte 27 of %d", record_len);
+    CHECK(record_len == 36 && record[27] == 1, "the switch not at byte 27 of %d", record_len);
     record[27] = 0;                         /* a record of the builds before it: the pad byte */
     settings_load(&t, 0);
     CHECK(t.boot_anim_off == 0, "an older record read as the animation off");
@@ -437,6 +438,78 @@ static void test_boot_anim(void)
     record[27] = 0;
     settings_save(&t, 0);
     CHECK(record_writes == writes + 1 && record[27] == 1, "the switch alone not stored");
+}
+
+/* SLEEP (settings.sleep_min) is stored in the byte after the start-up animation's: every record stored before it reads
+   as never sleeping */
+static void test_sleep(void)
+{
+    struct settings s = fresh(), t;
+    CHECK(s.sleep_min == 0, "sleep on as the pedal comes");
+    CHECK(settings_save(&s, 0) == 0 && record_len < 0, "the defaults stored");
+    s.sleep_min = 10;
+    settings_save(&s, 0);                   /* the only difference from the defaults: written */
+    settings_load(&t, 0);
+    CHECK(t.sleep_min == 10, "the time not read back (%d)", t.sleep_min);
+    CHECK(record_len == 36 && record[29] == 10, "the time not at byte 29 of %d", record_len);
+    record_len = 28;                        /* a record of the builds before it */
+    settings_load(&t, 0);
+    CHECK(t.sleep_min == 0, "an older record read as sleeping (%d)", t.sleep_min);
+    record_len = 36;
+    record[29] = SETTINGS_SLEEP_MAX + 1;
+    settings_load(&t, 0);
+    CHECK(t.sleep_min == 0, "a byte out of range kept (%d)", t.sleep_min);
+}
+
+/* What an idle pedal turns off: the screen timeout the backlight, SLEEP the backlight and the LEDs */
+static void test_idle_off(void)
+{
+    CHECK(idle_off(INT32_MAX, 0, 0) == 0, "both off: something went dark");
+    CHECK(idle_off(299999, 300, 0) == 0 && idle_off(300000, 300, 0) == IDLE_SCREEN, "screen timeout");
+    CHECK(idle_off(599999, 0, 10) == 0 && idle_off(600000, 0, 10) == (IDLE_SCREEN | IDLE_LEDS), "sleep alone");
+    CHECK(idle_off(60000, 60, 10) == IDLE_SCREEN, "the screen first, the LEDs later");
+    CHECK(idle_off(60000, 600, 1) == (IDLE_SCREEN | IDLE_LEDS), "sleep before the screen timeout");
+    CHECK(idle_off(3600000, 0, SETTINGS_SLEEP_MAX) == (IDLE_SCREEN | IDLE_LEDS), "the longest time");
+    CHECK(idle_off(-1, 60, 1) == 0, "a control stamped after the clock was read");
+}
+
+/* GLOBAL > POWER's standby and hold time, in the bytes after SLEEP's: an older record reads as no standby, muted,
+   the light on, playing keeping it awake, 0.7 s */
+static void test_power(void)
+{
+    struct settings s = fresh(), t;
+    s.standby_min = 30;
+    s.standby_sound = s.standby_dark = s.playing_off = 1;
+    s.fs_hold = 15;
+    settings_save(&s, 0);
+    settings_load(&t, 0);
+    CHECK(t.standby_min == 30 && t.standby_sound && t.standby_dark && t.playing_off && t.fs_hold == 15,
+          "power settings not read back");
+    record_len = 30;                        /* a record of the build with SLEEP alone: its last byte was padding, 0 */
+    record[30] = 0;
+    settings_load(&t, 0);
+    CHECK(!t.standby_min && !t.standby_sound && !t.standby_dark && !t.playing_off && !t.fs_hold, "older record");
+    record_len = 36;
+    record[34] = 9;                         /* not a choice */
+    settings_load(&t, 0);
+    CHECK(t.fs_hold == 0, "hold time %d kept", t.fs_hold);
+    CHECK(settings_hold_ms(0) == 700 && settings_hold_ms(3) == 300 && settings_hold_ms(15) == 1500, "hold in ms");
+
+    CHECK(!idle_standby(INT32_MAX, 0) && !idle_standby(299999, 5) && idle_standby(300000, 5), "standby's time");
+    CHECK(!idle_standby(-1, 1), "stamped after the clock was read");
+    CHECK(!idle_pedal_moved(1, 192, 0.01f) && !idle_pedal_moved(1, -192, -0.09f), "standby: a noisy pedal sleeps on");
+    CHECK(idle_pedal_moved(1, 900, 0.4f) && idle_pedal_moved(1, -900, -0.4f), "standby: a moved pedal wakes");
+    CHECK(!idle_pedal_moved(0, 45, 0.02f) && idle_pedal_moved(0, 80, 0.03f), "awake: past the noise");
+    for (uint32_t ms = 0; ms < 2 * BREATHE_MS; ms += 7) {
+        unsigned l = breathe_level(ms);
+        CHECK(l >= BREATHE_LOW && l <= BREATHE_HIGH, "level %u at %u", l, (unsigned)ms);
+    }
+    CHECK(breathe_level(0) == BREATHE_LOW && breathe_level(BREATHE_MS / 2) == BREATHE_HIGH, "the breath's ends");
+    uint16_t acc = 0;
+    int on = 0;
+    for (int i = 0; i < 256; i++)
+        on += breathe_on(64, &acc);
+    CHECK(on == 64, "on %d of 256 at a quarter", on);
 }
 
 /* The PRESET meter (engine_stats.preset_rms): `n` blocks played, then the meter over 40 more blocks and the RMS of
@@ -513,7 +586,7 @@ static void test_stomp_view(void)
         s.scene_view = 2;                   /* its neighbour among the views: kept apart */
         s.master_hold = 51;                 /* the byte before */
         settings_save(&s, 0);
-        CHECK(record_len == 30 && record[AT] == v, "view %d stored as %d (record of %d)", v, record[AT], record_len);
+        CHECK(record_len == 36 && record[AT] == v, "view %d stored as %d (record of %d)", v, record[AT], record_len);
         settings_load(&t, 0);
         CHECK(t.stomp_view == v && t.scene_view == 2 && t.master_hold == 51, "view %d read back as %d (scenes %d, "
               "hold %d)", v, t.stomp_view, t.scene_view, t.master_hold);
@@ -715,6 +788,9 @@ int main(void)
     test_hold();
     test_stomp_view();
     test_boot_anim();
+    test_sleep();
+    test_idle_off();
+    test_power();
     test_preset_meter();
     test_spill_fit();
     test_spill_overload();

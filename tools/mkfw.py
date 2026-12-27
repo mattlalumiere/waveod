@@ -3,7 +3,7 @@
     python tools/mkfw.py BASE.bin [OUT.bin] [--elf build/fw/waveod.elf]
 
 The application replaces the MCU section (0) of BASE; the effect library, IRs and factory presets (sections
-1-3) come from BASE unchanged, so any firmware made by the research tools (Matribox Studio, NAM Clone,
+1-3) come from BASE, so any firmware made by the research tools (Matribox Studio, NAM Clone,
 parallel routing...) can be the base.
 
 MCU section format (read by the bootloader, which stores the section at flash 0x20000):
@@ -12,6 +12,8 @@ MCU section format (read by the bootloader, which stores the section at flash 0x
 FRMW checksum: u16 @0x0E = 8-bit sum of every byte from 0x30 (only the low byte is checked).
 The drum machine's sounds and patterns come from BASE too (tools/drumpack.py) and are written into the reserved
 region __drum_pack_start..__drum_pack_end of the SDRAM image.
+The looper's practice loops (assets/practice, src/engine/practice.h) go where the file has room: the chords after
+the factory presets in section 3 (the one change to it), the others after the application's two images.
 
 waveod only: the bootloader erases the 4 KB sectors a section's data reaches (research/NOTES.md, "Dump da flash"),
 so the MCU section must end below waveod's effect library at 0x2A0000 (and the preset store at 0x3A3000 after it)
@@ -35,6 +37,7 @@ MAX_PACKET = 0x100              # the bootloader writes whole packets (180 bytes
 ITCM_LIMIT = 0x58000            # effect module code pool starts here
 SDRAM_BASE, SDRAM_LIMIT = 0x80000000, 0x81300000
 SECTIONS = 4
+BANK_BASE, PRACTICE = 0x440000, 0x469000  # the factory presets (section 3), the loop after them (FLASH_PRACTICE)
 
 
 def read_frmw(data):
@@ -118,10 +121,26 @@ def add_drum_pack(sdram, syms, base_mcu):
     return bytes(img), len(pack)
 
 
+def practice_loop(name):
+    b = open(os.path.join(ROOT, 'assets', 'practice', name + '.wvl'), 'rb').read()
+    return b + b'\xff' * (-len(b) % 16)
+
+
+def add_bank_loop(bank, loop):
+    """the factory presets' section with a practice loop in its unused end; as it was when that end is in use"""
+    at = PRACTICE - BANK_BASE
+    if len(bank) != 0x40000 or len(loop) > len(bank) - at or \
+            (bank[at:].strip(b'\xff') and bank[at:at + 4] != b'WVLP'):
+        print('practice loop: no room after the factory presets, left out')
+        return bank
+    return bank[:at] + loop + b'\xff' * (len(bank) - at - len(loop))
+
+
 def mcu_section(itcm, sdram):
     hdr = b'\xff' * 8 + b'V122' + b'\0' * 4
     hdr += struct.pack('<6I', FLASH_BASE + 0x28, len(itcm), 0, FLASH_BASE + 0x28 + len(itcm), len(sdram), SDRAM_BASE)
     sec = hdr + itcm + sdram
+    sec += b'\0' * (-len(sec) % 16) + practice_loop('lead') + practice_loop('fingerstyle')
     return sec + b'\0' * (-len(sec) % 0x80)
 
 
@@ -146,6 +165,7 @@ def main():
         sys.exit('base firmware is not for the QME-200')
     sdram, drums = add_drum_pack(sdram, syms, secs[0])
     secs[0] = mcu_section(itcm, sdram)
+    secs[3] = add_bank_loop(secs[3], practice_loop('chords'))
     reach = FLASH_BASE + len(secs[0]) + MAX_PACKET
     reach = (reach + 0xfff) & ~0xfff
     if reach > WV_LIBRARY:

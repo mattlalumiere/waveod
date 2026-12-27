@@ -3,6 +3,7 @@
   community's library tab: what each file is, whether it replaces an installed module, and install/cancel.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { menuInfo } from '../lib/menus';
   import { effects, kb } from '../lib/fx.svelte';
@@ -28,20 +29,20 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onCancel}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="module-sheet-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="module-sheet-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <h3 id="module-sheet-title">{title}</h3>
   <ul>
     {#each picks as p (p.slug ?? p.path ?? p.file)}
-      {@const mi = p.menu !== undefined ? menuInfo(p.menu) : null}
-      {@const old = effects.installed(p.id)}
-      <li class:bad={!!p.error} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? 'var(--error-bg)'}>
+      {const mi = $derived(p.menu !== undefined ? menuInfo(p.menu) : null)}
+      {const old = $derived(effects.installed(p.id))}
+      <li class={{ bad: !!p.error }} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? 'var(--error-bg)'}>
         <span class="ic">{#if mi}<Icon name={mi.icon} size={18} stroke={2} />{:else}<Icon name="close" size={18} stroke={2} />{/if}</span>
         <div class="txt">
           <b>{p.error ? p.file : p.name}</b>
           <small>{p.error ? p.error : t('fx.pick_info', { menu: `${mi?.name}${p.category ? ` · ${p.category}` : ''}`,
                                                           knobs: p.params?.length ?? 0, size: kb(p.size ?? 0), file: p.file })}</small>
         </div>
-        {#if !p.error}<span class="state" class:replace={!!old}>{old ? t('fx.replaces') : t('fx.new')}</span>{/if}
+        {#if !p.error}<span class={['state', { replace: !!old }]}>{old ? t('fx.replaces') : t('fx.new')}</span>{/if}
       </li>
     {/each}
   </ul>
