@@ -1,6 +1,6 @@
 # Author: Matt Lalumiere
 """Custom themes (spec 005): made and edited in Studio, kept as files, put on the pedal and taken off it (protocol
-30). The pedal stores, lists, shows and selects them and has no editor of its own (FR-008)."""
+31). The pedal stores, lists, shows and selects them and has no editor of its own (FR-008)."""
 import base64
 
 from waveod_studio import protocol as P
