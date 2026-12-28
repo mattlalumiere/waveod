@@ -1,8 +1,11 @@
 package io.github.mattlalumiere.waveod
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +15,7 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.Inet4Address
 import java.util.concurrent.Executors
 
@@ -92,9 +96,39 @@ class Shell(
             credentials.delete()
             call("disconnect", JSONArray())
         }
+        "call" -> studio(args)
+        "open_url" -> {                                     // [url]: a web page, in the browser
+            val url = Uri.parse(args.optString(0))
+            require(url.scheme?.lowercase() in setOf("http", "https")) { "refused" }
+            main.post { open(url) }
+            ok()
+        }
         else -> {
             require(name in PASSED) { "refused" }
             call(name, args)
+        }
+    }
+
+    /**
+     * [operation, args]: Studio's own page. This app has no file picker yet, so a call that would open or save a file
+     * is refused, which the page says in its own words, rather than done without one.
+     */
+    private fun studio(args: JSONArray): JSONObject {
+        if (args.optString(0) in PICKERS) return noFiles()
+        val reply = call("call", args)
+        val saved = reply.optJSONArray("saved") ?: return reply
+        // what the computer saved came here, where nothing can reach it: it is removed, and the call has failed
+        for (i in 0 until saved.length()) File(saved.getString(i)).let { it.delete(); it.parentFile?.delete() }
+        return noFiles()
+    }
+
+    private fun noFiles() = JSONObject().put("ok", false).put("code", "remote.not_allowed").put("message", "files")
+
+    private fun open(url: Uri) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            // no browser: nothing to open it with
         }
     }
 
@@ -151,6 +185,12 @@ class Shell(
 
     private companion object {
         /** what goes to Python as it is; `connect` is never the page's to call */
-        val PASSED = setOf("status", "presets", "block", "load", "edit", "run_action", "call")
+        val PASSED = setOf("status", "presets", "block", "load", "edit", "run_action")
+
+        /** the calls that open a file dialog (ios/Waveod/Files.swift picks the files there) */
+        val PICKERS = setOf(
+            "pick_preset", "pick_backup", "pick_firmware", "pick_dump", "pick_nam", "pick_ir", "pick_midi",
+            "pick_modules", "favorite_import", "theme_open",
+        )
     }
 }

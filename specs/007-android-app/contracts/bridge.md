@@ -29,3 +29,6 @@ The names and their arguments are those of `specs/008-ios-app/contracts/bridge.m
 `pick_*` and save operations use Android's picker. The host copies the chosen file into the cache and gives
 `Api` that path; a saved file is written to the cache and then copied to the chosen place. A cancelled picker
 returns `null`, as on the desktop.
+
+Until then `Shell.kt` answers `call` with `remote.not_allowed` for the operations that open a file dialog, and for
+one whose reply carries saved files, which it removes. The page then says it can only be done on the computer.

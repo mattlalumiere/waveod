@@ -12,6 +12,7 @@ This is an early version (0.1.0). There is no release or store listing: you buil
 - An Advanced tab (chain, preset, pedal settings, drums) and the Full view, which is Studio's own page.
 - Finds the computer by scanning the local network, or takes a typed address; pairs with it; reconnects when you come
   back to the app.
+- Links in the Full view open in the device's browser.
 - Studio's themes, and the screen stays on while the app is open. Back closes an open panel or the Full view.
 - With no computer paired, a demonstration pedal to try the screens.
 
@@ -19,10 +20,14 @@ This is an early version (0.1.0). There is no release or store listing: you buil
 
 - **A pedal plugged into the phone or tablet.** The pieces that talk to it (`MidiBridge.kt`,
   `studio/waveod_studio/usb/androidmidi.py`) have read a real pedal, but the screens do not use them.
-- **Files**: importing, exporting and backups. The app has no file picker or share step.
-- **What needs Full access.** The computer can give a paired device that level (see
-  [docs/remote.md](../docs/remote.md)), but the app has nothing for its files, and deletes, restores and firmware
-  updates have not been tried from Android.
+- **Files.** Nothing that opens or saves a file works: importing or exporting presets and packs, backup and restore,
+  adding NAM captures, IRs, drums, effects or themes from a file, and choosing a firmware or memory dump file. The app
+  has no file picker or share step, unlike the iOS app. The Full view says "This can only be done on the computer"
+  (or that Full access is needed) instead of doing it. A backup taken from the app keeps nothing: take it on the
+  computer.
+- **Full access is only partly usable.** The computer can give a paired device that level (see
+  [docs/remote.md](../docs/remote.md)). What needs no file, such as deleting or a firmware update that the computer
+  downloads itself, has not been tried from Android.
 - **AI assistant on the device**: a TODO, see `specs/007-android-app/spec.md`, story 8.
 - Footswitch tiles and custom layouts.
 
@@ -33,7 +38,9 @@ This is an early version (0.1.0). There is no release or store listing: you buil
 | Emulator, Android 16 | pairing, presets and banks by touch, the volume knob, Stomp, Scenes, Tuner, Advanced, Full view, light theme, landscape, changing the port, reconnecting, forgetting the computer |
 | Tablet, Android 15 | the app installs and starts; its screens and pairing are not checked yet |
 
-Pairing and switching a preset were repeated with the service that has Full access, at the Edit level. The pedal behind the emulator test was the firmware emulator, not a real one. Sliders, the Looper, a connection
+With the current code, the emulator was checked again for pairing at the Full access level, the Full view, its message
+for export and backup, and opening a link. The pedal behind the emulator tests was the firmware emulator, not a real
+one. Sliders, the Looper, a connection
 without TLS and languages other than English were not tried. The app asks for Android 7.0 or newer, but nothing
 older than Android 15 has been tried. Builds have only been made on macOS with Apple silicon.
 
@@ -197,7 +204,7 @@ The Kotlin code has no unit or instrumented tests yet.
 | File | What it does |
 |---|---|
 | `app/src/main/kotlin/.../MainActivity.kt` | the web view with the bundled screens, the system bars, Back |
-| `app/src/main/kotlin/.../Shell.kt` | answers the screens' calls: pairing, the connection, the server scan |
+| `app/src/main/kotlin/.../Shell.kt` | answers the screens' calls: pairing, the connection, the server scan, links; refuses file actions |
 | `app/src/main/kotlin/.../Credentials.kt` | keeps the pairing, encrypted with an Android Keystore key |
 | `app/src/main/python/android_host.py` | runs `studio/waveod_studio/mobile/host.py` and the scan |
 | `app/build.gradle.kts` | takes the screens and the Python straight from `studio/`, with no copy |
