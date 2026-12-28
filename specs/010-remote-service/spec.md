@@ -154,13 +154,18 @@ Security
 What a remote may do
 
 - **FR-020**: Only operations on an explicit allow list MUST run. A new Studio operation is refused until listed.
-- **FR-021**: A device MUST have one of two levels, `play` (default) and `edit`, set only at the computer.
+- **FR-021**: A device MUST have one of three levels, `play` (default), `edit` and `full`, set only at the computer.
 - **FR-022**: `play` MUST change only what the pedal is doing and never a stored preset. (A few MIDI controls, such as
   looper levels, drum pattern and volume, are settings the pedal itself remembers, as with any MIDI controller.)
 - **FR-023**: `edit` adds storing operations that replace something the user names (save, rename, move, copy,
   settings, controls). The app MUST confirm those that replace.
-- **FR-024**: Deleting, restoring, importing, writing IRs, captures or modules, firmware update, flash dumps, file
-  access, computer settings and pairing MUST NOT be available remotely.
+- **FR-024**: Deleting, restoring, importing, writing IRs, captures, modules or themes, firmware update, flash
+  dumps, files and the assistant MUST be available only at `full`, which MUST be granted per device at the computer
+  after a warning and MUST work only over the encrypted connection. Computer settings, API keys, sign-ins and pairing
+  MUST NOT be available remotely at any level.
+- **FR-027**: Firmware MUST be written for a remote only after a confirmation in Studio's window that names the
+  device, the file and its version. With no window open the call MUST be refused.
+- **FR-028**: A remote MUST NOT name a path of the computer: only files its own session uploaded or saved.
 - **FR-025**: The pedal's USB mode MUST NOT be changeable remotely (it can remove the MIDI port).
 - **FR-026**: MIDI actions MUST only send control change and program change messages built from checked numbers,
   never raw bytes.
@@ -203,7 +208,6 @@ General
 ## Out of scope (first release)
 
 - Access from outside the local network (internet, port forwarding, cloud relay).
-- Delete, restore, import and firmware update from a phone, also with a confirmation at the computer.
 - Sending the computer's or the phone's audio; re-amp and level matching.
 - MIDI to devices or programs connected to the computer (only through the pedal).
 - A tray or menu bar icon.
@@ -228,4 +232,5 @@ Asked for by the user after trying the card:
   can change it, pairing and tokens stay required, and a token works only over the kind of connection it was paired
   on. This relaxes the encryption requirement above.
 - The card says "mobile device" where it said "phone".
-
+- A third level, **Full**, so that the phone apps can do what Studio does (FR-024, FR-027, FR-028): the user wants
+  the apps full featured. Firmware updates are confirmed at the computer; keys and sign-ins stay there.

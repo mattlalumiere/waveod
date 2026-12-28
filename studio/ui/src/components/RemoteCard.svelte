@@ -92,7 +92,14 @@
     await run(() => studio.direct((b) => b.remotePairCancel()));
   }
 
-  async function level(id: string, value: RemoteLevel) {
+  async function level(id: string, name: string, value: RemoteLevel) {
+    if (value === 'full') {
+      const yes = await studio.ask({
+        title: t('remote.full_title', { name }), text: t('remote.full_text'),
+        actions: [{ id: 'full', label: t('remote.full_confirm'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+      });
+      if (yes !== 'full') return;
+    }
     status = (await run(() => studio.direct((b) => b.remoteDeviceSet(id, value)))) ?? status;
   }
 
@@ -161,9 +168,11 @@
               {#if d.secure !== status.secure}<small>{t('remote.other_mode')}</small>{/if}
             </div>
             <div class="seg" role="radiogroup" aria-label={t('remote.level', { name: d.name })}>
-              {#each [['play', t('remote.level_play')], ['edit', t('remote.level_edit')]] as [value, label] (value)}
+              {#each [['play', t('remote.level_play')], ['edit', t('remote.level_edit')], ['full', t('remote.level_full')]] as [value, label] (value)}
                 <button role="radio" aria-checked={d.level === value} class={{ on: d.level === value }}
-                        onclick={() => level(d.id, value as RemoteLevel)}>{label}</button>
+                        disabled={value === 'full' && !(d.secure && status.secure)}
+                        title={value === 'full' && !(d.secure && status.secure) ? t('remote.full_needs_secure') : undefined}
+                        onclick={() => level(d.id, d.name, value as RemoteLevel)}>{label}</button>
               {/each}
             </div>
             <button class="pill" onclick={() => remove(d.id, d.name)}>{t('remote.remove')}</button>
@@ -224,4 +233,5 @@
   .seg { display: flex; gap: 2px; height: 36px; padding: 3px; border-radius: 18px; background: var(--surface); }
   .seg button { padding: 0 12px; border-radius: 15px; font: 600 15px var(--f-display); color: var(--second); white-space: nowrap; }
   .seg button.on { background: var(--raised); color: var(--primary); }
+  .seg button:disabled { opacity: 0.4; cursor: default; }
 </style>

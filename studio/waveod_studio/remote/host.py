@@ -6,7 +6,7 @@ import socket
 import threading
 
 from waveod_studio.i18n import tr
-from waveod_studio.remote import autostart, certs, discovery, pairing, wire
+from waveod_studio.remote import approval, autostart, certs, discovery, pairing, wire
 
 
 def computer_name():
@@ -43,6 +43,7 @@ class Host:
         self.api = api
         self.folder, self.force, self.announce = folder, force, announce
         self.store = pairing.Store(folder)
+        self.approvals = approval.Approvals()
         self.server = self.window = self._poller = self._advert = None
         self.error = ''
         self._lock = threading.RLock()
@@ -71,7 +72,7 @@ class Host:
                 window = pairing.Window(self.store, certs.fingerprint(cert) if cert else b'')
                 name = computer_name()
                 self.server = server.Server(self.api, self.store, window, cert, key, port=settings['port'],
-                                            name=name, version=version())
+                                            name=name, version=version(), approvals=self.approvals)
                 self.window = window
                 self._poller = live.Poller(self.api, self.server)
                 self.server._changed = self._poller.poke

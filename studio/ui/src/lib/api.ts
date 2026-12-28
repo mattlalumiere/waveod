@@ -7,7 +7,7 @@ import type {
   BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem,
-  LiveState, RemoteAction, RemoteChanges, RemoteLayout, RemoteLevel, RemotePairing, RemoteStatus,
+  LiveState, RemoteAction, RemoteChanges, RemoteConfirm, RemoteLayout, RemoteLevel, RemotePairing, RemoteStatus,
 } from './types';
 
 export interface Backend {
@@ -20,6 +20,8 @@ export interface Backend {
   remotePairCancel(): Promise<void>;
   remoteDeviceSet(id: string, level: RemoteLevel): Promise<RemoteStatus>;
   remoteDeviceRemove(id: string): Promise<RemoteStatus>;
+  remoteConfirmState(): Promise<RemoteConfirm | null>;
+  remoteConfirmAnswer(id: string, allow: boolean): Promise<boolean>;
   // the page's own preferences (kept between runs) and its language, for the backend's messages
   prefs(): Promise<Record<string, unknown>>;
   aiStatus(): Promise<AiStatus>;
@@ -205,6 +207,8 @@ interface PyApi {
   remote_pair_cancel(): Promise<null>;
   remote_device_set(device_id: string, level: RemoteLevel): Promise<RemoteStatus>;
   remote_device_remove(device_id: string): Promise<RemoteStatus>;
+  remote_confirm_state(): Promise<RemoteConfirm | null>;
+  remote_confirm_answer(id: string, allow: boolean): Promise<boolean>;
   live_state(): Promise<LiveState>;
   layouts(): Promise<{ layouts: RemoteLayout[] }>;
   layout_save(layout: RemoteLayout): Promise<RemoteLayout>;
@@ -392,6 +396,8 @@ class PyBackend implements Backend {
   async remotePairCancel() { await this.api.remote_pair_cancel(); }
   remoteDeviceSet(id: string, level: RemoteLevel) { return this.api.remote_device_set(id, level); }
   remoteDeviceRemove(id: string) { return this.api.remote_device_remove(id); }
+  remoteConfirmState() { return this.api.remote_confirm_state(); }
+  remoteConfirmAnswer(id: string, allow: boolean) { return this.api.remote_confirm_answer(id, allow); }
   prefs() { return this.api.prefs(); }
   aiStatus() { return this.api.assistant_status(); }
   aiSetKey(provider: AiProvider, key: string) { return this.api.assistant_set_key(provider, key); }

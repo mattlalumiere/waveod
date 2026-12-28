@@ -729,7 +729,7 @@ export interface AiJob {
 export type AiMode = 'new' | 'replace' | 'add';
 
 /** remote control from a phone (specs/010-remote-service): the computer's side */
-export type RemoteLevel = 'play' | 'edit';
+export type RemoteLevel = 'play' | 'edit' | 'full';
 export interface RemoteDevice {
   id: string; name: string; platform: string; level: RemoteLevel; paired: number; seen: number; secure: boolean; connected: boolean;
 }
@@ -738,6 +738,9 @@ export interface RemoteStatus {
   devices: RemoteDevice[];
 }
 export interface RemotePairing { open: boolean; seconds: number; code: string | null; device: { name: string; platform: string } | null }
+export interface RemoteConfirm {
+  id: string; device: string; action: 'firmware'; file: string; version: string; size: number; sha256: string; seconds: number;
+}
 export interface RemoteChanges { enabled?: boolean; port?: number; secure?: boolean; login?: boolean }
 
 export interface RemoteAction { type: string; [key: string]: unknown }

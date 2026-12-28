@@ -52,6 +52,7 @@ from waveod_studio.api.views import module_view
 from waveod_studio.i18n import tr
 from waveod_studio.remote import autostart, owner
 from waveod_studio.usb import fastupdate
+from waveod_studio.remote import files as remote_files
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
 
@@ -1418,7 +1419,11 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             self._progress = None
 
     def _ask_path(self, save, types, kind, name='', many=False):
-        """a file dialog of the window (the folder of the last one of that kind); the path or None"""
+        """a file dialog of the window (the folder of the last one of that kind); the path or None. A mobile
+        device's call gets its uploaded files, or a place in its session's folder (remote/files.py)."""
+        device = remote_files.current()
+        if device is not None:
+            return device.ask(save, name, many)
         import webview
         if self._window is None:
             raise RuntimeError(tr('py.no_window'))

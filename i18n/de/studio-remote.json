@@ -41,7 +41,7 @@
   "studio.remote.level": "Was {name} darf",
   "studio.remote.level_play": "Spielen",
   "studio.remote.level_edit": "Bearbeiten",
-  "studio.remote.levels_text": "Spielen ändert den Klang und speichert nichts. Bearbeiten speichert auch auf dem Pedal und ändert seine Einstellungen. Löschen und Firmware-Updates bleiben am Computer.",
+  "studio.remote.levels_text": "Spielen ändert, was du hörst, und speichert nichts. Bearbeiten speichert außerdem auf dem Pedal und ändert seine Einstellungen. Voll löscht zudem, stellt wieder her, überträgt Dateien und aktualisiert die Firmware, was du an diesem Computer bestätigst.",
   "studio.remote.remove": "Entfernen",
   "studio.remote.remove_title": "„{name}“ entfernen?",
   "studio.remote.remove_text": "Es wird sofort getrennt und muss zum Wiederkommen neu gekoppelt werden.",
@@ -52,5 +52,18 @@
   "studio.remote.insecure_confirm": "Ausschalten",
   "studio.remote.port": "Port",
   "studio.remote.port_text": "Nach einer Änderung den neuen Port in der App eingeben, falls sie diesen Computer nicht findet.",
-  "studio.remote.other_mode": "Mit der anderen Verbindungsart gekoppelt: zur Nutzung jetzt neu koppeln"
+  "studio.remote.other_mode": "Mit der anderen Verbindungsart gekoppelt: zur Nutzung jetzt neu koppeln",
+  "studio.remote.level_full": "Voll",
+  "studio.remote.full_title": "„{name}“ vollen Zugriff geben?",
+  "studio.remote.full_text": "Das Gerät kann dann Inhalte des Pedals löschen und ersetzen, dafür Dateien von und zu diesem Computer übertragen, den Assistenten mit deinen Anbietern nutzen und das Schreiben von Firmware anfragen (das du hier bestätigst). Gib den Zugriff nur einem eigenen Gerät.",
+  "studio.remote.full_confirm": "Vollen Zugriff geben",
+  "studio.remote.full_needs_secure": "Voller Zugriff braucht die sichere Verbindung",
+  "studio.remote.confirm_title": "„{device}“ will Firmware schreiben",
+  "studio.remote.confirm_text": "{file}, Version {version}, {kb} KB. Lass das Pedal verbunden und eingeschaltet, bis es fertig ist.",
+  "studio.remote.confirm_write": "Schreiben",
+  "studio.remote.confirm_seconds": "ohne Antwort in {seconds} s abgelehnt",
+  "studio.py.remote_no_window": "öffne waveod Studio am Computer, um es dort zu bestätigen",
+  "studio.py.remote_refused_here": "am Computer nicht erlaubt",
+  "studio.py.remote_file_bad": "die Datei konnte nicht übertragen werden",
+  "studio.py.remote_full_needs_secure": "voller Zugriff braucht die sichere Verbindung"
 }

@@ -41,7 +41,7 @@
   "studio.remote.level": "What {name} may do",
   "studio.remote.level_play": "Play",
   "studio.remote.level_edit": "Edit",
-  "studio.remote.levels_text": "Play changes what you hear and stores nothing. Edit also saves to the pedal and changes its settings. Deleting and firmware updates stay on the computer.",
+  "studio.remote.levels_text": "Play changes what you hear and stores nothing. Edit also saves to the pedal and changes its settings. Full also deletes, restores, moves files and updates the firmware, which you confirm on this computer.",
   "studio.remote.remove": "Remove",
   "studio.remote.remove_title": "Remove “{name}”?",
   "studio.remote.remove_text": "It is disconnected now and has to pair again to come back.",
@@ -52,5 +52,18 @@
   "studio.remote.insecure_confirm": "Turn it off",
   "studio.remote.port": "Port",
   "studio.remote.port_text": "After changing it, type the new port in the app if it does not find this computer.",
-  "studio.remote.other_mode": "Paired with the other connection setting: pair again to use it now"
+  "studio.remote.other_mode": "Paired with the other connection setting: pair again to use it now",
+  "studio.remote.level_full": "Full",
+  "studio.remote.full_title": "Give “{name}” full access?",
+  "studio.remote.full_text": "It will be able to delete and replace what is on the pedal, move files to and from this computer for that, use the assistant with your providers, and ask to write firmware (which you confirm here). Give it only to a device that is yours.",
+  "studio.remote.full_confirm": "Give full access",
+  "studio.remote.full_needs_secure": "Full access needs the secure connection",
+  "studio.remote.confirm_title": "“{device}” wants to write firmware",
+  "studio.remote.confirm_text": "{file}, version {version}, {kb} KB. Keep the pedal connected and powered until it finishes.",
+  "studio.remote.confirm_write": "Write it",
+  "studio.remote.confirm_seconds": "refused in {seconds} s without an answer",
+  "studio.py.remote_no_window": "open waveod Studio on the computer to confirm this there",
+  "studio.py.remote_refused_here": "it was not allowed on the computer",
+  "studio.py.remote_file_bad": "the file could not be transferred",
+  "studio.py.remote_full_needs_secure": "full access needs the secure connection"
 }

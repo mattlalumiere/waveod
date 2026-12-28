@@ -179,6 +179,8 @@ export class DemoBackend implements Backend {
     if (d) d.level = level;
     return this.remoteStatus();
   }
+  async remoteConfirmState() { return null; }        // the demonstration's phone asks for no firmware
+  async remoteConfirmAnswer() { return false; }
   async remoteDeviceRemove(id: string) {
     this.remote.devices = this.remote.devices.filter((x) => x.id !== id);
     return this.remoteStatus();

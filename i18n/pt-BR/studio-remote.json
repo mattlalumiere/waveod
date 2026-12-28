@@ -41,7 +41,7 @@
   "studio.remote.level": "O que {name} pode fazer",
   "studio.remote.level_play": "Tocar",
   "studio.remote.level_edit": "Editar",
-  "studio.remote.levels_text": "Tocar muda o que se ouve e não grava nada. Editar também salva no pedal e muda os ajustes dele. Apagar e atualizar o firmware ficam no computador.",
+  "studio.remote.levels_text": "Tocar muda o que se ouve e não grava nada. Editar também salva no pedal e muda os ajustes dele. Total também apaga, restaura, transfere arquivos e atualiza o firmware, que você confirma neste computador.",
   "studio.remote.remove": "Remover",
   "studio.remote.remove_title": "Remover “{name}”?",
   "studio.remote.remove_text": "Ele é desconectado agora e precisa parear de novo para voltar.",
@@ -52,5 +52,18 @@
   "studio.remote.insecure_confirm": "Desligar",
   "studio.remote.port": "Porta",
   "studio.remote.port_text": "Depois de mudar, digite a porta nova no aplicativo se ele não encontrar este computador.",
-  "studio.remote.other_mode": "Pareado com o outro tipo de conexão: pareie de novo para usar agora"
+  "studio.remote.other_mode": "Pareado com o outro tipo de conexão: pareie de novo para usar agora",
+  "studio.remote.level_full": "Total",
+  "studio.remote.full_title": "Dar acesso total a “{name}”?",
+  "studio.remote.full_text": "Ele poderá apagar e substituir o que está no pedal, passar arquivos de e para este computador para isso, usar o assistente com os seus provedores e pedir para gravar firmware (que você confirma aqui). Dê só a um aparelho seu.",
+  "studio.remote.full_confirm": "Dar acesso total",
+  "studio.remote.full_needs_secure": "O acesso total exige a conexão segura",
+  "studio.remote.confirm_title": "“{device}” quer gravar firmware",
+  "studio.remote.confirm_text": "{file}, versão {version}, {kb} KB. Mantenha o pedal conectado e ligado até terminar.",
+  "studio.remote.confirm_write": "Gravar",
+  "studio.remote.confirm_seconds": "recusado em {seconds} s sem resposta",
+  "studio.py.remote_no_window": "abra o waveod Studio no computador para confirmar lá",
+  "studio.py.remote_refused_here": "não foi permitido no computador",
+  "studio.py.remote_file_bad": "não foi possível transferir o arquivo",
+  "studio.py.remote_full_needs_secure": "o acesso total exige a conexão segura"
 }

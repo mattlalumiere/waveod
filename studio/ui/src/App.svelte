@@ -49,6 +49,7 @@
   import { look } from './lib/theme.svelte';
   import { updates } from './lib/updates.svelte';
   import UpdateSheet from './components/UpdateSheet.svelte';
+  import RemoteConfirm from './components/RemoteConfirm.svelte';
   import { untrack } from 'svelte';
 
   // the presets list beside the chain only in a window with room for it (PresetRail.svelte, its switch in PresetBar)
@@ -158,6 +159,7 @@
   {#if studio.pack}<PackImport />{/if}
   <Toast />
   <Dialog />
+  <RemoteConfirm />
 </div>
 
 <style>

@@ -37,9 +37,14 @@ The phone app has to support connecting without it.
 |---|---|
 | **Play** (a new phone) | choose presets and scenes, switch blocks, turn knobs, press footswitches, send MIDI, edit the remote's layouts. Nothing is stored on the pedal. |
 | **Edit** | also save, rename, copy and move presets, change controls and settings. |
+| **Full** | also delete and restore, export and import presets and backups, install effects, captures, IRs and themes, use the assistant with the providers set up on the computer, and update the firmware. |
 
-Deleting, restoring backups, installing effects, captures and IRs, and firmware updates can only be done on the
-computer. The exact list is in the [contract](../specs/010-remote-service/contracts/remote-api.md).
+**Full** asks for confirmation when you give it, and needs the secure connection. Give it only to your own devices:
+whoever holds one can erase what is on the pedal. A **firmware update** started from a phone also waits for **Write
+it** in Studio's window on the computer, so Studio has to be open; the service without the window refuses it.
+
+API keys, sign-ins, the computer's settings and remote control itself can be changed only on the computer. The exact
+list is in the [contract](../specs/010-remote-service/contracts/remote-api.md).
 
 ## Layouts
 
@@ -84,6 +89,8 @@ python -m waveod_studio service run --emu out/QME-200_waveod.bin --pair
 - The six digits are derived from the certificate and two random numbers, one committed to before the other is seen,
   so someone in the middle cannot make both screens agree.
 - Each phone has its own secret. The computer keeps only its SHA-256.
+- A phone never names a file on the computer. What it sends or receives goes through a temporary folder of its own,
+  removed when it disconnects.
 - Connections from public addresses are dropped, and repeated failures are ignored for a while.
 - The key and `remote.json` are in waveod Studio's data folder, readable by your user only. Anyone who can read your
   files can read them.
