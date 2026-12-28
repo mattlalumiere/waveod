@@ -125,7 +125,7 @@ T056 to T058 against that first: T057 is only needed if a key is ever kept on th
 ## Phase 13: Before a first release
 
 - [ ] T059 [P] CI job building the APK and running tests in `.github/workflows/`
-- [ ] T060 [P] `docs/android.md`: cable, pedal setting, install, limits
+- [ ] T060 [P] Cable and pedal setting in `android/README.md` (build, install, pairing and limits are there)
 - [ ] T061 Constitution amendment naming Android in principle I (`.specify/memory/constitution.md`, by pull request)
 - [ ] T062 **[OK]** Release signing with the owner's key, kept out of the repository; store or APK per spec Q6
 - [ ] T063 **[OK]** Write checks of `quickstart.md`, after a backup taken with desktop Studio

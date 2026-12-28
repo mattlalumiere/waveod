@@ -71,7 +71,7 @@ Debug build on an Android 16 (API 36) arm64 emulator on this Mac, no pedal. A re
 
 ## Trial on a real tablet (2026-12-27)
 
-The same debug build on the owner's TCL NXTPAPER 11 Plus (Android 15, API 35, arm64). No pedal.
+The same debug build on an arm64 tablet (Android 15, API 35). No pedal.
 
 - Python starts in 0.58 to 0.72 s; the app is up in 0.42 to 0.66 s from a cold start (three starts). Importing
   `waveod_studio.webapp` takes about 0.25 s. This is faster than the emulator.
@@ -83,7 +83,7 @@ The same debug build on the owner's TCL NXTPAPER 11 Plus (Android 15, API 35, ar
 
 **Decided by the owner:** the direct cable stays in the app, built on Python.
 
-The owner's TCL NXTPAPER 11 Plus (Android 15) on a cable to the Matribox II Pro, firmware v0.6.1+f74e291,
+The same tablet (Android 15) on a cable to the Matribox II Pro, firmware v0.6.1+f74e291,
 protocol 31. Read only.
 
 - 5000 reads (preset list and rig in turn) in 258 s, none failed.
@@ -116,5 +116,5 @@ pairing, preset and bank changes by touch, the volume knob, Stomp, Scenes, Tuner
 Configuration screen, the light theme, landscape, changing the port, reconnecting after the background and
 forgetting the computer all worked. The scan of 254 addresses took 14 s.
 
-On the TCL tablet (Android 15) the app installs and starts. It was locked, so its screens and pairing are not
+On the tablet (Android 15) the app installs and starts. It was locked, so its screens and pairing are not
 checked yet.
