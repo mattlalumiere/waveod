@@ -114,7 +114,8 @@ with its SDK
 On the emulator (Android 16, phone size), against the computer service with the firmware emulator as its pedal:
 pairing, preset and bank changes by touch, the volume knob, Stomp, Scenes, Tuner, Advanced, the full
 Configuration screen, the light theme, landscape, changing the port, reconnecting after the background and
-forgetting the computer all worked. The scan of 254 addresses took 14 s.
+forgetting the computer all worked. The scan of 254 addresses took 14 s. After merging the service's Full access, the app built from a clean clone, paired
+at the Edit level and switched a preset.
 
 On the tablet (Android 15) the app installs and starts. It was locked, so its screens and pairing are not
 checked yet.

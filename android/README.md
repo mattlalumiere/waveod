@@ -20,8 +20,9 @@ This is an early version (0.1.0). There is no release or store listing: you buil
 - **A pedal plugged into the phone or tablet.** The pieces that talk to it (`MidiBridge.kt`,
   `studio/waveod_studio/usb/androidmidi.py`) have read a real pedal, but the screens do not use them.
 - **Files**: importing, exporting and backups. The app has no file picker or share step.
-- **The remote service's Full access** (deletes, restores, files, firmware updates). It is not in this branch yet: it
-  is on `remote-service`, and Android has not been built or tried with it.
+- **What needs Full access.** The computer can give a paired device that level (see
+  [docs/remote.md](../docs/remote.md)), but the app has nothing for its files, and deletes, restores and firmware
+  updates have not been tried from Android.
 - **AI assistant on the device**: a TODO, see `specs/007-android-app/spec.md`, story 8.
 - Footswitch tiles and custom layouts.
 
@@ -32,7 +33,7 @@ This is an early version (0.1.0). There is no release or store listing: you buil
 | Emulator, Android 16 | pairing, presets and banks by touch, the volume knob, Stomp, Scenes, Tuner, Advanced, Full view, light theme, landscape, changing the port, reconnecting, forgetting the computer |
 | Tablet, Android 15 | the app installs and starts; its screens and pairing are not checked yet |
 
-The pedal behind the emulator test was the firmware emulator, not a real one. Sliders, the Looper, a connection
+Pairing and switching a preset were repeated with the service that has Full access, at the Edit level. The pedal behind the emulator test was the firmware emulator, not a real one. Sliders, the Looper, a connection
 without TLS and languages other than English were not tried. The app asks for Android 7.0 or newer, but nothing
 older than Android 15 has been tried. Builds have only been made on macOS with Apple silicon.
 
