@@ -3,6 +3,7 @@
   latency test, the same as GLOBAL › LATÊNCIA), and where its firmware is updated.
 -->
 <script lang="ts">
+  import { inMobileApp } from '../lib/api';
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import RemoteCard from './RemoteCard.svelte';
@@ -125,7 +126,7 @@
       {/if}
     </section>
 
-    <RemoteCard />
+    {#if !inMobileApp}<RemoteCard />{/if}<!-- the computer's, never a phone's -->
 
     <section class={['panel flash', { wide: !!pedal.dump?.summary }]} aria-label={t('pedal.dump_title')}>
       <h2>{t('pedal.dump_title')}</h2>

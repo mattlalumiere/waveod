@@ -28,7 +28,7 @@ alone: loading NAM captures and IRs, installing effects, re-amping, levelling pr
 ## Phone and tablet
 
 [Remote control](../remote.md) lets a phone or tablet play and edit the pedal through waveod Studio. The apps' build
-guides: [iPhone and iPad](https://github.com/mattlalumiere/waveod/blob/ios-app/ios/README.md) (on the `ios-app` branch until merged) and
+guides: [iPhone and iPad](../../ios/README.md) and
 [Android](https://github.com/mattlalumiere/waveod/blob/android-app/android/README.md) (on the `android-app` branch until merged).
 
 ## About this manual

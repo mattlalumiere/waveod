@@ -2,7 +2,7 @@
 // The assistant screen's state (webapp.Api assistant_*, spec 006): the account in use, the four patches, and the one
 // being tried. Calls to the service never wait in the pedal's queue.
 
-import { errorText } from './api';
+import { errorText, inMobileApp } from './api';
 import { t } from './i18n.svelte';
 import { presetLabel, studio } from './store.svelte';
 import type { AiAppId, AiHow, AiJob, AiLocal, AiLocalModel, AiLooks, AiMode, AiService, AiOption, AiProvider, AiSounds, AiStatus, AiWay } from './types';
@@ -90,6 +90,7 @@ class Assistant {
         const signed = this.status.providers.find((p) => p.signed_in && p.id !== 'local')?.id;
         this.online = (prefs.assistant_online as AiProvider | undefined) ?? (kept && kept !== 'local' ? kept : signed) ?? 'claude';
         this.way = (prefs.assistant_way as AiWay | undefined) ?? (this.status.app ? 'app' : kept === 'local' ? 'local' : 'online');
+        if (inMobileApp && this.way === 'local') this.way = 'online';     // no models run on a phone or tablet
         this.provider = this.way === 'local' ? 'local' : this.online;
       }
     });

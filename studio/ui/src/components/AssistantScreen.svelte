@@ -5,6 +5,7 @@
   with save and undo. Nothing is stored until "save".
 -->
 <script lang="ts">
+  import { inMobileApp } from '../lib/api';
   import { untrack } from 'svelte';
   import AssistantService from './AssistantService.svelte';
   import LocalModel from './LocalModel.svelte';
@@ -22,7 +23,7 @@
   const load = $derived(meters.live ? Math.round(meters.dsp) : 0);
   const chain = $derived((studio.rig?.order ?? [])
     .map((s) => studio.rig?.blocks.find((b) => b.slot === s)?.name).filter(Boolean).join(', '));
-  const WAYS: AiWay[] = ['local', 'online', 'app'];
+  const WAYS: AiWay[] = inMobileApp ? ['online', 'app'] : ['local', 'online', 'app'];
   const nameOf = (p: AiProvider) => PROVIDER_NAMES[p] || t('ai.local_name');
   const modelName = (id: string) => assistant.models.find((m) => m.id === id)?.name ?? id.replace(/^[a-z]+:/, '');
   const made = $derived(assistant.madeBy);
@@ -82,6 +83,9 @@
     {/if}
     {#if assistant.provider === 'local'}
       <LocalModel />
+    {:else if inMobileApp}
+      <!-- keys and sign-ins are never sent to or set from a phone or tablet -->
+      <p>{account?.signed_in && account.key ? t('ai.kept', { key: account.key }) : t('phone.ai_on_computer')}</p>
     {:else if account?.signed_in}
       {#if account.key}<p>{t('ai.kept', { key: account.key })}</p>{/if}
       <button class="quiet" onclick={() => assistant.disconnect()}>{t('ai.disconnect')}</button>
