@@ -16,8 +16,9 @@ REMOTE = frozenset(('presets', 'block', 'load', 'edit', 'run_action'))
 
 
 class Host:
-    def __init__(self, send):
+    def __init__(self, send, platform='ios'):
         self._send = send                       # send(dict), from any thread
+        self.platform = platform                # what the computer lists this device as
         self.api = None
         self.saved = None
         self.link = dict(state='none', code='', message='')
@@ -45,7 +46,7 @@ class Host:
     def connect(self, credentials):
         self.disconnect()
         self.saved = {k: credentials.get(k) for k in ('name', 'host', 'port', 'secure')}
-        api = client.RemoteApi(credentials, app='ios')
+        api = client.RemoteApi(credentials, app=self.platform)
 
         # a connection that has been replaced says nothing more
         api._on_event = lambda n, d: self._event(n, d) if self.api is api else None
@@ -65,7 +66,7 @@ class Host:
         return dict(saved=self.saved, link=self.link, level=self.level, state=self.state)
 
     def pair(self, host, port, secure, device):
-        return client.pair(host, int(port), dict(name=device, platform='ios'),
+        return client.pair(host, int(port), dict(name=device, platform=self.platform),
                            lambda code: self._send(dict(event='code', data=code)), secure=bool(secure))
 
     def handle(self, msg):

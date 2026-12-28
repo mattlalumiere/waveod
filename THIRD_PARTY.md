@@ -54,6 +54,7 @@ Built from `android/`; nothing is released yet.
 | Part | For | Licence |
 |---|---|---|
 | Chaquopy | Python inside the app | MIT |
+| AndroidX WebKit | the bridge between the app's screens and the app | Apache-2.0 |
 | Python, with OpenSSL and SQLite | the app's interpreter | PSF License; Apache-2.0; public domain |
 
 ## Used, not included

@@ -8,6 +8,12 @@
 Here they mean: wait for them, take them over, and add only what Android needs. Do not start them on
 `android-app` before they exist.
 
+**Built 2026-12-27**: the iOS screens and its shared Python are on `android-app`, so the [iOS] screen tasks for
+presets, stomp, scenes, controls and pairing arrive with them; their boxes stay with the iOS work. The shell is
+`MainActivity.kt`, `Shell.kt`, `Credentials.kt` and `android_host.py` (T014, T015, T065). The server is found by a
+scan, not `NsdManager`. No local network permission is needed while `targetSdk` is 36. Still open: a walk through on
+a real phone and tablet with the pedal (T012, T029, T064), instrumented tests, and the cable in the screens.
+
 **Gates**: **[OK]** needs the owner's go-ahead first (an install, a phone, or the pedal). No task writes to the
 pedal's storage without it.
 
@@ -22,7 +28,7 @@ Android-only files. T003 to T006 (Python on the phone) gate both ways of connect
 gate only the cable (story 9).
 
 - [x] T003 Add Chaquopy to `android/app/build.gradle.kts`, taking Python sources from `studio/` with no copy
-- [ ] T004 [P] Add Chaquopy and AndroidX WebKit to `THIRD_PARTY.md`
+- [x] T004 [P] Add Chaquopy and AndroidX WebKit to `THIRD_PARTY.md`
 - [x] T005 Throwaway screen in `android/app/src/main/kotlin/` that imports `waveod_studio.protocol` and `ssl` and shows the result
 - [x] T006 **[OK]** Run it on a real phone (no pedal): record cold start, APK size and that `ssl` can read a server certificate, in `specs/007-android-app/research.md`
 - [x] T007 First version of `android/app/src/main/kotlin/MidiBridge.kt` per `contracts/midi-port.md`
@@ -35,10 +41,10 @@ gate only the cable (story 9).
 - [ ] T011 Read the network API contract of `specs/010-remote-service` (not Android work), check it against "What Android needs from that design" in `plan.md`, and report gaps to its owner
 - [ ] T012 Trial on a real phone: find the computer, connect, read presets; record the time to connect and to see a footswitch press in `specs/007-android-app/research.md`
 - [ ] T013 [P] JVM tests for reconnect, version mismatch and refused permission in `android/app/src/test/`
-- [ ] T014 Discovery (`NsdManager`), local network permission, Keystore storage and event forwarding in `android/app/src/main/kotlin/`, per `specs/010-remote-service/contracts/remote-api.md`; the client itself is the shared Python one
-- [ ] T015 `android/app/src/main/kotlin/WebBridge.kt` and `MainActivity.kt`: bundled assets only, `window.pywebview.api` shim, external links to the browser
-- [ ] T016 Phone build (the page and its Vite config come from the iOS work): `studio/ui/phone.html`, `studio/ui/vite.phone.config.ts`, `studio/ui/src/phone/App.svelte`, wired into the Gradle build
-- [ ] T017 Run `python studio/run_tests.py`, `npm run check` and `npm run build` in `studio/ui`; the desktop result is unchanged
+- [x] T014 Discovery (`NsdManager`), local network permission, Keystore storage and event forwarding in `android/app/src/main/kotlin/`, per `specs/010-remote-service/contracts/remote-api.md`; the client itself is the shared Python one
+- [x] T015 `android/app/src/main/kotlin/WebBridge.kt` and `MainActivity.kt`: bundled assets only, `window.pywebview.api` shim, external links to the browser
+- [x] T016 Phone build (the page and its Vite config come from the iOS work): `studio/ui/phone.html`, `studio/ui/vite.phone.config.ts`, `studio/ui/src/phone/App.svelte`, wired into the Gradle build
+- [x] T017 Run `python studio/run_tests.py`, `npm run check` and `npm run build` in `studio/ui`; the desktop result is unchanged
 
 ## Phase 4: US1 and US2 through the computer (P1)
 
@@ -124,7 +130,7 @@ setting; a change made on the pedal appears.
 ## Added for parity with iOS (`specs/008-ios-app/features.md`)
 
 - [ ] T064 Bundle the phone build (`studio/ui/dist-phone`, from the iOS work) and check knobs, sliders and both screen sizes on a phone and a tablet emulator
-- [ ] T065 [P] Server scan on TCP 47815 in `android/app/src/main/kotlin/`, answering the page as `ios/Waveod/ServerScan.swift` does (`contracts/bridge.md`), with the local network permission; a server with `tls=0` is shown as unencrypted and connected to only as FR-023 says
+- [x] T065 [P] Server scan on TCP 47815 in `android/app/src/main/kotlin/`, answering the page as `ios/Waveod/ServerScan.swift` does (`contracts/bridge.md`), with the local network permission; a server with `tls=0` is shown as unencrypted and connected to only as FR-023 says
 - [ ] T066 Check the tablet Configuration screen by touch, screen by screen, held both ways; record what does not work
 
 ## Order
