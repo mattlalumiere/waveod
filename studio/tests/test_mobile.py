@@ -1,7 +1,6 @@
 # Author: Matt Lalumiere
 """The phone's Python (waveod_studio/mobile/host.py) against the remote service, with a stand-in for the API: pairing,
-the state, calls, and what the page may not reach. No pedal. Needs the service's code (this tree, or WAVEOD_SERVICE's)
-(plain connection, so no `cryptography`). python tests/test_mobile.py"""
+the state, calls, and what the page may not reach. No pedal, and a plain connection, so no `cryptography`. python tests/test_mobile.py"""
 import os
 import sys
 import tempfile
@@ -10,16 +9,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
-import waveod_studio                                                        # noqa: E402
-
-SERVICE = os.environ.get('WAVEOD_SERVICE', os.path.join(HERE, '..', '..', '..', 'waveod-remote-service', 'studio'))
-waveod_studio.__path__.append(os.path.join(SERVICE, 'waveod_studio'))
-try:
-    from waveod_studio.remote import host as computer
-    from waveod_studio.mobile import host as phone
-except ImportError as e:
-    print('skipped: the remote service is not here (%s)' % e)
-    sys.exit(0)
+from waveod_studio.remote import host as computer                      # noqa: E402
+from waveod_studio.mobile import host as phone                         # noqa: E402
 
 failed = 0
 
@@ -87,6 +78,38 @@ def main():
         check(r['ok'] and r['result']['phase'] == 'connected', 'Studio\'s page calls through')
         check(app.handle(dict(id=9, name='call', args=['erase', [1]]))['code'] == 'remote.not_allowed',
               'the service still refuses erase')
+        # files, for a device with full access (over TLS only, so here the level is checked, not the transfer)
+        sent_up = []
+
+        class Full:
+            def upload(self, name, data):
+                sent_up.append((name, data))
+                return 'h1'
+
+            def call(self, op, args, timeout=30.0, files=()):
+                self.last = (op, args, timeout, list(files))
+                made = [dict(file='h2', name='all.wvbak', size=3)] if op == 'backup' else None
+                return dict(id=1, ok=True, result=None, **(dict(files=made) if made else {}))
+
+            def download(self, handle):
+                return b'abc'
+
+            def close(self):
+                pass
+
+        real, app.api = app.api, Full()
+        picked = os.path.join(folder, 'My sound.wvp')
+        with open(picked, 'wb') as f:
+            f.write(b'xyz')
+        app.handle(dict(id=10, name='call_files', args=['pick_preset', [], [picked]]))
+        check(sent_up == [('My sound.wvp', b'xyz')] and app.api.last[3] == ['h1'], 'a picked file is uploaded')
+        r = app.handle(dict(id=11, name='call', args=['backup', []]))
+        check('files' not in r and open(r['saved'][0], 'rb').read() == b'abc', 'a saved file comes back to the device')
+        check(app.api.last[2] == 900.0, 'with the long timeout')
+        app.api, app.busy = real, 1
+        app.handle(dict(id=12, name='connect', args=[creds]))
+        check(app.api is real, 'a reconnect leaves a long call its connection')
+        app.busy = 0
         app.handle(dict(id=6, name='disconnect'))
         check(not app.handle(dict(id=7, name='load', args=[1]))['ok'], 'nothing runs once disconnected')
         serving.stop()

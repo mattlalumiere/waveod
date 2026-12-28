@@ -12,12 +12,12 @@ export const host = (window as unknown as { webkit?: { messageHandlers?: { bridg
 export interface Status {
   saved: { name: string; host: string; port: number; secure: boolean } | null;
   link: { state: 'none' | 'connecting' | 'connected' | 'away' | 'stopped'; code: string; message: string };
-  level: 'play' | 'edit';
+  level: 'play' | 'edit' | 'full';
   state: LiveState | null;
 }
 
 export async function ask<T = unknown>(name: string, ...args: unknown[]): Promise<T> {
   const reply = await host!.postMessage({ name, args });
-  if (!reply.ok) throw new Error(reply.message || reply.code || name);
+  if (!reply.ok) throw Object.assign(new Error(reply.message || reply.code || name), { code: reply.code });
   return reply.result as T;
 }

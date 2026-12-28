@@ -11,8 +11,8 @@ export interface PhoneBackend {
   readonly demo: boolean;
   /** the paired computer's name */
   readonly name?: string;
-  /** 'edit' may store on the pedal; 'play' may not */
-  level(): 'play' | 'edit';
+  /** 'edit' and 'full' may store on the pedal; 'play' may not */
+  level(): 'play' | 'edit' | 'full';
   liveState(): Promise<LiveState>;
   presets(): Promise<PresetEntry[]>;
   /** the stored preset `index` against the playing one: what differs, the stored value as `a` */
@@ -33,7 +33,7 @@ class Computer implements PhoneBackend {
   constructor(status: Status) { this.status = status; }
 
   get name() { return this.status.saved?.name ?? ''; }
-  level(): 'play' | 'edit' { return this.status.level; }
+  level() { return this.status.level; }
   async liveState(): Promise<LiveState> {
     this.status = await ask<Status>('status');
     const { link, state } = this.status;

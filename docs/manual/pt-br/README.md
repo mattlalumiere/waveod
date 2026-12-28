@@ -74,9 +74,7 @@ Veja [waveod Studio](../../../README.md#waveod-studio) no README principal (em i
 ## Celular e tablet
 
 O [controle remoto](../../remote.md) (em inglês) permite tocar e editar a pedaleira por um celular ou tablet através
-do waveod Studio. Os guias para compilar os apps: [iPhone e iPad](https://github.com/mattlalumiere/waveod/blob/ios-app/ios/README.md)
-(no branch `ios-app` até o merge) e [Android](https://github.com/mattlalumiere/waveod/blob/android-app/android/README.md)
-(no branch `android-app` até o merge).
+do waveod Studio. Os guias para compilar os apps: [iPhone e iPad](../../../ios/README.md) e [Android](../../../android/README.md).
 
 ## Sobre este manual
 

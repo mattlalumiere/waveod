@@ -95,5 +95,8 @@
   "studio.phone.loop_stop": "Stop",
   "studio.phone.loop_undo": "Undo / Redo",
   "studio.phone.loop_erase": "Erase",
-  "studio.phone.loop_erase_text": "The recorded loop is erased."
+  "studio.phone.loop_erase_text": "The recorded loop is erased.",
+  "studio.phone.needs_full": "This needs Full access for this device: set it on the computer under Remote control.",
+  "studio.phone.ai_on_computer": "Set up this service and its key on the computer.",
+  "studio.phone.computer_only": "This can only be done on the computer."
 }

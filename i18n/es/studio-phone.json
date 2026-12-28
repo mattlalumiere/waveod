@@ -95,5 +95,8 @@
   "studio.phone.loop_stop": "Parar",
   "studio.phone.loop_undo": "Deshacer / Rehacer",
   "studio.phone.loop_erase": "Borrar",
-  "studio.phone.loop_erase_text": "Se borrará el loop grabado."
+  "studio.phone.loop_erase_text": "Se borrará el loop grabado.",
+  "studio.phone.needs_full": "Esto necesita acceso total para este dispositivo: actívalo en el ordenador, en Control remoto.",
+  "studio.phone.ai_on_computer": "Configura este servicio y su clave en el ordenador.",
+  "studio.phone.computer_only": "Esto solo se puede hacer en el ordenador."
 }

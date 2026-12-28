@@ -11,6 +11,7 @@
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { irs } from '../lib/irs.svelte';
   import { t3k } from '../lib/t3k.svelte';
+  import { inMobileApp } from '../lib/api';
   import type { IrFile } from '../lib/types';
   import { curvePath, response, topOf } from '../lib/irmath';
   import { num, t, tn } from '../lib/i18n.svelte';
@@ -122,9 +123,11 @@
             <button class={s.used ? 'warn' : 'primary'} onclick={() => irs.choose()}>
               <Icon name="upload" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
             </button>
+            {#if !inMobileApp}<!-- its page opens on the computer -->
             <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {/if}
           </div>
         </section>
       {/if}

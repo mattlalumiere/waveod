@@ -12,6 +12,7 @@
   FORM: a grid of blocks with a side browser (user's choice), pedal identity (DESIGN.md).
 -->
 <script lang="ts">
+  import { inMobileApp } from './lib/api';
   import TopBar from './components/TopBar.svelte';
   import StatusBar from './components/StatusBar.svelte';
   import Browser from './components/Browser.svelte';
@@ -159,7 +160,7 @@
   {#if studio.pack}<PackImport />{/if}
   <Toast />
   <Dialog />
-  <RemoteConfirm />
+  {#if !inMobileApp}<RemoteConfirm />{/if}
 </div>
 
 <style>

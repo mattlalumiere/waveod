@@ -11,6 +11,7 @@
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { KIND, nam } from '../lib/nam.svelte';
   import { t3k } from '../lib/t3k.svelte';
+  import { inMobileApp } from '../lib/api';
   import { decimal, num, t } from '../lib/i18n.svelte';
   import type { NamFile } from '../lib/types';
 
@@ -86,9 +87,11 @@
             <button class={s.kind === KIND.EMPTY ? 'primary' : 'warn'} onclick={() => nam.choose()}>
               <Icon name="upload" size={16} stroke={2.1} /> {s.kind === KIND.EMPTY ? t('nam.write_capture') : t('nam.replace_capture')}
             </button>
+            {#if !inMobileApp}<!-- its page opens on the computer -->
             <button onclick={() => t3k.begin('nam', (f) => nam.offer(f as NamFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {/if}
           </div>
         </section>
       {/if}

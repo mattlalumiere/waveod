@@ -41,7 +41,7 @@ class Remote {
   private sending = false;
 
   get connected() { return this.state?.pedal.phase === 'connected'; }
-  get canSave() { return this.backend?.level() === 'edit'; }
+  get canSave() { return !!this.backend && this.backend.level() !== 'play'; }
 
   async start(backend: PhoneBackend) {
     this.backend = backend;

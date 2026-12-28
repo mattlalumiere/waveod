@@ -5,6 +5,24 @@ One contract for iOS and Android. The shape is the one in the Android plan
 is chosen. The page keeps calling `window.pywebview.api.NAME(...args)` (`studio/ui/src/lib/api.ts` unchanged): the
 shell injects that object before the page's scripts and then fires `pywebviewready`.
 
+The sections below describe the shape planned for both apps. What the iOS app does today is under
+"iOS as built" and differs from it.
+
+## iOS as built
+
+- The page asks the app with `webkit.messageHandlers.bridge.postMessage({ name, args })`, which returns a promise of
+  the reply. `webkit.messageHandlers.scan.postMessage({ host, port, tls })` returns the addresses that answer.
+- Names: `status`, `presets`, `block`, `load`, `edit`, `run_action`, `call` (`[operation, args]`, for Studio's own
+  page in the Full view), `open_url`, `appearance`, `pair`, `set_port`, `reconnect`, `forget`. Others are refused,
+  as is anything not from the bundled page.
+- The app sends events to the page as `waveod` window events, `{ event, data }`.
+- Swift and the embedded Python (`mobile/host.py`) exchange one JSON object a line over pipes: `{ id, name, args }`,
+  `{ id, ok, result | code, message }`, `{ event, data }`.
+- What a device may do is decided by the service from its level (`play`, `edit`, `full`).
+- A `call` that opens a file dialog on the desktop opens the document picker when the level is `full`; the files are
+  uploaded with the call. Files the call saves are downloaded and offered in the system's Save screen.
+- `update_firmware`, `backup`, `restore` and `dump_flash` may take up to 900 seconds.
+
 ## Messages
 
 - Page to host: `{ "id": 7, "name": "rig", "args": [] }`
