@@ -95,5 +95,8 @@
   "studio.phone.loop_stop": "Stopp",
   "studio.phone.loop_undo": "Rückgängig",
   "studio.phone.loop_erase": "Löschen",
-  "studio.phone.loop_erase_text": "Der aufgenommene Loop wird gelöscht."
+  "studio.phone.loop_erase_text": "Der aufgenommene Loop wird gelöscht.",
+  "studio.phone.needs_full": "Dafür braucht dieses Gerät vollen Zugriff: am Computer unter Fernsteuerung einstellen.",
+  "studio.phone.ai_on_computer": "Richte den Dienst und seinen Schlüssel am Computer ein.",
+  "studio.phone.computer_only": "Das geht nur am Computer."
 }

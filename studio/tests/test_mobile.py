@@ -87,6 +87,38 @@ def main():
         check(r['ok'] and r['result']['phase'] == 'connected', 'Studio\'s page calls through')
         check(app.handle(dict(id=9, name='call', args=['erase', [1]]))['code'] == 'remote.not_allowed',
               'the service still refuses erase')
+        # files, for a device with full access (over TLS only, so here the level is checked, not the transfer)
+        sent_up = []
+
+        class Full:
+            def upload(self, name, data):
+                sent_up.append((name, data))
+                return 'h1'
+
+            def call(self, op, args, timeout=30.0, files=()):
+                self.last = (op, args, timeout, list(files))
+                made = [dict(file='h2', name='all.wvbak', size=3)] if op == 'backup' else None
+                return dict(id=1, ok=True, result=None, **(dict(files=made) if made else {}))
+
+            def download(self, handle):
+                return b'abc'
+
+            def close(self):
+                pass
+
+        real, app.api = app.api, Full()
+        picked = os.path.join(folder, 'My sound.wvp')
+        with open(picked, 'wb') as f:
+            f.write(b'xyz')
+        app.handle(dict(id=10, name='call_files', args=['pick_preset', [], [picked]]))
+        check(sent_up == [('My sound.wvp', b'xyz')] and app.api.last[3] == ['h1'], 'a picked file is uploaded')
+        r = app.handle(dict(id=11, name='call', args=['backup', []]))
+        check('files' not in r and open(r['saved'][0], 'rb').read() == b'abc', 'a saved file comes back to the device')
+        check(app.api.last[2] == 900.0, 'with the long timeout')
+        app.api, app.busy = real, 1
+        app.handle(dict(id=12, name='connect', args=[creds]))
+        check(app.api is real, 'a reconnect leaves a long call its connection')
+        app.busy = 0
         app.handle(dict(id=6, name='disconnect'))
         check(not app.handle(dict(id=7, name='load', args=[1]))['ok'], 'nothing runs once disconnected')
         serving.stop()

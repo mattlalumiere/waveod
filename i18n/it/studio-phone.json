@@ -95,5 +95,8 @@
   "studio.phone.loop_stop": "Stop",
   "studio.phone.loop_undo": "Annulla / Ripeti",
   "studio.phone.loop_erase": "Cancella",
-  "studio.phone.loop_erase_text": "Il loop registrato sarà cancellato."
+  "studio.phone.loop_erase_text": "Il loop registrato sarà cancellato.",
+  "studio.phone.needs_full": "Serve l’accesso completo per questo dispositivo: impostalo sul computer in Controllo remoto.",
+  "studio.phone.ai_on_computer": "Configura il servizio e la chiave sul computer.",
+  "studio.phone.computer_only": "Si può fare solo sul computer."
 }

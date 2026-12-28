@@ -37,7 +37,7 @@ enum Credentials {
 /// The page's `bridge` calls, `{name, args}`, answered `{ok, result | code, message}`.
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     /// what goes to Python as it is; `connect` is never the page's to call
-    private static let passed: Set<String> = ["status", "presets", "block", "load", "edit", "run_action", "call"]
+    private static let passed: Set<String> = ["status", "presets", "block", "load", "edit", "run_action"]
 
     @MainActor
     static func start() async {
@@ -83,6 +83,14 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "forget":
             Credentials.delete()
             return (await python.call("disconnect"), nil)
+        case "call":                    // [operation, args]: Studio's own page, with this device's files
+            guard args.count == 2, let operation = args[0] as? String else { return (nil, "refused") }
+            return (await Files.call(operation, args[1]), nil)
+        case "open_url":                // [url]: a web page, in the browser
+            guard let text = args.first as? String, let url = URL(string: text),
+                  ["http", "https"].contains(url.scheme?.lowercased()) else { return (nil, "refused") }
+            await UIApplication.shared.open(url)
+            return (["ok": true], nil)
         default:
             guard Self.passed.contains(name) else { return (nil, "refused") }
             return (await python.call(name, args), nil)

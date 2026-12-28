@@ -7,12 +7,15 @@ given them, and status() answers without the token.
 The descriptors are named by WAVEOD_IN and WAVEOD_OUT."""
 import json
 import os
+import tempfile
 import threading
 
 from waveod_studio.remote import client
 
 # what the page may ask of the computer; the service has its own list on top
 REMOTE = frozenset(('presets', 'block', 'load', 'edit', 'run_action'))
+# these may wait on a person at the computer, or move the whole of the pedal's memory
+LONG = frozenset(('update_firmware', 'backup', 'restore', 'dump_flash'))
 
 
 class Host:
@@ -23,6 +26,7 @@ class Host:
         self.link = dict(state='none', code='', message='')
         self.state = None                       # live_state, as the service last sent it
         self.level = 'play'
+        self.busy = 0                           # calls of Studio's page that have not come back
 
     # ------------------------------------------------------------------ from the computer
     def _event(self, name, data):
@@ -43,8 +47,11 @@ class Host:
 
     # ------------------------------------------------------------------ from the app
     def connect(self, credentials):
+        saved = {k: credentials.get(k) for k in ('name', 'host', 'port', 'secure')}
+        if self.busy and saved == self.saved:   # back from the background: a long call keeps its connection
+            return
         self.disconnect()
-        self.saved = {k: credentials.get(k) for k in ('name', 'host', 'port', 'secure')}
+        self.saved = saved
         api = client.RemoteApi(credentials, app='ios')
 
         # a connection that has been replaced says nothing more
@@ -68,13 +75,42 @@ class Host:
         return client.pair(host, int(port), dict(name=device, platform='ios'),
                            lambda code: self._send(dict(event='code', data=code)), secure=bool(secure))
 
+    def studio(self, mid, op, args, paths=()):
+        """a call of Studio's own page. `paths`: the files the person picked on this device, uploaded to stand for
+        the computer's file dialog. Files the call saved there come back as `saved`, paths on this device."""
+        api = self.api
+        if api is None:
+            return client.RemoteApi._failed(mid)
+        self.busy += 1
+        try:
+            handles = []
+            for path in paths:
+                with open(path, 'rb') as f:
+                    handles.append(api.upload(os.path.basename(path), f.read()))
+            extra = dict(files=handles) if handles else {}
+            reply = dict(api.call(op, args, timeout=900.0 if op in LONG else 120.0, **extra))
+            made = reply.pop('files', None)
+            if reply.get('ok') and made:
+                folder = tempfile.mkdtemp(prefix='waveod-saved-')
+                reply['saved'] = []
+                for one in made:
+                    data = api.download(one['file'])
+                    path = os.path.join(folder, os.path.basename(one['name']) or 'file')
+                    with open(path, 'wb') as f:
+                        f.write(data)
+                    reply['saved'].append(path)
+            return reply
+        finally:
+            self.busy -= 1
+
     def handle(self, msg):
         """the reply to one message of the app"""
         mid, name, args = msg.get('id'), msg.get('name'), msg.get('args') or []
         try:
             if name == 'call':                  # [operation, args]: Studio's own page; the service's list decides
-                name, args = args
-                return dict(self.api.call(name, args), id=mid) if self.api else dict(client.RemoteApi._failed(mid))
+                return dict(self.studio(mid, *args), id=mid)
+            if name == 'call_files':            # [operation, args, paths picked on this device]
+                return dict(self.studio(mid, *args), id=mid)
             if name in REMOTE:
                 if self.api is None:
                     return dict(client.RemoteApi._failed(mid))

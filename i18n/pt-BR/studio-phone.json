@@ -95,5 +95,8 @@
   "studio.phone.loop_stop": "Parar",
   "studio.phone.loop_undo": "Desfazer / Refazer",
   "studio.phone.loop_erase": "Apagar",
-  "studio.phone.loop_erase_text": "O loop gravado será apagado."
+  "studio.phone.loop_erase_text": "O loop gravado será apagado.",
+  "studio.phone.needs_full": "Isto precisa de acesso total neste aparelho: ative no computador em Controle remoto.",
+  "studio.phone.ai_on_computer": "Configure este serviço e a chave no computador.",
+  "studio.phone.computer_only": "Isto só pode ser feito no computador."
 }

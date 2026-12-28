@@ -83,6 +83,9 @@
     {/if}
     {#if assistant.provider === 'local'}
       <LocalModel />
+    {:else if inMobileApp}
+      <!-- keys and sign-ins are never sent to or set from a phone or tablet -->
+      <p>{account?.signed_in && account.key ? t('ai.kept', { key: account.key }) : t('phone.ai_on_computer')}</p>
     {:else if account?.signed_in}
       {#if account.key}<p>{t('ai.kept', { key: account.key })}</p>{/if}
       <button class="quiet" onclick={() => assistant.disconnect()}>{t('ai.disconnect')}</button>
