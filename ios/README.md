@@ -41,27 +41,6 @@ The list shared with the Android app, with more detail, is
 
 An Apple ID is enough to run it on your own device. A paid developer membership is not needed.
 
-## The remote service
-
-The app is built with the network client of the remote service (`specs/010-remote-service`). If
-`studio/waveod_studio/remote/client.py` is in your checkout, skip this section.
-
-Otherwise it lives on the `remote-service` branch. Check that branch out beside this checkout, in a folder named
-`waveod-remote-service`. From the repository root, with `<remote>` the Git remote that has the branch:
-
-```bash
-git fetch <remote>
-```
-
-```bash
-git worktree add ../waveod-remote-service <remote>/remote-service
-```
-
-The build copies what it needs from there and leaves your checkout untouched. A checkout elsewhere works from the
-command line: add `WAVEOD_SERVICE=/path/to/that/checkout/studio` to the `xcodebuild` commands below.
-
-The computer that drives the pedal has to run Studio from the same branch (or a later one that includes it).
-
 ## Build
 
 All commands run from the repository root.
@@ -168,7 +147,8 @@ With a free Apple ID the app stops opening after 7 days. Build and install it ag
 ## Connect it to your computer
 
 On the computer, turn on remote control and press "Pair a mobile device": see
-[docs/remote.md](../docs/remote.md) (with the remote service). In the app, open Settings, press "Find servers" or
+[docs/remote.md](../docs/remote.md). The computer needs a Studio with remote control, such as the one in this
+checkout. In the app, open Settings, press "Find servers" or
 type the address, press Pair, check that both screens show the same number and press Allow on the computer. Allow the
 app to find devices on the local network when iOS asks.
 
@@ -195,7 +175,7 @@ Then open `http://127.0.0.1:5174/phone.html?demo`.
 
 ## Tests
 
-None of these needs a pedal. The first uses the remote service (see above) and says "skipped" without it.
+None of these needs a pedal.
 
 ```bash
 python3 studio/tests/test_mobile.py
@@ -226,7 +206,6 @@ xcrun simctl launch --terminate-running-process booted org.waveod.ios -trial
 ## Troubleshooting
 
 - **"run ios/Scripts/fetch_python.sh first"** or **"run 'npm run build:phone' in studio/ui first"**: do that step.
-- **"remote/client.py not found"**: see "The remote service".
 - **"lib-arm64 x86_64: No such file or directory"**: the build asked for two architectures. Add `ARCHS=arm64`.
 - **The screens do not change after editing them**: run `npm run build:phone` before building the app.
 - **Odd build or signing errors in a folder synced by iCloud** (files named like `name 2`, or "resource fork, Finder

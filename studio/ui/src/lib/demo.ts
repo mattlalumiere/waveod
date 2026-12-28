@@ -8,6 +8,7 @@ import { stepped, valueText } from './format';
 import { MENUS, menuInfo } from './menus';
 import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
+import type { RemoteChanges, RemoteLevel, RemotePairing, RemoteStatus } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
 import { knobOnly, profileName } from './globalset';
@@ -145,6 +146,45 @@ const WV_ITEMS: WvlibItem[] = [
 
 export class DemoBackend implements Backend {
   private index = 0;
+  // remote control: a phone asks to pair a moment after "Pair a mobile device"
+  private remote: RemoteStatus = {
+    enabled: false, running: false, port: 47815, secure: true, login: false, error: '', name: 'studio-mac', addresses: [], devices: [],
+  };
+  private pairing = 0;
+  async remoteStatus() { return clone(this.remote); }
+  async remoteSet(changes: RemoteChanges) {
+    Object.assign(this.remote, changes);
+    this.remote.running = this.remote.enabled;
+    this.remote.addresses = this.remote.running ? ['192.168.1.20'] : [];
+    return this.remoteStatus();
+  }
+  async remotePairStart() { this.pairing = Date.now(); }
+  async remotePairState(): Promise<RemotePairing> {
+    const s = this.pairing ? (Date.now() - this.pairing) / 1000 : 999;
+    const asking = s > 3 && s < 120;
+    return { open: s < 120, seconds: Math.max(0, Math.round(120 - s)), code: asking ? '652415' : null,
+             device: asking ? { name: 'Demo phone', platform: 'ios' } : null };
+  }
+  async remotePairAnswer(allow: boolean) {
+    this.pairing = 0;
+    const now = Math.round(Date.now() / 1000);
+    if (allow) this.remote.devices.push({ id: `d${now}`, name: 'Demo phone', platform: 'ios', level: 'play',
+                                          paired: now, seen: now, secure: this.remote.secure,
+                                          connected: true });
+    return true;
+  }
+  async remotePairCancel() { this.pairing = 0; }
+  async remoteDeviceSet(id: string, level: RemoteLevel) {
+    const d = this.remote.devices.find((x) => x.id === id);
+    if (d) d.level = level;
+    return this.remoteStatus();
+  }
+  async remoteConfirmState() { return null; }        // the demonstration's phone asks for no firmware
+  async remoteConfirmAnswer() { return false; }
+  async remoteDeviceRemove(id: string) {
+    this.remote.devices = this.remote.devices.filter((x) => x.id !== id);
+    return this.remoteStatus();
+  }
   private rigs = new Map<number, DemoRig>();
   private gen = 1;
   private places: Place[] = FIX.presets.map((p) => ({

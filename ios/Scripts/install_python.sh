@@ -10,16 +10,6 @@ APP="$CODESIGNING_FOLDER_PATH/app"
 mkdir -p "$APP"
 rsync -a --delete --exclude '__pycache__' --exclude '/ui' --exclude '/web' \
     "$PROJECT_DIR/../studio/waveod_studio/" "$APP/waveod_studio/"
-# The network client of the remote service. Until the branch that writes it is merged here, it is taken from that
-# branch's checkout; nothing is copied into this one.
-if [ ! -f "$PROJECT_DIR/../studio/waveod_studio/remote/client.py" ]; then
-    SERVICE="${WAVEOD_SERVICE:-$PROJECT_DIR/../../waveod-remote-service/studio}/waveod_studio"
-    [ -f "$SERVICE/remote/client.py" ] || { echo "error: remote/client.py not found; set WAVEOD_SERVICE"; exit 1; }
-    mkdir -p "$APP/waveod_studio/remote"
-    for f in remote/__init__.py remote/client.py remote/wire.py i18n_strings.py; do
-        cp "$SERVICE/$f" "$APP/waveod_studio/$f"
-    done
-fi
 cp "$PROJECT_DIR/Python/main.py" "$APP/main.py"
 cp "$PROJECT_DIR/Spike/spike.py" "$APP/spike.py"
 . "$PROJECT_DIR/$FRAMEWORK/build/utils.sh"

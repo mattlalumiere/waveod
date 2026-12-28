@@ -20,7 +20,7 @@ a go-ahead first; **HW-WRITE** also writes to the pedal. Tests are part of the w
 
 ## Phase 1: Remote trial (gate)
 
-- [ ] T008 With the service work: `remote/client.py` available, contract version 1, who writes what
+- [x] T008 With the service work: `remote/client.py` available, contract version 1, who writes what
 - [ ] T009 Trial app: find the service, pair with `client.py`, call `presets` and `load`
   - Done in the app itself, against a stand-in computer; the real service with a pedal is not tried.
 - [ ] T010 **HW** iPhone on Wi-Fi: tap to sound, sleep and wake, network change; record in `spike.md` (changes which preset plays, stores nothing)

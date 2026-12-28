@@ -1,7 +1,6 @@
 # Author: Matt Lalumiere
 """The phone's Python (waveod_studio/mobile/host.py) against the remote service, with a stand-in for the API: pairing,
-the state, calls, and what the page may not reach. No pedal. Needs the service's code (this tree, or WAVEOD_SERVICE's)
-(plain connection, so no `cryptography`). python tests/test_mobile.py"""
+the state, calls, and what the page may not reach. No pedal, and a plain connection, so no `cryptography`. python tests/test_mobile.py"""
 import os
 import sys
 import tempfile
@@ -10,16 +9,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
-import waveod_studio                                                        # noqa: E402
-
-SERVICE = os.environ.get('WAVEOD_SERVICE', os.path.join(HERE, '..', '..', '..', 'waveod-remote-service', 'studio'))
-waveod_studio.__path__.append(os.path.join(SERVICE, 'waveod_studio'))
-try:
-    from waveod_studio.remote import host as computer
-    from waveod_studio.mobile import host as phone
-except ImportError as e:
-    print('skipped: the remote service is not here (%s)' % e)
-    sys.exit(0)
+from waveod_studio.remote import host as computer                      # noqa: E402
+from waveod_studio.mobile import host as phone                         # noqa: E402
 
 failed = 0
 

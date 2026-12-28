@@ -14,7 +14,8 @@ import tempfile
 
 STUDIO = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.join(STUDIO, 'tests')
-SKIP = {'test_emulator.py': 'needs a built firmware and its ELF (python tests/test_emulator.py WAVEOD.bin)'}
+SKIP = {'test_emulator.py': 'needs a built firmware and its ELF (python tests/test_emulator.py WAVEOD.bin)',
+        'test_remote_emu.py': 'needs a built firmware and its ELF (python tests/test_remote_emu.py WAVEOD.bin)'}
 TIMEOUT = 600
 
 # run before the test: hide the real ports; the tests that need a pedal put their own fake in place of these
