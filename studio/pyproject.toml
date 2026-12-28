@@ -14,6 +14,8 @@ dependencies = []
 [project.optional-dependencies]
 # the new interface (--web): the page of ui/ in a pywebview window; sounddevice for re-amping (reamp.py)
 web = ["pywebview>=6.2", "sounddevice>=0.4"]
+# remote control from a phone (remote/): the certificate of its TLS connection
+service = ["cryptography>=42"]
 
 [project.scripts]
 waveod-studio = "waveod_studio.__main__:main"

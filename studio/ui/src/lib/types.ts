@@ -727,3 +727,32 @@ export interface AiJob {
   where: 'local' | 'online'; provider: AiProvider; model: string;
 }
 export type AiMode = 'new' | 'replace' | 'add';
+
+/** remote control from a phone (specs/010-remote-service): the computer's side */
+export type RemoteLevel = 'play' | 'edit' | 'full';
+export interface RemoteDevice {
+  id: string; name: string; platform: string; level: RemoteLevel; paired: number; seen: number; secure: boolean; connected: boolean;
+}
+export interface RemoteStatus {
+  enabled: boolean; running: boolean; port: number; secure: boolean; login: boolean; error: string; name: string; addresses: string[];
+  devices: RemoteDevice[];
+}
+export interface RemotePairing { open: boolean; seconds: number; code: string | null; device: { name: string; platform: string } | null }
+export interface RemoteConfirm {
+  id: string; device: string; action: 'firmware'; file: string; version: string; size: number; sha256: string; seconds: number;
+}
+export interface RemoteChanges { enabled?: boolean; port?: number; secure?: boolean; login?: boolean }
+
+export interface RemoteAction { type: string; [key: string]: unknown }
+export interface RemoteButton { id: string; label: string; colour: number; action: RemoteAction }
+export interface RemoteLayout {
+  id: string; kind: 'presets' | 'stomp' | 'scenes' | 'custom'; name: string; columns: number;
+  options: Record<string, unknown>; buttons: RemoteButton[];
+}
+export interface LiveState {
+  pedal: { phase: string; message: string; code: string; version: string; protocol: number };
+  preset?: { index: number; label: string; name: string; modified: boolean };
+  volume?: number; bpm?: number; gen?: number; loads?: number;
+  scene?: { active: number; names: string[] };
+  blocks?: { slot: number; position: number; name: string; type: string; menu: number; on: boolean }[];
+}
