@@ -87,8 +87,23 @@ The screen test leaves its pictures in `build-esp32/screens`.
   random places; the screen library's memory from PSRAM. Flashed 2026-12-28: boots, pedal and Wi-Fi connect,
   page served; internal memory free about 100 KB (63 KB before), 93 KB at the lowest. Colours and screen saver confirmed by the user
 
+- [ ] T055 Updates over the network (plan.md), both boards. Written, routes tested on a computer. An update over
+  Wi-Fi finished on the Nano (user); rollback and the Waveshare not tried
+
+- [x] T056 Headless boards share esp32/boards/headless; a generic ESP32-S3 board (not tried on hardware); guide in
+  docs/esp32-build-your-own.md
+- [x] T057 Assistant connector through a box: `python -m waveod_studio mcp --box` (studio/waveod_studio/assistant/box.py),
+  tested against the core on a computer
+
+- [ ] T058 Box password: sign-in and settings from the home network (plan.md). Tested on a computer; sign-in works on
+  the Nano and the Waveshare (user)
+
 ## Phase 6: other boards and close
 
-- [ ] T060 [P] `boards/nano_esp32` (pairing as decided in open question 5)
+- [ ] T060 [P] `boards/nano_esp32`: light, setup button, headless build. Written and builds; pins and the light's level
+  not yet checked on a board
+- [ ] T061 Hotspot setup page and pairing for headless boards (plan.md, "Headless boards"), with tests. Written; routes tested on a computer (`tests/test_web.py`), page
+  rendered with sample data. Flashed 2026-12-28: a double reset brings the hotspot up (confirmed by the user);
+  setup page, pairing, light and add-on screen not yet checked
 - [ ] T062 `THIRD_PARTY.md`, `docs/esp32.md` (wiring, power, first set up)
 - [ ] T063 **HW** One hour soak (SC-001 to SC-003)

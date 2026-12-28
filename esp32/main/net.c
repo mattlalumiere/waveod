@@ -1,15 +1,19 @@
 #include "net.h"
 #include "identity.h"
+#include "esp_app_desc.h"
+#include "update.h"
 #include "store.h"
 #include "wv_listen.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_random.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include <arpa/inet.h>
 #include <netinet/in.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,14 +21,37 @@
 #define RETRY_MS    15000           /* long enough for a slow join: a new try ends the old one */
 #define SCAN_MAX    20
 #define NAME        "waveod box"
+#define SETUP_ADDR  "192.168.4.1"   /* ESP-IDF's address for its own hotspot */
+#define SETUP_MS    (10 * 60 * 1000)
 
 static const char *TAG = "net";
 /* web/index.html, built into the firmware */
 extern const char page_start[] asm("_binary_index_html_start");
 extern const char page_end[] asm("_binary_index_html_end");
+extern const char setup_start[] asm("_binary_setup_html_start");
+extern const char setup_end[] asm("_binary_setup_html_end");
+static struct wv_setup setup;
+/* a box without a screen, once it has been set up here; and when the hotspot closes, 0 = closed */
+static int headless;
+static TickType_t setup_until;
+static char *networks;                  /* the last scan's list, for the setup page */
+static int scans;                       /* and how many there have been */
+static char ap_name[33], ap_password[65];
 static struct wv_box *box;
 static struct wv_server server;
 static struct wv_listen listener;
+static char build[48];                  /* this firmware's version */
+/* Wi-Fi power saving: after this many minutes with nobody using the box; 0 = never. Dozing delays every answer. */
+static int power_after = 5, dozing;
+static volatile int used = 1;           /* set from any task */
+static TickType_t used_at;
+static unsigned inputs_seen;
+
+void net_used(void)
+{
+    used = 1;
+}
+
 static int on, serving, radio;
 static char ssid[33], password[65];
 static TickType_t retry_at;
@@ -77,8 +104,12 @@ static int radio_on(void)
             made = 1;
         }
     }
-    if (made && !radio && (err = esp_wifi_start()) == ESP_OK)
+    if (made && !radio && (err = esp_wifi_start()) == ESP_OK) {
         radio = 1;
+        esp_wifi_set_ps(WIFI_PS_NONE);      /* dozing between beacons makes every answer wait, up to 700 ms */
+        dozing = 0;
+        used = 1;
+    }
     if (!radio)
         ESP_LOGE(TAG, "Wi-Fi not started: %s", esp_err_to_name(err));
     return radio;
@@ -107,6 +138,9 @@ static void serve(void)
     const struct wv_platform plat = { &listener, plat_random, plat_time, wv_listen_send, wv_listen_close };
     wv_server_init(&server, box, &plat, NAME, identity_fingerprint(), 32);
     wv_listen_init(&listener, &server, identity_tls());
+    listener.setup = &setup;
+    listener.update = update_sink();
+    listener.build = build;                     /* after wv_listen_init, which clears it all */
     listener.page = page_start;
     listener.page_len = (size_t)(page_end - page_start);
     if (wv_listen_start(&listener, htonl(INADDR_ANY), NET_PORT, 0) < 0 ||
@@ -134,6 +168,97 @@ static void stop(void)
     address = 0;
 }
 
+static void setup_state(void *ctx, struct wv_w *w)
+{
+    wv_w_open(w, '{');
+    wv_w_key(w, "status");
+    net_status(w);
+    wv_w_key(w, "networks");
+    struct wv_jv *v = networks ? wv_jparse(networks, strlen(networks)) : NULL;
+    wv_w_open(w, '[');
+    for (const struct wv_jv *c = v && v->type == WJ_ARR ? v->child : NULL; c; c = c->next) {
+        const char *s = wv_jstr(wv_jget(c, "ssid"));
+        if (s)
+            wv_w_str(w, s);
+    }
+    wv_w_close(w, ']');
+    wv_jfree(v);
+    WJ_KV(w, int, "scans", scans);
+    wv_w_close(w, '}');
+}
+
+static void setup_call(void *ctx, const char *name, const struct wv_jv *args)
+{
+    ESP_LOGI(TAG, "setup: %s", name);       /* never its arguments: a password may be in them */
+    net_call(name, args);
+}
+
+/* the hotspot's password: the one given at build time, else one made at random and kept */
+static void setup_password(char out[65])
+{
+    static const char letters[] = "abcdefghjkmnpqrstuvwxyz23456789";      /* none that look alike */
+    if (strlen(CONFIG_WV_SETUP_PASSWORD) >= 8) {
+        snprintf(out, 65, "%s", CONFIG_WV_SETUP_PASSWORD);
+        return;
+    }
+    size_t n = 0;
+    char *kept = store_get("ap", &n);
+    if (kept && n >= 8 && n < 64) {
+        snprintf(out, 65, "%s", kept);
+    } else {
+        uint8_t r[12];
+        esp_fill_random(r, sizeof r);
+        for (int i = 0; i < 12; i++)
+            out[i] = letters[r[i] % (sizeof letters - 1)];
+        out[12] = 0;
+        store_put("ap", out, 12);
+    }
+    free(kept);
+    ESP_LOGW(TAG, "setup hotspot password: %s", out);
+}
+
+static void setup_open(void)
+{
+    static int made;
+    wifi_config_t config = { 0 };
+    uint8_t mac[6] = { 0 };
+    char password[65];
+    if (!radio_on())
+        return;
+    if (!made) {
+        esp_netif_create_default_wifi_ap();
+        made = 1;
+    }
+    setup_password(password);
+    esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
+    snprintf(ap_name, sizeof ap_name, "waveod-box-%02X%02X", mac[4], mac[5]);
+    snprintf(ap_password, sizeof ap_password, "%s", password);
+    memcpy(config.ap.ssid, ap_name, strlen(ap_name));
+    memcpy(config.ap.password, password, strnlen(password, sizeof config.ap.password - 1));
+    config.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    config.ap.channel = 1;
+    config.ap.max_connection = 3;
+    esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+    if (err == ESP_OK)
+        err = esp_wifi_set_config(WIFI_IF_AP, &config);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "setup hotspot: %s", esp_err_to_name(err));
+        return;
+    }
+    serve();
+    setup.address = inet_addr(SETUP_ADDR);
+    setup_until = xTaskGetTickCount() + pdMS_TO_TICKS(SETUP_MS);
+    ESP_LOGI(TAG, "setup on %s: https://%s/setup", (char *)config.ap.ssid, SETUP_ADDR);
+}
+
+static void setup_close(void)
+{
+    setup.address = 0;
+    setup_until = 0;
+    if (radio)
+        esp_wifi_set_mode(WIFI_MODE_STA);
+}
+
 static void keep(void)
 {
     struct wv_w w = { 0 };
@@ -141,6 +266,7 @@ static void keep(void)
     WJ_KV(&w, bool, "on", on);
     WJ_KV(&w, str, "ssid", ssid);
     WJ_KV(&w, str, "password", password);
+    WJ_KV(&w, int, "power", power_after);
     wv_w_close(&w, '}');
     if (!w.err)
         store_put("net", w.p, w.n);
@@ -149,13 +275,22 @@ static void keep(void)
 
 void net_start(struct wv_box *b)
 {
+    char hash[9];
     box = b;
+    esp_app_get_elf_sha256(hash, sizeof hash);
+    snprintf(build, sizeof build, "%s (%s)", esp_app_get_description()->version, hash);
+    ESP_LOGI(TAG, "firmware %s", build);
+    setup = (struct wv_setup){ .page = setup_start, .page_len = (size_t)(setup_end - setup_start),
+                               .state = setup_state, .call = setup_call };
     size_t n;
     char *text = store_get("net", &n);
     struct wv_jv *kept = text ? wv_jparse(text, n) : NULL;
     const struct wv_jv *v = wv_jget(kept, "on");
     const char *s = wv_jstr(wv_jget(kept, "ssid")), *p = wv_jstr(wv_jget(kept, "password"));
     on = v && v->num != 0;
+    long after;
+    if (wv_jint(wv_jget(kept, "power"), 0, 60, &after))
+        power_after = (int)after;
     snprintf(ssid, sizeof ssid, "%s", s ? s : "");
     snprintf(password, sizeof password, "%s", p ? p : "");
     wv_jfree(kept);
@@ -182,7 +317,20 @@ static const char *word(const struct wv_jv *args, int at)
 
 void net_call(const char *name, const struct wv_jv *args)
 {
-    if (!strcmp(name, "on")) {
+    net_used();
+    if (!strcmp(name, "setup")) {
+        headless = 1;
+        on = 1;
+        keep();
+        if (radio_on()) {
+            join();
+            setup_open();
+        }
+    } else if (!strcmp(name, "done")) {
+        /* a moment later, so that the page's answer gets out */
+        if (setup_until)
+            setup_until = xTaskGetTickCount() + pdMS_TO_TICKS(1000);
+    } else if (!strcmp(name, "on")) {
         on = number(args, 0) == 1;
         keep();
         if (on && radio_on()) {
@@ -190,6 +338,12 @@ void net_call(const char *name, const struct wv_jv *args)
             serve();
         } else if (!on) {
             stop();
+        }
+    } else if (!strcmp(name, "power_after")) {
+        long after = number(args, 0);
+        if (after >= 0 && after <= 60) {
+            power_after = (int)after;
+            keep();
         }
     } else if (!strcmp(name, "reset")) {
         stop();
@@ -216,6 +370,12 @@ void net_call(const char *name, const struct wv_jv *args)
         join();
     } else if (!serving) {
         return;
+    } else if (!strcmp(name, "update_open")) {
+        wv_update_open(&listener);
+    } else if (!strcmp(name, "update_close")) {
+        wv_update_close(&listener);
+    } else if (!strcmp(name, "password")) {
+        wv_password_set(&server, word(args, 0), NULL);
     } else if (!strcmp(name, "pair_open")) {
         wv_pair_open(&server);
     } else if (!strcmp(name, "pair_cancel")) {
@@ -229,17 +389,45 @@ void net_call(const char *name, const struct wv_jv *args)
     }
 }
 
+static void power(void)
+{
+    TickType_t now = xTaskGetTickCount();
+    if (used || (serving && server.inputs != inputs_seen)) {
+        used = 0;
+        inputs_seen = server.inputs;
+        used_at = now;
+    }
+    long update;
+    int busy = setup_until || (serving && wv_update_left(&listener, &update));
+    if (busy)
+        used_at = now;
+    int doze = power_after && now - used_at >= pdMS_TO_TICKS(power_after * 60000);
+    if (radio && doze != dozing) {
+        dozing = doze;
+        esp_wifi_set_ps(doze ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
+        ESP_LOGI(TAG, "power saving %s", doze ? "on" : "off");
+    }
+}
+
 void net_poll(void)
 {
     if (!on)
         return;
+    power();
     if (!linked && *ssid && (int32_t)(xTaskGetTickCount() - retry_at) >= (int32_t)pdMS_TO_TICKS(RETRY_MS))
         join();
     if (serving) {
         wv_listen_poll(&listener);
         wv_server_tick(&server);
         wv_listen_poll(&listener);              /* what the tick queued */
+        /* with no screen to press Allow on: a browser that typed the code of the setup page is allowed */
+        long code;
+        const char *name;
+        if (headless && wv_pair_web_waiting(&server) && wv_pair_state(&server, &code, &name) && code >= 0)
+            wv_pair_answer(&server, 1, code);
     }
+    if (setup_until && (int32_t)(xTaskGetTickCount() - setup_until) >= 0)
+        setup_close();
 }
 
 void net_status(struct wv_w *w)
@@ -257,6 +445,11 @@ void net_status(struct wv_w *w)
         snprintf(print + 2 * i, 3, "%02x", identity_fingerprint()[i]);
     wv_w_open(w, '{');
     WJ_KV(w, bool, "on", on);
+    WJ_KV(w, bool, "setup", setup.address != 0);
+    if (setup.address) {                        /* for an add-on screen; the page is on the hotspot already */
+        WJ_KV(w, str, "ap", ap_name);
+        WJ_KV(w, str, "password", ap_password);
+    }
     WJ_KV(w, str, "ssid", ssid);
     WJ_KV(w, str, "ip", ip);
     WJ_KV(w, str, "fingerprint", print);
@@ -267,6 +460,15 @@ void net_status(struct wv_w *w)
     WJ_KV(w, int, "web", left ? server.web_code : -1);
     WJ_KV(w, str, "name", left && code >= 0 ? name : "");
     wv_w_close(w, '}');
+    long update = -1;
+    int updating = serving ? wv_update_left(&listener, &update) : 0;
+    wv_w_key(w, "update");
+    wv_w_open(w, '{');
+    WJ_KV(w, int, "left", updating);
+    WJ_KV(w, int, "code", updating ? update : -1);
+    wv_w_close(w, '}');
+    WJ_KV(w, bool, "password_set", serving && wv_password_is_set(&server));
+    WJ_KV(w, int, "power_after", power_after);
     wv_w_key(w, "devices");
     if (serving) {
         wv_devices(&server, w);
@@ -299,5 +501,10 @@ int net_networks(struct wv_w *w)
         wv_w_close(w, '}');
     }
     wv_w_close(w, ']');
+    if (!w->err) {
+        free(networks);
+        networks = strdup(w->p);
+        scans++;
+    }
     return 1;
 }

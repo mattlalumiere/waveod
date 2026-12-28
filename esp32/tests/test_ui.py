@@ -70,10 +70,16 @@ def main(box_host, ui_shot, firmware, pictures=None):
             ('net.pair_answer', [1, 4207]),
             ('net.device_level', ['a' * 16, 'edit']),
             ('net.device_remove', ['a' * 16]),
+            ('net.password', None),
+            ('net.power_after', [15]),
+            ('net.update_open', []),
             ('net.reset', [])]                                  # once: cancelled the first time
     typed = next(args for name, args in calls if name == 'net.join')
     assert typed[0] == 'Home' and len(typed[1]) == 8 and len(set(typed[1])) == 1, typed
     want[want.index(('net.join', None))] = ('net.join', typed)
+    secret = next(args for name, args in calls if name == 'net.password')
+    assert len(secret[0]) == 8, secret
+    want[want.index(('net.password', None))] = ('net.password', secret)
     assert calls == want, '\n'.join([said, str(calls), str(want)])
     print('screens: %d calls as expected' % len(calls))
     return 0

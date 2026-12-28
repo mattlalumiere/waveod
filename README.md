@@ -83,6 +83,9 @@ silicon: see [macOS](studio/README.md#macos); no Python needed); from the source
 `python -m waveod_studio --web` (`studio/`). If a firmware update fails, see
 [troubleshooting](docs/update_troubleshooting.md).
 
+**A wireless box:** an ESP32-S3 board on the pedal's USB lets phones and browsers control it over Wi-Fi:
+[build your own](docs/esp32-build-your-own.md).
+
 <p align="center">
   <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the chain">
 </p>

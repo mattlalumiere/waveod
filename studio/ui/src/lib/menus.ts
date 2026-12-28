@@ -125,6 +125,9 @@ export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, lcolor, ldark,
 /** the menus the browser offers: all of them, FX Loop, Send and Return included (ui_menus, since waveod runs them) */
 export const BROWSABLE = MENUS;
 
+/** groups the pedal sends as fixed Portuguese words, whatever the language: show the menu's name instead */
+export const UNTRANSLATED_TYPES = ['Gabinetes', 'Capturas', 'Usuário'];
+
 export function menuInfo(menu: number): MenuInfo {
   return MENUS[menu] ?? { menu, tag: '?', name: '?', color: 'var(--quiet)', dark: 'var(--surface)', icon: 'PLUS' };
 }

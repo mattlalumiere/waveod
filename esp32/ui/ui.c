@@ -225,6 +225,19 @@ static int truth(const struct wv_jv *o, const char *key)
     return v && v->type == WJ_BOOL && v->num != 0;
 }
 
+/* a block's type as shown. The pedal sends three of its groups as fixed Portuguese words, whatever the language;
+ * "/" means none */
+static const char *type_name(const char *type)
+{
+    if (!strcmp(type, "Gabinetes"))
+        return ui_tr("box.type_cabs");
+    if (!strcmp(type, "Capturas"))
+        return ui_tr("box.type_captures");
+    if (!strcmp(type, "Usu\xC3\xA1rio"))
+        return ui_tr("box.type_user");
+    return strcmp(type, "/") ? type : "";
+}
+
 static void fill_blocks(const struct wv_jv *blocks)
 {
     lv_obj_clean(blocks_box);
@@ -239,7 +252,7 @@ static void fill_blocks(const struct wv_jv *blocks)
         lv_obj_set_height(name, 2 * font_value_20.line_height);
         lv_obj_align(name, LV_ALIGN_CENTER, 0, 10);
         const char *kind = string(c, "type");
-        lv_obj_t *type = ui_text(b, strcmp(kind, "/") ? kind : "", &font_body_16, C_TEXT);   /* "/": none */
+        lv_obj_t *type = ui_text(b, type_name(kind), &font_body_16, C_TEXT);
         lv_obj_align(type, LV_ALIGN_TOP_MID, 0, 6);
         ui_paint_block(b, type, (int)number(c, "menu", -1), on);
     }

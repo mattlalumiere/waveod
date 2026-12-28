@@ -55,6 +55,8 @@ int wv_listen_start(struct wv_listen *l, uint32_t address, uint16_t port, int we
 
 static void release(struct wv_listen *l, struct wv_link_conn *c)
 {
+    if (c->fd >= 0)
+        wv_web_drop(l, c);
     if (c->fd < 0)
         return;
     if (c->ticket)
@@ -169,6 +171,11 @@ static void flush(struct wv_listen *l, struct wv_link_conn *c)
     c->n = c->off = 0;
 }
 
+uint32_t wv_listen_now(struct wv_listen *l)
+{
+    return now(l);
+}
+
 static void welcome(struct wv_listen *l, int listening, int web)
 {
     struct sockaddr_in from;
@@ -195,6 +202,10 @@ static void welcome(struct wv_listen *l, int listening, int web)
     c->fd = fd;
     c->sc = sc;
     c->web = web;
+    struct sockaddr_in own;
+    socklen_t own_len = sizeof own;
+    c->setup = web && l->setup && !getsockname(fd, (struct sockaddr *)&own, &own_len) &&
+               own.sin_addr.s_addr == l->setup->address;
     c->opened = now(l);
     memcpy(c->peer, peer, sizeof peer);
     c->ready = !l->tls;

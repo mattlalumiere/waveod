@@ -11,6 +11,10 @@
 static lv_obj_t *view, *on_label, *on_button, *off_text, *body, *status, *print_label, *device_box;
 static lv_obj_t *wifi_view, *wifi_list, *pass_view, *pass_title, *pass_box, *keyboard;
 static lv_obj_t *pair_view, *pair_label, *pair_code, *pair_allow, *pair_refuse, *reset_view;
+static lv_obj_t *update_button, *update_view, *update_label, *update_code;
+static lv_obj_t *secret_label, *power_label;
+static int power_after = 5;
+static int secret;                      /* the keyboard is taking the box's password, not a network's */
 static int on;
 static long code = -1;
 static char *last_net;
@@ -79,7 +83,28 @@ static void network_tapped(lv_event_t *e)
         joined("");
         return;
     }
+    secret = 0;
     lv_label_set_text(pass_title, chosen);
+    lv_textarea_set_text(pass_box, "");
+    ui_show(pass_view, 1);
+}
+
+/* how long nobody uses the box before its Wi-Fi may doze: a tap takes the next */
+static void power_tapped(lv_event_t *e)
+{
+    static const int minutes[] = { 0, 1, 5, 15, 30 };
+    int next = 0;
+    for (int i = 4; i >= 0; i--)
+        if (minutes[i] > power_after)
+            next = minutes[i];
+    ask("net.power_after", NULL, NULL, next);
+}
+
+/* the password a browser on the network signs in with */
+static void secret_tapped(lv_event_t *e)
+{
+    secret = 1;
+    lv_label_set_text(pass_title, ui_tr("box.box_password"));
     lv_textarea_set_text(pass_box, "");
     ui_show(pass_view, 1);
 }
@@ -89,8 +114,14 @@ static void keyboard_done(lv_event_t *e)
     if (lv_event_get_code(e) == LV_EVENT_CANCEL) {
         ui_show(pass_view, 0);
         lv_textarea_set_text(pass_box, "");
-    } else if (strlen(lv_textarea_get_text(pass_box)) >= 8) {       /* what WPA takes at least */
-        joined(lv_textarea_get_text(pass_box));
+    } else if (strlen(lv_textarea_get_text(pass_box)) >= 8) {       /* what WPA takes at least, and the box */
+        if (secret) {
+            ask("net.password", lv_textarea_get_text(pass_box), NULL, -1);
+            ui_show(pass_view, 0);
+            lv_textarea_set_text(pass_box, "");
+        } else {
+            joined(lv_textarea_get_text(pass_box));
+        }
     }
 }
 
@@ -189,6 +220,25 @@ static long number(const struct wv_jv *o, const char *key)
     return wv_jint(wv_jget(o, key), -1000000, 1000000, &v) ? v : -1;
 }
 
+static void update_tapped(lv_event_t *e)
+{
+    ask(ui_tapped(e) ? "net.update_open" : "net.update_close", NULL, NULL, -1);
+}
+
+/* the window for new firmware: where a browser goes, and what it types there */
+static void show_update(const struct wv_jv *update, const char *ip)
+{
+    long left = number(update, "left"), typed = number(update, "code");
+    ui_show(update_view, on && left > 0);
+    if (left <= 0)
+        return;
+    char line[240];
+    wv_text("box.update_open", "address", *ip ? ip : "...", line, sizeof line);
+    lv_label_set_text_fmt(update_label, "%s", line);
+    lv_label_set_text_fmt(update_code, "%03ld %03ld\n%ld s", typed / 1000, typed % 1000, left);
+    ui_look_wake();
+}
+
 void ui_net(const char *json)
 {
     if (json != last_net) {
@@ -205,6 +255,17 @@ void ui_net(const char *json)
     lv_label_set_text(on_label, ui_tr(on ? "box.turn_off" : "box.turn_on"));
     ui_paint(on_button, on ? PAINT_PANEL : PAINT_ON);
     ui_show(off_text, !on);
+    ui_show(update_button, on);
+    power_after = wv_jget(v, "power_after") ? (int)number(v, "power_after") : 5;
+    char power[64];
+    if (power_after)
+        snprintf(power, sizeof power, "%s: %d min", ui_tr("box.power_save"), power_after);
+    else
+        snprintf(power, sizeof power, "%s: %s", ui_tr("box.power_save"), ui_tr("box.never"));
+    lv_label_set_text(power_label, power);
+    const struct wv_jv *set = wv_jget(v, "password_set");
+    lv_label_set_text(secret_label, ui_tr(set && set->num != 0 ? "box.password_change" : "box.password_set_button"));
+    show_update(wv_jget(v, "update"), ip);
     ui_show(body, on);
     if (!*ssid)
         snprintf(line, sizeof line, "%s", ui_tr("box.no_wifi"));
@@ -269,6 +330,7 @@ void ui_net_init(lv_obj_t *screen)
     lv_obj_t *title = ui_text(view, ui_tr("box.network"), &font_value_26, C_TEXT);
     lv_obj_set_pos(title, 160, 26);
     on_button = ui_button(view, 580, 10, 208, 58, ui_tr("box.turn_on"), &on_label, on_tapped, 0);
+    update_button = ui_button(view, 360, 10, 208, 58, ui_tr("box.update"), NULL, update_tapped, 1);
     off_text = centred(view, ui_tr("box.net_off"), &font_value_26, 200);
 
     body = ui_panel(view, 0, 80, W, H - 80, C_BACK);
@@ -278,8 +340,10 @@ void ui_net_init(lv_obj_t *screen)
     ui_button(body, 326, 40, 300, 58, ui_tr("box.pair_device"), NULL, pair_tapped, 1);
     lv_obj_t *r = ui_button(body, 642, 40, 148, 58, ui_tr("box.reset"), NULL, reset_tapped, 1);
     ui_paint(r, PAINT_OFF);
-    device_box = ui_panel(body, 16, 112, 776, 250, C_BACK);
+    device_box = ui_panel(body, 16, 112, 776, 190, C_BACK);
     lv_obj_add_flag(device_box, LV_OBJ_FLAG_SCROLLABLE);
+    ui_button(body, 10, 310, 300, 54, ui_tr("box.password_set_button"), &secret_label, secret_tapped, 0);
+    ui_button(body, 326, 310, 466, 54, ui_tr("box.power_save"), &power_label, power_tapped, 0);
     print_label = ui_text(body, "", &font_body_16, C_DIM);
     lv_obj_set_pos(print_label, 16, 372);
 
@@ -313,6 +377,12 @@ void ui_net_init(lv_obj_t *screen)
     pair_allow = ui_button(pair_view, 420, 320, 200, 80, ui_tr("box.allow"), NULL, answer_tapped, 1);
     ui_paint(pair_allow, PAINT_WARN);
 
+    update_view = ui_panel(screen, 0, 0, W, H, C_BACK);
+    lv_obj_add_flag(update_view, LV_OBJ_FLAG_CLICKABLE);
+    update_label = centred(update_view, "", &font_value_26, 90);
+    update_code = centred(update_view, "", &font_title_40, 200);
+    ui_button(update_view, 300, 340, 200, 80, ui_tr("box.cancel"), NULL, update_tapped, 0);
+
     reset_view = ui_panel(screen, 0, 0, W, H, C_BACK);
     lv_obj_add_flag(reset_view, LV_OBJ_FLAG_CLICKABLE);
     centred(reset_view, ui_tr("box.reset_ask"), &font_value_26, 150);
@@ -323,6 +393,8 @@ void ui_net_init(lv_obj_t *screen)
     devices_drawn[0] = 0;
     ui_show(body, 0);
     ui_show(view, 0);
+    ui_show(update_view, 0);
+    ui_show(update_button, 0);
     ui_show(wifi_view, 0);
     ui_show(pass_view, 0);
     ui_show(pair_view, 0);

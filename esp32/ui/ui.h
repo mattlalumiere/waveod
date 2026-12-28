@@ -12,6 +12,7 @@ typedef void (*ui_call_fn)(const char *name, const char *args);
 struct ui_hooks {
     void (*backlight)(int on);
     void (*save)(const char *settings_json);            /* keep the display settings */
+    void (*used)(void);                                 /* the screen was just touched; may be NULL */
 };
 
 void ui_init(ui_call_fn call, const struct ui_hooks *hooks);

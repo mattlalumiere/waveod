@@ -101,3 +101,9 @@ if(Python3_FOUND)
              "${FIRMWARE}")
     set_tests_properties(web PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endif()
+
+if(Python3_FOUND)
+    add_test(NAME mcp COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/test_mcp.py" $<TARGET_FILE:box_host>
+             "${FIRMWARE}")
+    set_tests_properties(mcp PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+endif()

@@ -452,5 +452,9 @@
   "studio.py.ai_add_series": "solo se pueden añadir bloques a un preset en serie",
   "studio.py.ai_no_room": "no hay sitios libres suficientes tras el último bloque: hacen falta {need}, hay {free}",
   "studio.py.ai_moved": "el pedal está en otro preset, así que no se guardó nada",
-  "studio.py.local_auth": "ese servidor pide una clave de API o rechazó la indicada ({error})"
+  "studio.py.local_auth": "ese servidor pide una clave de API o rechazó la indicada ({error})",
+  "studio.py.box_usage": "python -m waveod_studio box-pair HOST[:PORT]",
+  "studio.py.box_code": "Comprueba que la caja muestra {code} y permítelo allí.",
+  "studio.py.box_paired": "Emparejado con {name}.",
+  "studio.py.box_not_paired": "No está emparejado con ninguna caja. Ejecuta: python -m waveod_studio box-pair HOST"
 }

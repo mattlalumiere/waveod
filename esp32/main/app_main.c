@@ -2,6 +2,7 @@
  * The box's start (specs/011-esp32-bridge): the screen on this task, the pedal on its own.
  */
 #include "board.h"
+#include "net.h"
 #include "pedal_task.h"
 #include "picture.h"
 #include "store.h"
@@ -28,7 +29,7 @@ void app_main(void)
     wv_usb_start();
     pedal_task_start();
     board_filter(picture_apply);
-    static const struct ui_hooks hooks = { board_backlight, keep_screen };
+    static const struct ui_hooks hooks = { board_backlight, keep_screen, net_used };
     ui_init(pedal_call, &hooks);
     char *kept = store_get("screen", NULL);
     ui_settings(kept);

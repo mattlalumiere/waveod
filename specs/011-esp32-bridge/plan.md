@@ -75,10 +75,50 @@ studio/ui/src/phone/   the page's screens, with a WebSocket backend beside the a
 
 1. **First board**: Waveshare 7 (recommended: screen for pairing, powers the pedal, spare port for flashing)?
 2. **Hardware on hand**: which of the boards, and which USB socket has the pedal?
-3. **Headless Nano**: it cannot show a pairing code. A button to open and allow (weaker), a small display, or no
-   network service on it?
+3. **Headless Nano**: decided 2026-12-28, its own hotspot with a setup page (below).
 4. **Web page base**: reuse the phone screens (needs `android-app` merged in first) or write a smaller new page?
 5. **Level `full`**: left out entirely. Agreed?
 
 Decided 2026-12-28: ESP32-S3 boards only; the pedal firmware is changed for full speed (so stock firmware is not
 supported).
+
+## Headless boards (Arduino Nano ESP32)
+
+A board without a screen gets its setup from a hotspot of its own, opened only by a physical act: reset pressed
+twice within a few seconds (or D2 tied to ground). The hotspot is WPA2 with a password of this box: set at build
+time (`CONFIG_WV_SETUP_PASSWORD`, kept out of the repository), else made at random and written to the serial log.
+
+- The page `https://192.168.4.1/setup` does what the screen does: join a Wi-Fi network, open pairing, show the code,
+  allow or refuse, give a level, remove a device, reset. It answers only on the hotspot's own address.
+- The hotspot closes when the person says they are done, or after 10 minutes.
+- Apps are allowed or refused on that page, as on the screen (FR-012).
+- A browser that types the code shown on that page is allowed without a second step: the person may have one phone
+  only, which cannot be on the home network and on the hotspot at once. The code is seen only with the hotspot's
+  password, after a physical act, and three wrong ones close the window.
+- The light shows the state: setting up, no pedal, ready.
+
+## Updates over the network
+
+New firmware goes to the app slot that is not running (two 3 MB slots), through `https://<box>/update`.
+
+- Closed until a person opens it at the box: UPDATE on the screen, or on the setup page of a board without one. It
+  shows a 6 digit code and closes after 5 minutes, after three wrong codes, or once an image is installed.
+- The page sends the file with the code, from the box's own origin. An image made for another board or another
+  program is refused; `esp_ota_end` checks the whole image before it is made the one to start.
+- A new image that does not stay up for 5 seconds is rolled back at the next restart.
+- Images are not signed: whoever can open the window at the box can install what they like, as over USB.
+- The first install with two slots is over USB.
+
+## The box password (boards without a screen)
+
+The settings must be reachable where the box is used, and typing one-time codes while changing Wi-Fi networks did
+not work for people. So:
+
+- The password is chosen on the setup page over the box's own hotspot; no network is joined from that page before
+  one is set. It is kept as PBKDF2-HMAC-SHA256 with a random salt.
+- `POST /login` with it, from the box's own origin, pairs that browser as `edit` and marked as signed in. Such a
+  browser's cookie opens `/setup` from the home network. Five wrong tries from an address bar it for a minute.
+- Changing the password signs the other browsers out. Forgotten: the hotspot (a press at the box and the hotspot's
+  password) sets a new one.
+- This widens what the home network can reach: whoever knows the password can change everything, firmware included
+  (through the update window, opened from the same page).

@@ -16,3 +16,9 @@ Draft. The phone apps use specification 010's `remote-api.md` as it is; this is 
 - A later connection authenticates by the cookie; `remote.hello` carries only `contract` and `app`.
 - Weaker than the apps: a browser cannot pin the certificate or derive the pairing code from it, so someone who
   sits between them at first visit is caught only if the person compares fingerprints.
+
+## Signing in with the box password
+
+`GET /login` answers `{"password": bool, "admin": bool}`. `POST /login` with `{"password", "name"}` (same origin)
+answers with the cookie, 403 for a wrong or unset password, 429 after too many tries. A signed-in browser may use
+`/setup`, `/setup/state` and `/setup/do` (whose `password` action, `args: [new]`, sets the password).

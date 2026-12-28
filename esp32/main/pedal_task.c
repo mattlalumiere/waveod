@@ -1,6 +1,7 @@
 #include "pedal_task.h"
 #include "net.h"
 #include "store.h"
+#include "update.h"
 #include "wv_box.h"
 #include "wv_text.h"
 #include "wv_usb.h"
@@ -15,6 +16,7 @@
 
 #define STATE_MS    300
 #define RETRY_MS    2000
+#define PROVEN_MS   5000                /* up this long, a new image is kept: before a person presses reset */
 #define LANGUAGE    40                  /* the pedal's setting: the screen follows it */
 
 struct request {
@@ -79,6 +81,8 @@ static void task(void *arg)
     struct wv_port port;
     char *last = NULL, *last_net = NULL;
     TickType_t state_at = 0, tried_at = 0, net_at = 0, memory_at = 0;
+    int proven = 0;
+    TickType_t started = xTaskGetTickCount();
     wv_usb_port(&port);
     wv_box_init(&box, &port, store_box());
     net_start(&box);
@@ -100,6 +104,10 @@ static void task(void *arg)
         if (asked)
             run(&r);
         net_poll();
+        if (!proven && now - started >= pdMS_TO_TICKS(PROVEN_MS)) {
+            proven = 1;
+            update_confirm();
+        }
         if (now - memory_at >= pdMS_TO_TICKS(10000)) {
             memory_at = now;
             memory();
@@ -126,6 +134,7 @@ static void task(void *arg)
             wv_live_state(&box, &w);
             if (!w.err && (!last || strcmp(last, w.p))) {
                 report(REPORT_STATE, w.p);
+                net_used();                         /* a footswitch or a knob on the pedal counts too */
                 free(last);
                 last = w.p;
                 w.p = NULL;

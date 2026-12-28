@@ -55,7 +55,7 @@ def tool(name, args):
     raise RuntimeError('no such tool: %s' % name)
 
 
-def answer(msg):
+def answer(msg, tools=TOOLS, run=None):
     """the reply to one JSON-RPC message, None for a notification"""
     method, id_ = msg.get('method'), msg.get('id')
     if id_ is None:
@@ -66,12 +66,12 @@ def answer(msg):
         result = dict(protocolVersion=params.get('protocolVersion', '2025-06-18'), capabilities=dict(tools={}),
                       serverInfo=dict(name='waveod-studio', version='1'))
     elif method == 'tools/list':
-        result = dict(tools=TOOLS)
+        result = dict(tools=tools)
     elif method == 'ping':
         result = {}
     elif method == 'tools/call':
         try:
-            text, bad = tool(params.get('name'), params.get('arguments') or {}), False
+            text, bad = (run or tool)(params.get('name'), params.get('arguments') or {}), False
         except (RuntimeError, ConnectionError, ValueError) as e:
             text, bad = str(e), True
         result = dict(content=[dict(type='text', text=text)], isError=bad)
@@ -80,11 +80,16 @@ def answer(msg):
     return dict(jsonrpc='2.0', id=id_, result=result)
 
 
-def main():
-    threading.Thread(target=beat, args=(threading.Event(),), daemon=True).start()
+def main(argv=()):
+    if '--box' in argv:                 # a waveod box instead of a running Studio (box.py)
+        from waveod_studio.assistant import box
+        tools, run = box.TOOLS, box.tool
+    else:
+        tools, run = TOOLS, None
+        threading.Thread(target=beat, args=(threading.Event(),), daemon=True).start()
     for line in sys.stdin.buffer:
         try:
-            r = answer(json.loads(line))
+            r = answer(json.loads(line), tools, run)
         except (ValueError, AttributeError):
             continue
         if r is not None:

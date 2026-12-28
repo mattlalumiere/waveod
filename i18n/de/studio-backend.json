@@ -452,5 +452,9 @@
   "studio.py.ai_add_series": "Blöcke lassen sich nur zu einem Preset in Reihe hinzufügen",
   "studio.py.ai_no_room": "nicht genug freie Plätze nach dem letzten Block: {need} nötig, {free} frei",
   "studio.py.ai_moved": "das Pedal ist auf einem anderen Preset, daher wurde nichts gespeichert",
-  "studio.py.local_auth": "dieser Server will einen API-Schlüssel oder hat ihn abgelehnt ({error})"
+  "studio.py.local_auth": "dieser Server will einen API-Schlüssel oder hat ihn abgelehnt ({error})",
+  "studio.py.box_usage": "python -m waveod_studio box-pair HOST[:PORT]",
+  "studio.py.box_code": "Prüfen, ob die Box {code} anzeigt, und dort erlauben.",
+  "studio.py.box_paired": "Mit {name} gekoppelt.",
+  "studio.py.box_not_paired": "Mit keiner Box gekoppelt. Ausführen: python -m waveod_studio box-pair HOST"
 }

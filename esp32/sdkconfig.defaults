@@ -1,6 +1,5 @@
-# Waveshare ESP32-S3-Touch-LCD-7. 8 MB flash and 8 MB octal PSRAM, as the board at hand reports.
+# What every board shares; boards/<name>/sdkconfig.defaults adds its own. ESP32-S3 with 8 MB octal PSRAM.
 CONFIG_IDF_TARGET="esp32s3"
-CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
@@ -16,18 +15,9 @@ CONFIG_SPIRAM_RODATA=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 # the pedal's configuration descriptor is 437 bytes; the default limit is 256
 CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1024
-# LVGL
-CONFIG_LV_COLOR_DEPTH_16=y
-# from PSRAM: main/lv_heap.c
-CONFIG_LV_USE_CUSTOM_MALLOC=y
-CONFIG_LV_USE_CLIB_STRING=y
-CONFIG_LV_USE_CLIB_SPRINTF=y
-CONFIG_LV_DEF_REFR_PERIOD=20
-CONFIG_LV_BUILD_EXAMPLES=n
 # the network service: TLS and Wi-Fi buffers go to PSRAM, the panel needs the internal memory
 CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
-CONFIG_LV_FONT_MONTSERRAT_20=y
 # Internal memory is what runs short (seen on the board with Wi-Fi on): only small blocks and what must be
 # internal go there, Wi-Fi takes fewer buffers and keeps less of its code in RAM
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
@@ -37,3 +27,5 @@ CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=8
 CONFIG_ESP_WIFI_RX_BA_WIN=6
 CONFIG_ESP_WIFI_IRAM_OPT=n
 CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+# new firmware that does not stay up goes back to the one before
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

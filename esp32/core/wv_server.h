@@ -55,6 +55,7 @@ struct wv_server {
     struct { char peer[46]; uint32_t at; } fails[32];
     unsigned fail_n;
     uint32_t state_at, meters_at;
+    unsigned inputs;                    /* what paired devices asked for, pings apart: somebody is using them */
     char *last_state;
 };
 
@@ -75,6 +76,8 @@ void wv_pair_open(struct wv_server *s);
 void wv_pair_cancel(struct wv_server *s);
 /* seconds left; code -1 or the six digits waiting for an answer, name the device's */
 int wv_pair_state(struct wv_server *s, long *code, const char **name);
+/* what waits for the answer is a browser that typed the code */
+int wv_pair_web_waiting(const struct wv_server *s);
 /* the person's answer to the code they saw; 0 = taken */
 int wv_pair_answer(struct wv_server *s, int allow, long code);
 void wv_pair_code(const uint8_t *fingerprint, size_t fp_len, const uint8_t nc[32], const uint8_t ns[32], char out[7]);
@@ -93,4 +96,19 @@ int wv_server_barred(struct wv_server *s, const char *peer);    /* too many fail
 /* the paired devices: [{id, name, platform, level, paired, seen}] */
 void wv_devices(struct wv_server *s, struct wv_w *w);
 int wv_device_level(struct wv_server *s, const char *id, const char *level);    /* "play" or "edit" */
+
+/*
+ * The box's password (specs/011-esp32-bridge/plan.md). A browser that signs in with it is paired as one that may
+ * edit and change the box's settings. Kept salted and stretched, never as typed.
+ */
+#define WV_PASSWORD_MIN 8
+#define WV_PASSWORD_MAX 64
+int wv_password_is_set(struct wv_server *s);
+/* a new one signs out every browser that signed in with the old, but `keep` (NULL = all of them); -1 = not taken */
+int wv_password_set(struct wv_server *s, const char *password, const char *keep);
+/* 1 = signed in (cookie filled), 0 = wrong or none set, -1 = too many tries lately */
+int wv_password_login(struct wv_server *s, const char *peer, const char *password, const char *name, char *cookie,
+                      size_t size);
+/* the signed-in browser this cookie proves, or NULL */
+const char *wv_server_admin(struct wv_server *s, const char *cookie, char id[17]);
 int wv_device_remove(struct wv_server *s, const char *id);

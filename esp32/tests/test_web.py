@@ -121,6 +121,7 @@ def main(box_host, firmware):
         assert status == 200 and b'<title>waveod box</title>' in page and 'content-security-policy' in headers
         texts = json.loads(request(box.web, 'GET', '/strings')[2])
         assert texts['web_pair'] == 'PAIR' and texts['save'] == 'SAVE', texts
+        assert texts['build'] == '0.1.0 (test0000)', texts
         assert request(box.web, 'GET', '/nothing')[0] == 404
         assert request(box.web, 'GET', '/', host='attacker.example')[0] == 403     # a name resolving here
         assert Socket(box.web, None).status == 401
@@ -184,6 +185,93 @@ def main(box_host, firmware):
 
         status, headers, _ = request(box.web, 'POST', '/forget', b'', {'Origin': 'http://127.0.0.1:%d' % box.web})
         assert status == 200 and 'Max-Age=0' in headers['set-cookie']
+
+        # the setup page: nothing of it until the box's hotspot is open, then only for its own address and origin
+        own = {'Origin': 'http://127.0.0.1:%d' % box.web}
+
+        def do(name, origin=own):
+            return request(box.web, 'POST', '/setup/do', json.dumps(dict(name=name, args=[])).encode(), origin)[0]
+        assert request(box.web, 'GET', '/setup')[0] == 404
+        assert request(box.web, 'GET', '/setup/state')[0] == 404
+        assert do('pair_open') == 404
+        box.say('setup 1')
+        assert request(box.web, 'GET', '/setup')[2] == b'<title>setup</title>'
+        assert json.loads(request(box.web, 'GET', '/setup/state')[2]) == dict(asked='none')
+        assert request(box.web, 'GET', '/setup/state', host='attacker.example')[0] == 403
+        assert do('pair_open', {'Origin': 'http://attacker.example'}) == 403
+        assert do('pair_open', {}) == 403
+        assert do('on') == 400                                                      # not one the page may ask
+        assert do('pair_open') == 200
+        assert json.loads(request(box.web, 'GET', '/setup/state')[2]) == dict(asked='pair_open')
+        box.say('setup 0')
+        assert request(box.web, 'GET', '/setup')[0] == 404
+
+        # the box password: chosen on the hotspot, then good from the home network, for the pedal and the settings
+        def post(path, body, cookie=None, origin=own):
+            headers = dict(origin, Cookie=cookie) if cookie else origin
+            status, headers_back, _ = request(box.web, 'POST', path, json.dumps(body).encode(), headers)
+            return status, (headers_back.get('set-cookie') or '').split(';')[0]
+
+        def who(cookie=None):
+            said = json.loads(request(box.web, 'GET', '/login', headers={'Cookie': cookie} if cookie else {})[2])
+            assert isinstance(said.pop('pairing'), bool), said
+            return said
+
+        def choose(password, cookie=None):
+            return post('/setup/do', dict(name='password', args=[password]), cookie)[0]
+
+        assert who() == dict(password=False, admin=False)
+        assert post('/login', dict(password='anything1'))[0] == 403               # none set
+        assert choose('correct horse') == 404                                     # not from the home network
+        box.say('setup 1')
+        assert choose('short') == 400
+        assert choose('correct horse') == 200
+        box.say('setup 0')
+        assert who() == dict(password=True, admin=False)
+        assert post('/login', dict(password='wrong horse'))[0] == 403
+        assert post('/login', dict(password='correct horse'), origin={'Origin': 'http://attacker.example'})[0] == 403
+        status, cookie = post('/login', dict(password='correct horse', name='Laptop'))
+        assert status == 200 and cookie.startswith('wv_box='), (status, cookie)
+        assert who(cookie) == dict(password=True, admin=True)
+        assert request(box.web, 'GET', '/setup', headers={'Cookie': cookie})[2] == b'<title>setup</title>'
+        assert request(box.web, 'GET', '/setup')[0] == 404
+        assert post('/setup/do', dict(name='pair_open', args=[]), cookie)[0] == 200
+        assert post('/setup/do', dict(name='pair_open', args=[]), cookie, {'Origin': 'http://attacker.example'})[0] == 403
+        ws = Socket(box.web, cookie)
+        assert ws.status == 101
+        assert ws.call('remote.hello', dict(contract=1, app='web'))['result']['level'] == 'edit'
+        status, other = post('/login', dict(password='correct horse', name='Phone'))
+        assert status == 200 and who(other)['admin']
+        assert choose('battery staple', cookie) == 200                            # signs the others out
+        assert who(cookie)['admin'] and not who(other)['admin']
+        assert post('/login', dict(password='correct horse'))[0] == 403
+        for _ in range(5):
+            post('/login', dict(password='wrong horse'))
+        assert post('/login', dict(password='battery staple'))[0] == 429
+
+        # new firmware: only while the box says so, from its own page, with its code
+        def upload(code, image, origin=own):
+            headers = dict(origin, **{'X-Code': code})
+            try:
+                return request(box.web, 'POST', '/update', image, headers)[0]
+            except (ConnectionError, http.client.HTTPException):
+                return 0                                        # refused before the whole of it was read
+        image = bytes(range(256)) * 700                         # far more than any other request may carry
+        assert upload('000000', image) in (0, 403)              # no window
+        assert request(box.web, 'GET', '/update')[0] == 404
+        code = box.say('update')
+        assert request(box.web, 'GET', '/update')[2] == b'<title>update</title>'
+        assert upload(code, b'abc', {'Origin': 'http://attacker.example'}) == 403
+        assert upload('%06d' % ((int(code) + 1) % 1000000), b'abc') == 403
+        assert upload(code, b'X' * 100) == 400                  # the board will not have it
+        assert upload(code, image) == 200
+        assert box.say('updated') == '1 1 %d' % sum(image)
+        assert upload(code, image) in (0, 403)                  # installed: the window is closed
+        code = box.say('update')
+        for _ in range(3):
+            assert upload('%06d' % ((int(code) + 1) % 1000000), b'abc') == 403
+        assert upload(code, b'abc') == 403
+        assert box.say('updated') == '1 1 %d' % sum(image)
 
         # three wrong codes close the window, even to the right one
         box.say('open')

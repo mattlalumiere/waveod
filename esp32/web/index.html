@@ -76,8 +76,12 @@ input, select { width:100% }
 <body>
 <main>
   <section id="pair" hidden>
-    <h2 data-t="web_title"></h2>
-    <p class="note" data-t="web_pair_intro"></p>
+    <h2 id="heading"></h2>
+    <p id="intro" class="note"></p>
+    <form id="login" hidden>
+      <p><input id="password" type="password" maxlength="64" autocomplete="current-password" required></p>
+      <p><button class="on" data-t="sign_in"></button></p>
+    </form>
     <form id="pairing">
       <p><input id="code" inputmode="numeric" autocomplete="off" maxlength="6" required></p>
       <p><input id="name" maxlength="40"></p>
@@ -113,8 +117,10 @@ input, select { width:100% }
     <div id="scenes" class="grid"></div>
     <div id="presets" class="grid"></div>
     <div id="edit"><p><select id="block"></select></p><div id="tag"></div><div id="params"></div></div>
+    <p><a id="settings" href="/setup" data-t="box_settings" style="color:var(--on)" hidden></a></p>
     <p><button id="forget" data-t="web_forget"></button></p>
   </section>
+  <p id="version" class="note"></p>
   <div id="toast" hidden></div>
 </main>
 <script>
@@ -124,6 +130,9 @@ let T = {}, ws = null, next = 1, state = null, tab = 'stomp', level = 'play', op
 const waiting = new Map();
 
 const t = key => T[key] || key;
+/* the pedal sends three of its groups as fixed Portuguese words, whatever the language; "/" means none */
+const GROUPS = { Gabinetes: 'type_cabs', Capturas: 'type_captures', 'Usuário': 'type_user', '/': '' };
+const typeName = type => type in GROUPS ? GROUPS[type] && t(GROUPS[type]) : type;
 function toast(text) {
   $('toast').textContent = text;
   $('toast').hidden = false;
@@ -155,6 +164,7 @@ function connect() {
       level = welcome.level;
       $('pair').hidden = true;
       $('app').hidden = false;
+      who();
       $('status').textContent = '';
       draw(welcome.state);
       return call('remote.subscribe', ['state']);
@@ -174,7 +184,7 @@ function connect() {
     /* refused before it opened while the box still answers: not paired */
     fetch('/strings').then(() => {
       if (up || opened) { $('status').textContent = t('web_offline'); setTimeout(connect, 2000); }
-      else { $('app').hidden = true; $('pair').hidden = false; }
+      else { $('app').hidden = true; $('pair').hidden = false; who(); }
     }).catch(() => { $('status').textContent = t('web_offline'); setTimeout(connect, 2000); });
     opened = false;
   };
@@ -200,7 +210,7 @@ function draw(s) {
   $('bpm').textContent = s.bpm;
   $('stomp').replaceChildren(...s.blocks.map(b => {
     const e = el('button', b.name, b.on ? 'on' : 'off');
-    e.prepend(el('small', b.type === '/' ? '' : b.type));
+    e.prepend(el('small', typeName(b.type)));
     e.dataset.cat = b.menu;
     e.onclick = () => act({ type: 'block', position: b.position });
     return e;
@@ -283,27 +293,51 @@ $('theme').onchange = () => {
   document.documentElement.dataset.theme = $('theme').value;
   localStorage.setItem('theme', $('theme').value);
 };
+const device = ['iPhone', 'iPad', 'Android', 'Mac', 'Windows'].find(n => navigator.userAgent.includes(n)) || 'Browser';
+const pair = (code, name) => fetch('/pair', { method: 'POST', body: JSON.stringify({ code, name }) })
+  .then(r => r.ok).catch(() => false);
 $('pairing').onsubmit = e => {
   e.preventDefault();
   $('pairnote').textContent = t('web_allow');
-  fetch('/pair', { method: 'POST', body: JSON.stringify({ code: $('code').value, name: $('name').value || 'Browser' }) })
+  pair($('code').value, $('name').value || device).then(ok => {
+    $('pairnote').textContent = ok ? '' : t('web_refused');
+    if (ok) connect();
+  });
+};
+$('login').onsubmit = e => {
+  e.preventDefault();
+  $('pairnote').textContent = '';
+  fetch('/login', { method: 'POST', body: JSON.stringify({ password: $('password').value, name: device }) })
     .then(r => {
-      if (!r.ok) throw new Error();
-      $('pairnote').textContent = '';
+      if (!r.ok) { $('pairnote').textContent = t(r.status === 429 ? 'too_many' : 'wrong_password'); return; }
+      $('password').value = '';
       connect();
     })
-    .catch(() => { $('pairnote').textContent = t('web_refused'); });
+    .catch(() => { $('pairnote').textContent = t('web_offline'); });
 };
+/* a box with a password asks for it; one with a screen may also show a code to type */
+setInterval(() => { if (!$('pair').hidden) who(); }, 3000);
+function who() {
+  return fetch('/login').then(r => r.json()).then(l => {
+    $('login').hidden = !l.password;
+    $('pairing').hidden = l.password && !l.pairing;      /* a code, while the box offers one */
+    $('heading').textContent = t(l.password ? 'sign_in' : 'web_title');
+    $('intro').textContent = t(l.password ? 'web_login_intro' : 'web_pair_intro');
+    $('settings').hidden = !l.admin;
+  }).catch(() => {});
+}
 
 fetch('/strings').then(r => r.json()).then(texts => {
   T = texts;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('code').placeholder = t('web_code');
   $('name').placeholder = t('web_name');
+  $('name').value = device;
   $('theme').value = localStorage.getItem('theme') || 'warm';
   $('theme').onchange();
+  if (T.build) $('version').textContent = t('version_line').replace('{version}', T.build);
   show();
-  connect();
+  who().then(connect);
 });
 </script>
 </body>

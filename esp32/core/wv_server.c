@@ -306,6 +306,11 @@ static uint32_t pair_left(struct wv_server *s)
     return left > 0 ? (uint32_t)left : 0;
 }
 
+int wv_pair_web_waiting(const struct wv_server *s)
+{
+    return s->pair_conn == PAIR_WEB;
+}
+
 int wv_pair_state(struct wv_server *s, long *code, const char **name)
 {
     if (code)
@@ -331,7 +336,8 @@ static void pair_refused(struct wv_server *s, int i)
 }
 
 /* a new paired device under `name`: its id and token, or -1 */
-static int admit(struct wv_server *s, char id[17], char token[65])
+static int add_device(struct wv_server *s, const char *name, const char *platform, int signed_in, char id[17],
+                      char token[65])
 {
     uint8_t r[40], digest[32];
     char hash[65];
@@ -347,13 +353,15 @@ static int admit(struct wv_server *s, char id[17], char token[65])
         struct wv_w w = { 0 };
         wv_w_open(&w, '{');
         WJ_KV(&w, str, "id", id);
-        WJ_KV(&w, str, "name", s->pair_name);
-        WJ_KV(&w, str, "platform", s->pair_platform);
-        WJ_KV(&w, str, "level", "play");
+        WJ_KV(&w, str, "name", name);
+        WJ_KV(&w, str, "platform", platform);
+        WJ_KV(&w, str, "level", signed_in ? "edit" : "play");
         WJ_KV(&w, str, "token_sha256", hash);
         WJ_KV(&w, int, "paired", t);
         WJ_KV(&w, int, "seen", t);
         WJ_KV(&w, bool, "secure", s->fingerprint_len != 0);
+        if (signed_in)
+            WJ_KV(&w, bool, "admin", 1);
         wv_w_close(&w, '}');
         if (!w.err)
             rc = keep(s, d, id, w.p);
@@ -361,6 +369,11 @@ static int admit(struct wv_server *s, char id[17], char token[65])
     }
     wv_jfree(d);
     return rc;
+}
+
+static int admit(struct wv_server *s, char id[17], char token[65])
+{
+    return add_device(s, s->pair_name, s->pair_platform, 0, id, token);
 }
 
 int wv_pair_answer(struct wv_server *s, int allow, long code)
@@ -472,6 +485,163 @@ int wv_server_cookie(struct wv_server *s, int i, const char *cookie)
     }
     snprintf(s->conn[i].cookie_of, sizeof s->conn[i].cookie_of, "%s", id);
     return 0;
+}
+
+/* ---------------------------------------------------------------- the password */
+
+#define PASSWORD_NAME   "admin"
+#define ROUNDS          5000            /* some tenths of a second on the box */
+
+/* PBKDF2-HMAC-SHA256, one block */
+static void stretch(const char *password, const uint8_t salt[16], uint8_t out[32])
+{
+    uint8_t pad[64] = { 0 }, u[32], first[20];
+    struct wv_sha256 inner, outer, h;
+    size_t n = strlen(password);
+    if (n > sizeof pad)
+        sha256(password, n, pad);
+    else
+        memcpy(pad, password, n);
+    for (int i = 0; i < 64; i++)
+        pad[i] ^= 0x36;
+    wv_sha256_init(&inner);
+    wv_sha256_add(&inner, pad, sizeof pad);
+    for (int i = 0; i < 64; i++)
+        pad[i] ^= 0x36 ^ 0x5c;
+    wv_sha256_init(&outer);
+    wv_sha256_add(&outer, pad, sizeof pad);
+    memcpy(first, salt, 16);
+    memcpy(first + 16, "\0\0\0\1", 4);
+    for (int round = 0; round < ROUNDS; round++) {
+        h = inner;
+        wv_sha256_add(&h, round ? u : first, round ? sizeof u : sizeof first);
+        wv_sha256_end(&h, u);
+        h = outer;
+        wv_sha256_add(&h, u, sizeof u);
+        wv_sha256_end(&h, u);
+        for (int i = 0; i < 32; i++)
+            out[i] = round ? out[i] ^ u[i] : u[i];
+    }
+}
+
+static struct wv_jv *password_record(struct wv_server *s)
+{
+    char *text = s->box->store.load(s->box->store.ctx, PASSWORD_NAME);
+    struct wv_jv *d = text ? wv_jparse(text, strlen(text)) : NULL;
+    free(text);
+    return d;
+}
+
+int wv_password_is_set(struct wv_server *s)
+{
+    struct wv_jv *d = password_record(s);
+    int set = strlen(field(d, "hash")) == 64;
+    wv_jfree(d);
+    return set;
+}
+
+static int signed_in(const struct wv_jv *device)
+{
+    const struct wv_jv *admin = wv_jget(device, "admin");
+    return admin && admin->num != 0;
+}
+
+/* drop signed-in browsers but `keep_id`: all of them, or just the one unused longest */
+static void sign_out(struct wv_server *s, const char *keep_id, int only_oldest)
+{
+    char gone[WV_DEVICES + 1][17];
+    int n = 0;
+    double oldest = 0;
+    struct wv_jv *d = stored(s);
+    const struct wv_jv *rows = wv_jget(d, "devices");
+    for (const struct wv_jv *x = rows && rows->type == WJ_ARR ? rows->child : NULL; x && n <= WV_DEVICES; x = x->next) {
+        if (!signed_in(x) || (keep_id && !strcmp(field(x, "id"), keep_id)))
+            continue;
+        const struct wv_jv *seen = wv_jget(x, "seen");
+        if (only_oldest && n && (seen ? seen->num : 0) >= oldest)
+            continue;
+        if (only_oldest) {
+            oldest = seen ? seen->num : 0;
+            n = 0;
+        }
+        snprintf(gone[n++], sizeof gone[0], "%s", field(x, "id"));
+    }
+    wv_jfree(d);
+    for (int i = 0; i < n; i++)
+        wv_device_remove(s, gone[i]);
+}
+
+int wv_password_set(struct wv_server *s, const char *password, const char *keep_id)
+{
+    size_t n = password ? strlen(password) : 0;
+    if (n < WV_PASSWORD_MIN || n > WV_PASSWORD_MAX)
+        return -1;
+    uint8_t salt[16], digest[32];
+    char salt_text[33], hash[65], record[160];
+    s->plat.random(s->plat.ctx, salt, sizeof salt);
+    stretch(password, salt, digest);
+    hex(salt, sizeof salt, salt_text);
+    hex(digest, sizeof digest, hash);
+    snprintf(record, sizeof record, "{\"salt\":\"%s\",\"hash\":\"%s\"}", salt_text, hash);
+    if (s->box->store.save(s->box->store.ctx, PASSWORD_NAME, record))
+        return -1;
+    sign_out(s, keep_id, 0);
+    return 0;
+}
+
+int wv_password_login(struct wv_server *s, const char *peer, const char *password, const char *name, char *cookie,
+                      size_t size)
+{
+    if (wv_server_barred(s, peer))
+        return -1;
+    struct wv_jv *d = password_record(s);
+    const char *kept = field(d, "hash"), *salt_text = field(d, "salt");
+    uint8_t salt[16], digest[32];
+    char hash[65], id[17], token[65], called[161];
+    int ok = password && strlen(password) <= WV_PASSWORD_MAX && strlen(kept) == 64 && strlen(salt_text) == 32;
+    for (int i = 0; ok && i < 16; i++) {
+        unsigned byte;
+        ok = sscanf(salt_text + 2 * i, "%2x", &byte) == 1;
+        salt[i] = (uint8_t)byte;
+    }
+    if (ok) {
+        unsigned diff = 0;
+        stretch(password, salt, digest);
+        hex(digest, sizeof digest, hash);
+        for (int k = 0; k < 64; k++)
+            diff |= (unsigned char)(kept[k] ^ hash[k]);
+        ok = !diff;
+    }
+    wv_jfree(d);
+    if (!ok) {
+        failed(s, peer);
+        return 0;
+    }
+    d = stored(s);
+    int full = wv_jlen(wv_jget(d, "devices")) >= WV_DEVICES;
+    wv_jfree(d);
+    if (full)
+        sign_out(s, NULL, 1);
+    cut(name, 40, called, sizeof called);
+    if (add_device(s, called, "browser", 1, id, token))
+        return 0;
+    snprintf(cookie, size, "%s.%s", id, token);
+    return 1;
+}
+
+const char *wv_server_admin(struct wv_server *s, const char *cookie, char id[17])
+{
+    const char *dot = cookie ? strchr(cookie, '.') : NULL;
+    if (!dot || dot - cookie != 16)
+        return NULL;
+    memcpy(id, cookie, 16);
+    id[16] = 0;
+    if (!proven(s, id, dot + 1))
+        return NULL;
+    struct wv_jv *d = stored(s);
+    int admin = signed_in(find_device(d, id));
+    wv_jfree(d);
+    return admin ? id : NULL;
 }
 
 /* ---------------------------------------------------------------- the connections */
@@ -689,6 +859,7 @@ static void call(struct wv_server *s, int i, const char *mid, const char *name, 
         reply(s, i, mid, "null");
         return;
     }
+    s->inputs++;
     if (name && !strcmp(name, "remote.subscribe")) {
         const struct wv_jv *kinds = wv_jat(args, 0);
         c->subs = 0;

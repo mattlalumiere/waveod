@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
-  import { BROWSABLE, menuInfo } from '../lib/menus';
+  import { BROWSABLE, menuInfo, UNTRANSLATED_TYPES } from '../lib/menus';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { CatalogItem, Favorite } from '../lib/types';
@@ -38,7 +38,8 @@
       return out;
     }
     for (const item of items(studio.browseMenu)) {
-      const title = item.type && item.type !== '-' && item.type !== '/' ? item.type : menu.name;
+      const title = item.type && item.type !== '-' && item.type !== '/' && !UNTRANSLATED_TYPES.includes(item.type)
+        ? item.type : menu.name;
       let g = out.find((x) => x.title === title);
       if (!g) out.push((g = { title, menu: studio.browseMenu, items: [] }));
       g.items.push(item);

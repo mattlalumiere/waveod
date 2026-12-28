@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import Knob from './Knob.svelte';
   import MicEditor from './MicEditor.svelte';
-  import { menuInfo } from '../lib/menus';
+  import { menuInfo, UNTRANSLATED_TYPES } from '../lib/menus';
   import { meters } from '../lib/meters.svelte';
   import { paramKey, sceneDiff } from '../lib/scenes';
   import { studio } from '../lib/store.svelte';
@@ -35,9 +35,9 @@
     split: 'grid.split', merge: 'grid.merge', split3: 'grid.split3', merge3: 'grid.merge3',
   };
 
-  /** the browser's group next to the menu, when it says more than the menu (not "-", not "Gabinetes") */
+  /** the browser's group next to the menu, when it says more than the menu (not "-", not an untranslated one) */
   const showType = (menu: number, type: string) =>
-    !!type && type !== '-' && type !== '/' && menu !== 5 && menu !== 6 && type !== menuInfo(menu).name;
+    !!type && type !== '-' && type !== '/' && !UNTRANSLATED_TYPES.includes(type) && type !== menuInfo(menu).name;
 
   const panText = (v: number) => (v === 50 ? 'C' : v < 50 ? `L${(50 - v) * 2}` : `R${(v - 50) * 2}`);
   const routeParam = (k: number, name: string, value: number, def: number, text: string): Param =>

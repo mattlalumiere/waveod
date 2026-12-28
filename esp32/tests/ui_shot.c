@@ -131,6 +131,17 @@ static void net_screens(void)
     shot("net_on");
     tap(476, 219);                  /* its level */
     tap(690, 219);                  /* remove it */
+    tap(160, 417);                  /* the box's password */
+    for (int i = 0; i < 8; i++)
+        tap(120, 300);
+    shot("box_password");
+    tap(750, 440);
+    tap(560, 417);                  /* power saving: the next time */
+    tap(464, 39);                   /* update */
+    ui_net("{\"on\":true,\"ssid\":\"Home\",\"ip\":\"192.168.1.20\",\"fingerprint\":\"\","
+           "\"pair\":{\"left\":0,\"code\":-1,\"name\":\"\"},\"update\":{\"left\":290,\"code\":4207},\"devices\":" PHONE "}");
+    shot("update");
+    ui_net(ON(NO_PAIR, PHONE));     /* the window closed: the view goes */
     tap(716, 149);                  /* reset asks first */
     shot("reset");
     tap(280, 360);                  /* cancel */
@@ -205,7 +216,7 @@ int main(int argc, char **argv)
     lv_indev_t *in = lv_indev_create();
     lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(in, read_touch);
-    static const struct ui_hooks hooks = { lit, saved };
+    static const struct ui_hooks hooks = { lit, saved, NULL };
     ui_init(asked, &hooks);
     ui_settings(NULL);
     shot("waiting");

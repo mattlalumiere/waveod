@@ -1,6 +1,18 @@
-idf_component_register(SRCS "app_main.c" "pedal_task.c" "net.c" "identity.c" "store.c" "lv_heap.c"
-                       EMBED_FILES "../web/index.html"
-                       PRIV_REQUIRES core usb_link waveshare_lcd7 ui nvs_flash esp_wifi esp_netif esp_event lwip
-                                     mbedtls)
-# the screen library calls its memory functions from here (CONFIG_LV_USE_CUSTOM_MALLOC): kept at the link
-target_link_libraries(${COMPONENT_LIB} INTERFACE "-u lv_malloc_core")
+set(sources "pedal_task.c" "net.c" "identity.c" "store.c" "update.c")
+set(pages "../web/index.html" "../web/setup.html" "../web/update.html")
+set(needs core usb_link app_update esp_app_format esp_timer nvs_flash esp_wifi esp_netif esp_event lwip mbedtls)
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../boards/$ENV{WV_BOARD}/pins.h")
+    set(headless 1)
+endif()
+if(headless)
+    list(APPEND sources "app_headless.c")
+    list(APPEND needs $ENV{WV_BOARD} esp_psram)      # nothing else brings it here
+else()
+    list(APPEND sources "app_main.c" "lv_heap.c")
+    list(APPEND needs waveshare_lcd7 ui)
+endif()
+idf_component_register(SRCS ${sources} EMBED_FILES ${pages} PRIV_REQUIRES ${needs})
+if(NOT headless)
+    # the screen library calls its memory functions from here (CONFIG_LV_USE_CUSTOM_MALLOC): kept at the link
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u lv_malloc_core")
+endif()

@@ -1,3 +1,4 @@
+#include "wv_oled.h"
 #include "vpedal.h"
 #include "wv_server.h"
 #include "wv_sha256.h"
@@ -269,6 +270,28 @@ static void test_pedal(const char *firmware)
     wv_w_free(&w);
 }
 
+/* the add-on screen: something drawn for every state, nothing written outside it */
+static void test_oled(void)
+{
+    static const char *const state = "{\"preset\":{\"label\":\"60D\",\"name\":\"Caf\u00e9 crunch lead 2x\"}}";
+    static const char *const nets[] = {
+        NULL,
+        "{\"setup\":true,\"ap\":\"waveod-box-8DB0\",\"password\":\"abcdefgh2345\",\"ip\":\"\",\"pair\":{\"left\":0}}",
+        "{\"ip\":\"192.168.1.50\",\"pair\":{\"left\":90,\"code\":-1,\"web\":148141}}",
+        "{\"pair\":{\"left\":90,\"code\":482913,\"web\":148141,\"name\":\"A phone with a very long name indeed\"}}",
+    };
+    uint8_t fb[WV_OLED_BYTES + 1], before[WV_OLED_BYTES];
+    fb[WV_OLED_BYTES] = 0x5A;
+    memset(before, 0, sizeof before);
+    for (int i = 0; i < 4; i++) {
+        wv_oled_draw(fb, state, nets[i], 3);
+        CHECK(memcmp(fb, before, WV_OLED_BYTES) != 0);
+        memcpy(before, fb, WV_OLED_BYTES);
+    }
+    wv_oled_draw(fb, NULL, NULL, 0);
+    CHECK(memcmp(fb, before, WV_OLED_BYTES) != 0 && fb[WV_OLED_BYTES] == 0x5A);
+}
+
 int main(int argc, char **argv)
 {
     test_sha256();
@@ -276,6 +299,7 @@ int main(int argc, char **argv)
     test_link();
     test_json();
     test_pair_code();
+    test_oled();
     test_fuzz();
     FILE *f = argc > 1 ? fopen(argv[1], "rb") : NULL;
     if (!f) {

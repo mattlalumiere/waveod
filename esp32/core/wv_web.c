@@ -13,8 +13,17 @@
 /* the page's texts, sent in the box's language */
 static const char *const texts[] = {
     "box.save", "box.presets", "box.cancel", "box.volume", "box.tempo", "box.waiting", "box.save_ask",
-    "box.web_title", "box.web_pair_intro", "box.web_code", "box.web_name", "box.web_pair", "box.web_allow",
+    "box.web_title", "box.power_save", "box.never", "box.type_cabs", "box.type_captures", "box.type_user", "box.version_line", "box.update_file_version", "box.update_running", "box.update_not_kept",
+    "box.web_pair_intro", "box.web_login_intro", "box.sign_in", "box.wrong_password",
+    "box.too_many", "box.box_password", "box.step_password", "box.password_note", "box.password_save",
+    "box.password_saved", "box.password_change", "box.box_settings", "box.back_pedal", "box.step_wifi",
+    "box.step_open", "box.switch_back", "box.open_box", "box.open_hint", "box.pair_app", "box.web_code", "box.web_name", "box.web_pair", "box.web_allow",
     "box.web_refused", "box.web_offline", "box.web_forget", "box.web_stomp", "box.web_scenes", "box.web_edit",
+    "box.choose_wifi", "box.pair_device", "box.allow", "box.refuse", "box.remove", "box.reset", "box.reset_ask",
+    "box.wants_to_pair", "box.joining", "box.no_devices", "box.level_play", "box.level_edit", "box.setup_title",
+    "box.setup_network", "box.setup_password", "box.setup_join", "box.setup_joined", "box.setup_code",
+    "box.setup_done", "box.setup_closed", "box.searching", "box.no_networks", "box.update", "box.update_title",
+    "box.update_file", "box.update_send", "box.update_sending", "box.update_done", "box.update_failed",
 };
 
 /* ---------------------------------------------------------------- SHA-1 and base64, for the WebSocket handshake */
@@ -166,6 +175,8 @@ static void strings(struct wv_listen *l, struct wv_link_conn *c)
         wv_text(texts[i], NULL, NULL, text, sizeof text);
         WJ_KV(&w, str, texts[i] + 4, text);
     }
+    if (l->build)
+        WJ_KV(&w, str, "build", l->build);
     wv_w_close(&w, '}');
     if (!w.err)
         respond(l, c, "200 OK", "application/json", "", w.p, w.n);
@@ -212,6 +223,152 @@ static void upgrade(struct wv_listen *l, struct wv_link_conn *c, const char *hea
     c->upgraded = 1;
 }
 
+/* ---------------------------------------------------------------- updates */
+
+void wv_update_open(struct wv_listen *l)
+{
+    uint8_t r[4];
+    if (!l->update || !l->server)
+        return;
+    l->server->plat.random(l->server->plat.ctx, r, sizeof r);
+    l->update_code = (long)(((uint32_t)r[0] << 24 | r[1] << 16 | r[2] << 8 | r[3]) % 1000000u);
+    l->update_opened = wv_listen_now(l);
+    l->update_tries = 0;
+    l->update_open = 1;
+}
+
+void wv_update_close(struct wv_listen *l)
+{
+    l->update_open = 0;
+}
+
+int wv_update_left(struct wv_listen *l, long *code)
+{
+    if (!l->update_open)
+        return 0;
+    uint32_t gone = wv_listen_now(l) - l->update_opened;
+    if (gone >= WV_UPDATE_MS) {
+        l->update_open = 0;
+        return 0;
+    }
+    if (code)
+        *code = l->update_code;
+    return (int)((WV_UPDATE_MS - gone + 999) / 1000);
+}
+
+static int uploading(const struct wv_listen *l)
+{
+    for (int i = 0; i < WV_SOCKETS; i++)
+        if (l->c[i].fd >= 0 && l->c[i].upload)
+            return 1;
+    return 0;
+}
+
+/* a POST /update's header lines: from here the body goes to the board as it comes */
+static void upload_start(struct wv_listen *l, struct wv_link_conn *c, const char *head, size_t size)
+{
+    char host[64], typed[12], expected[12];
+    long code = 0;
+    header(head, "Host", host, sizeof host);
+    header(head, "X-Code", typed, sizeof typed);
+    if (!ours(host) || !same_origin(l, head, host) || !wv_update_left(l, &code)) {
+        refuse(l, c, "403 Forbidden");
+        return;
+    }
+    snprintf(expected, sizeof expected, "%06ld", code);
+    if (strcmp(typed, expected)) {
+        if (++l->update_tries >= WV_UPDATE_TRIES)
+            wv_update_close(l);
+        refuse(l, c, "403 Forbidden");
+    } else if (!size || uploading(l) || l->update->begin(l->update->ctx, size)) {
+        refuse(l, c, "400 Bad Request");
+    } else {
+        c->upload = size;
+    }
+}
+
+static void upload_data(struct wv_listen *l, struct wv_link_conn *c, const char *data, size_t n)
+{
+    if (n > c->upload)
+        n = c->upload;
+    c->opened = wv_listen_now(l);               /* the time limit is on silence, not on the whole upload */
+    if (l->update->write(l->update->ctx, data, n)) {
+        c->upload = 0;
+        l->update->end(l->update->ctx, 0);
+        refuse(l, c, "400 Bad Request");
+        return;
+    }
+    c->upload -= n;
+    if (c->upload)
+        return;
+    if (l->update->end(l->update->ctx, 1)) {
+        refuse(l, c, "400 Bad Request");
+    } else {
+        wv_update_close(l);
+        respond(l, c, "200 OK", "application/json", "", "{}", 2);
+    }
+}
+
+void wv_web_drop(struct wv_listen *l, struct wv_link_conn *c)
+{
+    if (c->upload) {
+        c->upload = 0;
+        l->update->end(l->update->ctx, 0);
+    }
+}
+
+/* 0 = not a setup request, or not one this connection may make */
+static int setup_request(struct wv_listen *l, struct wv_link_conn *c, const char *method, const char *path,
+                         const char *head, const char *host, const char *body)
+{
+    static const char *const allowed[] = {
+        "scan", "join", "pair_open", "pair_cancel", "pair_answer", "device_level", "device_remove", "reset", "done",
+        "update_open", "power_after",
+    };
+    const struct wv_setup *s = l->setup;
+    if (!s || strncmp(path, "/setup", 6))
+        return 0;
+    /* from the box's own hotspot, or a browser that signed in with the box's password */
+    char cookie[96], id[17];
+    cookie_value(head, cookie, sizeof cookie);
+    const char *admin = *cookie ? wv_server_admin(l->server, cookie, id) : NULL;
+    if (!admin && !(s->address && c->setup))
+        return 0;
+    if (!strcmp(method, "GET") && !strcmp(path, "/setup")) {
+        respond(l, c, "200 OK", "text/html; charset=utf-8", "", s->page, s->page_len);
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/setup/state")) {
+        struct wv_w w = { 0 };
+        s->state(s->ctx, &w);
+        if (!w.err)
+            respond(l, c, "200 OK", "application/json", "", w.p, w.n);
+        else
+            refuse(l, c, "500 Internal Server Error");
+        wv_w_free(&w);
+    } else if (!strcmp(method, "POST") && !strcmp(path, "/setup/do") && same_origin(l, head, host)) {
+        struct wv_jv *v = wv_jparse(body, strlen(body));
+        const char *name = wv_jstr(wv_jget(v, "name"));
+        int known = 0;
+        for (unsigned i = 0; name && i < sizeof allowed / sizeof *allowed; i++)
+            known |= !strcmp(name, allowed[i]);
+        if (name && !strcmp(name, "password")) {
+            if (wv_password_set(l->server, wv_jstr(wv_jat(wv_jget(v, "args"), 0)), admin))
+                refuse(l, c, "400 Bad Request");
+            else
+                respond(l, c, "200 OK", "application/json", "", "{}", 2);
+        } else if (known) {
+            /* answered first: joining or closing may end this very connection */
+            respond(l, c, "200 OK", "application/json", "", "{}", 2);
+            s->call(s->ctx, name, wv_jget(v, "args"));
+        } else {
+            refuse(l, c, "400 Bad Request");
+        }
+        wv_jfree(v);
+    } else {
+        refuse(l, c, "403 Forbidden");
+    }
+    return 1;
+}
+
 static void request(struct wv_listen *l, struct wv_link_conn *c, const char *head, const char *body)
 {
     char method[8] = "", path[64] = "", host[64], type[32];
@@ -219,6 +376,10 @@ static void request(struct wv_listen *l, struct wv_link_conn *c, const char *hea
     header(head, "Host", host, sizeof host);
     if (!ours(host)) {
         refuse(l, c, "403 Forbidden");
+    } else if (setup_request(l, c, method, path, head, host, body)) {
+        return;
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/update") && l->update && wv_update_left(l, NULL)) {
+        respond(l, c, "200 OK", "text/html; charset=utf-8", "", l->update->page, l->update->page_len);
     } else if (!strcmp(method, "GET") && !strcmp(path, "/")) {
         respond(l, c, "200 OK", "text/html; charset=utf-8", "", l->page, l->page_len);
     } else if (!strcmp(method, "GET") && !strcmp(path, "/strings")) {
@@ -231,6 +392,28 @@ static void request(struct wv_listen *l, struct wv_link_conn *c, const char *hea
             refuse(l, c, "400 Bad Request");
         else
             upgrade(l, c, head);
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/login")) {
+        char cookie[96], id[17], out[72];
+        long code;
+        const char *name;
+        cookie_value(head, cookie, sizeof cookie);
+        int k = snprintf(out, sizeof out, "{\"password\":%s,\"admin\":%s,\"pairing\":%s}",
+                         wv_password_is_set(l->server) ? "true" : "false",
+                         *cookie && wv_server_admin(l->server, cookie, id) ? "true" : "false",
+                         wv_pair_state(l->server, &code, &name) ? "true" : "false");
+        respond(l, c, "200 OK", "application/json", "", out, (size_t)k);
+    } else if (!strcmp(method, "POST") && !strcmp(path, "/login")) {
+        struct wv_jv *v = wv_jparse(body, strlen(body));
+        char cookie[96];
+        int r = same_origin(l, head, host)
+                    ? wv_password_login(l->server, c->peer, wv_jstr(wv_jget(v, "password")),
+                                        wv_jstr(wv_jget(v, "name")), cookie, sizeof cookie)
+                    : 0;
+        wv_jfree(v);
+        if (r > 0)
+            set_cookie(l, c, cookie, 365L * 24 * 3600);
+        else
+            refuse(l, c, r ? "429 Too Many Requests" : "403 Forbidden");
     } else if (!strcmp(method, "POST") && !strcmp(path, "/pair")) {
         struct wv_jv *v = wv_jparse(body, strlen(body));
         if (same_origin(l, head, host))
@@ -355,8 +538,12 @@ static long take(struct wv_listen *l, struct wv_link_conn *c)
 
 void wv_web_data(struct wv_listen *l, struct wv_link_conn *c, const char *data, size_t n)
 {
-    if (c->ticket)
-        return;                         /* nothing more is expected while the person decides */
+    if (c->ticket || c->closing)
+        return;                         /* nothing more is expected */
+    if (c->upload) {
+        upload_data(l, c, data, n);
+        return;
+    }
     size_t max = c->upgraded ? WV_LINE_MAX + 2048 + 16 : WV_HTTP_MAX;
     if (c->in_n + n > max || grow(&c->in, &c->in_cap, c->in_n + n + 1)) {
         wv_listen_end(l, c);
@@ -371,6 +558,14 @@ void wv_web_data(struct wv_listen *l, struct wv_link_conn *c, const char *data, 
             return;
         header(c->in, "Content-Length", length, sizeof length);
         size_t head = (size_t)(end - c->in) + 4, body = strtoul(length, NULL, 10);
+        if (l->update && !strncmp(c->in, "POST /update ", 13)) {
+            end[2] = 0;
+            upload_start(l, c, c->in, body);
+            if (c->upload && c->in_n > head)
+                upload_data(l, c, c->in + head, c->in_n - head);
+            c->in_n = 0;
+            return;
+        }
         if (body > WV_HTTP_MAX || head + body > WV_HTTP_MAX) {
             refuse(l, c, "413 Payload Too Large");
             return;

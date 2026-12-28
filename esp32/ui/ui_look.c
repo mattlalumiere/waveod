@@ -267,6 +267,8 @@ void ui_look_playing(const char *label, const char *name, int index)
 static void watch(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
+    if (hooks.used && lv_display_get_inactive_time(NULL) < 600)
+        hooks.used();
     if (!saving && set.after && lv_display_get_inactive_time(NULL) >= (uint32_t)set.after * 60000u) {
         saving = 1;
         drifted_at = now;

@@ -8,7 +8,8 @@ python -m waveod_studio latency [L|R|SEND|AUX|PRESET]   the pedal's latency test
                                    the input; AUX: from output L to AUX IN; PRESET: through the active preset,
                                    no cable)
 python -m waveod_studio service    the remote control service, without a window (remote/service.py)
-python -m waveod_studio mcp        the MCP server for your own assistant app (assistant/mcp.py)
+python -m waveod_studio mcp        the MCP server for your own assistant app (assistant/mcp.py); --box: through a box
+python -m waveod_studio box-pair HOST    pair that server with a waveod box (assistant/box.py)
 python -m waveod_studio clone      the names of the 10 Clone slots
 python -m waveod_studio nam F.nam --slot N [--name X] [--44k]   a NAM capture into Clone slot N (replaces it)
 """
@@ -25,7 +26,10 @@ def main(argv=None):
         return service.main(argv[1:])
     if argv[:1] == ['mcp']:
         from waveod_studio.assistant import mcp
-        return mcp.main()
+        return mcp.main(argv[1:])
+    if argv[:1] == ['box-pair']:
+        from waveod_studio.assistant import box
+        return box.pair_main(argv[1:])
     if not argv or argv[0].startswith('-'):
         from waveod_studio import app
         return app.main(argv)

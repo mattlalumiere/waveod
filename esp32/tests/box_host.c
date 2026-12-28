@@ -3,6 +3,7 @@
  * board's TLS. It writes nothing to disk.
  *
  *   box_host FIRMWARE          serve; stdin: open | allow | deny | level ID L | remove ID | devices | quit
+ *                              | setup 0|1 (the setup page of a board without a screen)
  *   box_host FIRMWARE --wire   the virtual pedal alone, SysEx over stdin / stdout, for Studio's own protocol code
  */
 #include "vpedal.h"
@@ -129,6 +130,53 @@ static int command(struct wv_server *s, char *line)
     return 1;
 }
 
+/* the setup page's ends, standing in for the board's: the state is the last thing it was asked to do */
+static struct wv_setup setup;
+static char asked[64] = "none";
+
+static void setup_state(void *ctx, struct wv_w *w)
+{
+    wv_w_open(w, '{');
+    WJ_KV(w, str, "asked", asked);
+    wv_w_close(w, '}');
+}
+
+static void setup_call(void *ctx, const char *name, const struct wv_jv *args)
+{
+    snprintf(asked, sizeof asked, "%s", name);
+}
+
+/* the update's end: counts and adds up what arrives; an image that starts with 'X' is refused */
+static struct wv_update update;
+static unsigned long got, sum, wanted, installed, thrown;
+
+static int up_begin(void *ctx, size_t size)
+{
+    got = sum = 0;
+    wanted = size;
+    return size > 1u << 20 ? -1 : 0;
+}
+
+static int up_write(void *ctx, const void *data, size_t n)
+{
+    const uint8_t *d = data;
+    if (!got && *d == 'X')
+        return -1;
+    for (size_t i = 0; i < n; i++)
+        sum += d[i];
+    got += n;
+    return 0;
+}
+
+static int up_end(void *ctx, int complete)
+{
+    if (complete && got == wanted)
+        installed++;
+    else
+        thrown++;
+    return complete ? 0 : -1;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2 || vpedal_start(argv[1])) {
@@ -157,6 +205,15 @@ int main(int argc, char **argv)
     listener.page_len = f ? fread(page, 1, sizeof page, f) : 0;
     if (f)
         fclose(f);
+    static const char setup_page[] = "<title>setup</title>";
+    setup = (struct wv_setup){ .page = setup_page, .page_len = sizeof setup_page - 1, .state = setup_state,
+                               .call = setup_call };
+    listener.setup = &setup;
+    static const char update_page[] = "<title>update</title>";
+    update = (struct wv_update){ .page = update_page, .page_len = sizeof update_page - 1, .begin = up_begin,
+                                 .write = up_write, .end = up_end };
+    listener.update = &update;
+    listener.build = "0.1.0 (test0000)";
     int at = wv_listen_start(&listener, htonl(INADDR_LOOPBACK), 0, 0);
     int web = wv_listen_start(&listener, htonl(INADDR_LOOPBACK), 0, 1);
     if (at < 0 || web < 0)
@@ -174,7 +231,20 @@ int main(int argc, char **argv)
             while (n + 1 < sizeof line && read(0, line + n, 1) == 1 && line[n] != '\n')
                 n++;
             line[n] = 0;
-            if (!command(&server, line))
+            if (!strncmp(line, "setup ", 6)) {
+                setup.address = line[6] == '1' ? htonl(INADDR_LOOPBACK) : 0;
+                printf("ok\n");
+                fflush(stdout);
+            } else if (!strcmp(line, "update")) {
+                long code = -1;
+                wv_update_open(&listener);
+                wv_update_left(&listener, &code);
+                printf("%06ld\n", code);
+                fflush(stdout);
+            } else if (!strcmp(line, "updated")) {
+                printf("%lu %lu %lu\n", installed, thrown, sum);
+                fflush(stdout);
+            } else if (!command(&server, line))
                 break;
         }
         wv_listen_poll(&listener);
