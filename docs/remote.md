@@ -12,8 +12,7 @@ This is not in a Studio release yet. Until it is, run Studio [from the sources](
 The apps are being developed separately, each with its own build guide:
 
 - iPhone and iPad: [ios/README.md](../ios/README.md)
-- Android: [android/README.md](https://github.com/mattlalumiere/waveod/blob/android-app/android/README.md) (on the
-  `android-app` branch until merged)
+- Android: [android/README.md](../android/README.md)
 
 ## What you need
 
