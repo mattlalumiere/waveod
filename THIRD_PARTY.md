@@ -32,6 +32,7 @@ own terms:
 | Python | the app's interpreter (PyInstaller) | PSF License |
 | pywebview | the window | BSD-3-Clause |
 | sounddevice, with PortAudio | Reamp and the preset levelling | MIT, MIT |
+| cryptography (with OpenSSL, cffi and pycparser) | remote control from a phone: the computer's certificate, which Python's standard library cannot make | Apache-2.0 or BSD-3-Clause (Apache-2.0; MIT; BSD-3-Clause) |
 | the NAM -> Clone converter | `tools/clonefit` (with the NAM, Eigen and nlohmann parts above) | as above |
 
 ## In fwports' download

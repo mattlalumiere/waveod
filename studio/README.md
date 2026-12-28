@@ -37,12 +37,18 @@ From the sources, with Python 3.11+ and Node 20+, from the repository root:
 To build the app (the NAM converter also needs Apple's command line tools, CMake, Ninja and the repository's
 submodules):
 
-    pip install pyinstaller pywebview sounddevice pillow certifi
+    pip install pyinstaller pywebview sounddevice cryptography pillow certifi
     python tools/wvbuild.py clonefit
     python tools/package_studio.py waveod-studio-macos.zip --clonefit out/clonefit/clonefit
 
 When changing `usb/coremidi.py`, check with a real pedal: the tests cannot simulate its restart or a firmware
 write (`../docs/update_troubleshooting.md` says what broke before).
+
+## Remote control from a phone
+
+`python -m waveod_studio service run` serves the pedal to the waveod phone apps, with or without the window; it is off
+until turned on in the Pedal screen, and needs `pip install -e "studio[service]"`. See
+[docs/remote.md](../docs/remote.md).
 
 ## Tests
 

@@ -50,6 +50,9 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['mcp']:                    # the assistant apps start the MCP server with this (assistant/apps.py)
         from waveod_studio.assistant import mcp
         sys.exit(mcp.main())
+    if sys.argv[1:2] == ['service']:                # the login entry starts the remote service (remote/autostart.py)
+        from waveod_studio.remote import service
+        sys.exit(service.main(sys.argv[2:]))
     from waveod_studio import webapp
     try:
         code = webapp.main(sys.argv[1:])

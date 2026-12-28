@@ -701,6 +701,107 @@ set the pedal's Theme setting: 0..6 a built-in, 128 + place a stored one. theme_
 - The Theme setting only.
 - Returns `PedalThemes`.
 
+## Remote control
+
+### `remote_status()`
+
+remote control as it stands: dict(enabled, running, port, secure, login, error, name, addresses, devices=[{id,
+name, platform, level, paired, seen, secure, connected}])
+
+- Effect: computer.
+- Returns `RemoteStatus`.
+
+### `remote_pair_state()`
+
+dict(open, seconds, code, device): while `code` is set, the person compares it with the phone's and
+answers remote_pair_answer
+
+- Effect: computer.
+- Returns `RemotePairing`.
+
+### `remote_pair_answer(allow, code)`
+
+Allow or refuse the phone showing `code`; False when that pairing is over
+
+- Effect: computer.
+- Returns `boolean`.
+
+### `remote_pair_cancel()`
+
+close the pairing window
+
+- Effect: computer.
+- Returns `null`.
+
+### `remote_device_set(device_id, level)`
+
+what a paired phone may do: 'play' (nothing stored on the pedal) or 'edit' (saving too)
+
+- Effect: computer.
+- Returns `RemoteStatus`.
+
+### `remote_device_remove(device_id)`
+
+forget a paired phone and cut its connection
+
+- Effect: computer.
+- Returns `RemoteStatus`.
+
+### `layouts()`
+
+the remote control surfaces: dict(layouts=[...]), Presets, Stomp and Scenes first, then the person's own
+
+- Effect: computer.
+- Returns `{ layouts: RemoteLayout[] }`.
+
+### `layout_save(layout)`
+
+add the layout, or replace the one with its id; the layout as kept
+
+- Effect: computer.
+- Returns `RemoteLayout`.
+- Raises `py.layouts_full`.
+
+### `layout_delete(id)`
+
+remove a layout of the person's own; Presets, Stomp and Scenes go back to how they came
+
+- Effect: computer.
+- Returns `null`.
+
+### `remote_set(changes)`
+
+turn remote control on or off (`enabled`), change its `port`, turn TLS off or back on (`secure`), or
+whether the service starts at login (`login`); remote_status() afterwards
+
+- Effect: network.
+- Returns `RemoteStatus`.
+
+### `remote_pair_start()`
+
+let one phone pair in the next two minutes
+
+- Effect: network.
+- Returns `null`.
+
+### `live_state()`
+
+what plays now: dict(pedal={phase, message, code, version, protocol}) and, while connected,
+preset {index, label, name, modified}, volume, bpm, scene {active, names}, blocks [{slot, position, name,
+type, menu, on}], gen and loads. Never waits behind another call: then the state read before.
+
+- Effect: reads the pedal.
+- Returns `LiveState`.
+
+### `run_action(action)`
+
+do what one button of a layout does (specs/010-remote-service/data-model.md): presets, scenes, blocks,
+sliders, the pedal's footswitches, and MIDI control and program changes
+
+- Effect: live, not stored.
+- Returns `null`.
+- Raises `py.action_no_block`, `py.midi_not_usb`.
+
 ## Assistant
 
 ### `assistant_status()`
@@ -1204,7 +1305,7 @@ while sending, nothing written, the pedal plays on)
 - Effect: writes the pedal; the page asks: review sheet.
 - Replaces the firmware. Presets stay; the original firmware may lose the effect library.
 - Returns `UpdateDone`.
-- Raises `py.cancelled`, `py.update_emu`.
+- Raises `py.cancelled`, `py.link_busy`, `py.update_emu`.
 
 ## Performance
 

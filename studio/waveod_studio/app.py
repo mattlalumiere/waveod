@@ -16,6 +16,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+from waveod_studio.remote import owner
 from waveod_studio.ui import kit as W
 from waveod_studio.ui.controlsview import ControlsDialog
 from waveod_studio.ui.drumsview import DrumsView
@@ -884,6 +885,8 @@ def main(argv=None):
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('rea.waveod.studio')
         except Exception:                           # noqa: BLE001
             pass
+    if not a.emu:
+        owner.claim_studio(wait_for_pedal=5.0)      # the remote service stands aside while this window is open
     W.load_fonts()
     root = tk.Tk()
     app = App(root, a.emu)

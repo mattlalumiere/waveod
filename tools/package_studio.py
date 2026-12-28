@@ -125,6 +125,10 @@ def main():
     dist = os.path.join(tmp.name if tmp else WORK, 'dist')
     sep = os.pathsep
     mac = ['--osx-bundle-identifier', 'waveod.studio'] if MAC else []
+    try:                                        # PyInstaller would leave it out without a word
+        import cryptography                     # noqa: F401 - remote control (waveod_studio/remote)
+    except ImportError:
+        sys.exit('pip install cryptography')
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME, *mac,
          '--icon', os.path.join(STUDIO, 'packaging', 'waveod-studio.ico'),
          '--paths', STUDIO,
