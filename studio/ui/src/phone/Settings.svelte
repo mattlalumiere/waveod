@@ -6,7 +6,7 @@
   import Sheet from './Sheet.svelte';
   import Servers from './Servers.svelte';
 
-  let { close, configure }: { close: () => void; configure: () => void } = $props();
+  let { close }: { close: () => void } = $props();
 
   // each theme's name, and its ground, surface and accent (app.css) for the swatch
   const SWATCH = {
@@ -32,12 +32,13 @@
     <button class={{ on: remote.style === 'knobs' }} onclick={() => remote.useStyle('knobs')}>{t('phone.knobs')}</button>
     <button class={{ on: remote.style === 'sliders' }} onclick={() => remote.useStyle('sliders')}>{t('phone.sliders')}</button>
   </div>
+  <label class="advanced">
+    <input type="checkbox" checked={remote.advanced} onchange={(e) => remote.useAdvanced(e.currentTarget.checked)} />
+    <span><b>{t('phone.advanced')}</b><small>{t('phone.advanced_hint')}</small></span>
+  </label>
   <h3>{t('phone.connection')}</h3>
   {#if remote.backend?.demo}<p>{t('phone.conn_demo')}</p>{/if}
   <Servers />
-  {#if remote.wide}
-    <button class="wide" onclick={configure}>{t('phone.configuration')}</button>
-  {/if}
 </Sheet>
 
 {#snippet swatch(theme: Theme)}
@@ -64,5 +65,7 @@
     border-radius: var(--r-md); min-height: 48px; cursor: pointer;
   }
   button.on { background: var(--picked); border-color: var(--accent); }
-  .wide { width: 100%; margin-top: 8px; border-color: var(--accent); }
+  .advanced { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .advanced input { width: 26px; height: 26px; flex: none; accent-color: var(--accent); }
+  .advanced small { display: block; color: var(--second); font-size: 14px; }
 </style>

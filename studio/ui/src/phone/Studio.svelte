@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Configuration: Studio's own page, the one Windows and macOS show, in a frame. It is at least 1100 px wide, so a
+  // The full view: Studio's own page, the one Windows and macOS show, in a frame. It is at least 1100 px wide, so a
   // narrower screen shows it scaled down.
   import { t } from '../lib/i18n.svelte';
   import { remote } from './store.svelte';
@@ -19,9 +19,12 @@
 </script>
 
 <div class="studio">
-  <div class="bar"><span>{t('phone.configuration')}</span><button onclick={done}>{t('phone.done')}</button></div>
+  <div class="bar">
+    <span>{t(computer ? 'phone.full_title' : 'phone.demo')}</span>
+    <button onclick={done}>{t('phone.simple')}</button>
+  </div>
   <div class="page" bind:clientWidth={width} bind:clientHeight={height}>
-    <iframe title={t('phone.configuration')} src={computer ? './index.html?computer' : './index.html'} style:width="{width / scale}px"
+    <iframe title={t('phone.full_title')} src={computer ? './index.html?computer' : './index.html?mobile'} style:width="{width / scale}px"
             style:height="{height / scale}px" style:transform="scale({scale})"></iframe>
   </div>
 </div>

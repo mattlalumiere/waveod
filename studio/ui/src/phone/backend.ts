@@ -21,6 +21,8 @@ export interface PhoneBackend {
   load(index: number): Promise<void>;
   edit(op: number, a?: number, b?: number, c?: number, value?: number, text?: string | null): Promise<{ result: number }>;
   runAction(action: Action): Promise<void>;
+  /** a Studio operation by its name, for the advanced screens; the computer's own list decides what it allows */
+  call<T>(name: string, ...args: unknown[]): Promise<T>;
   /** called when the state may have changed; returns the way to stop */
   watch(changed: () => void): () => void;
 }
@@ -46,6 +48,7 @@ class Computer implements PhoneBackend {
     return ask<{ result: number }>('edit', op, a, b, c, value, text);
   }
   async runAction(action: Action) { await ask('run_action', action); }
+  call<T>(name: string, ...args: unknown[]) { return ask<T>('call', name, args); }
   watch(changed: () => void) {
     const event = (e: Event) => {
       const name = (e as CustomEvent<{ event: string }>).detail.event;

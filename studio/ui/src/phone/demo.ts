@@ -2,6 +2,8 @@
 // ?level=play takes saving away; ?link=searching poses as a pedal that is not there.
 
 import data from '../lib/demo.json';
+import { DemoBackend } from '../lib/demo';
+import type { SettingChanges } from '../lib/types';
 import { EDIT, type CompareResult, type Param, type PresetEntry } from '../lib/types';
 import type { PhoneBackend } from './backend';
 import type { Action, LiveState } from './types';
@@ -29,6 +31,7 @@ export class Demo implements PhoneBackend {
   private modified = false;
   private listeners = new Set<() => void>();
   private taps: number[] = [];
+  private studio = new DemoBackend();                 // Studio's own demonstration, for the catalog, settings and drums
 
   constructor(private query: URLSearchParams = new URLSearchParams()) { this.open(0); }
 
@@ -96,12 +99,58 @@ export class Demo implements PhoneBackend {
 
   async block(slot: number) { return structuredClone(this.rig.params[slot] ?? []); }
 
+  async call<T>(name: string, ...args: unknown[]): Promise<T> {
+    const [a, b] = args as number[];
+    const r = this.rig;
+    let out: unknown;
+    if (name === 'rig') out = { blocks: structuredClone(r.blocks), route: { mode: 0, split: 0, merge: 6, joints: [] } };
+    else if (name === 'catalog') out = await this.studio.catalog(a);
+    else if (name === 'settings') out = await this.studio.settings();
+    else if (name === 'set_settings') out = await this.studio.setSettings(args[0] as SettingChanges);
+    else if (name === 'drums') out = await this.studio.drums();
+    else if (name === 'drum_play') out = await this.studio.drumPlay(args[0] as number | null, b === 1 || !!args[1]);
+    else if (name === 'move') {
+      const [entry] = this.entries.splice(a, 1);
+      this.entries.splice(b, 0, entry);
+      this.entries.forEach((e, i) => (e.index = i));
+    } else throw new Error(name);
+    return out as T;
+  }
+
+  // the chain's edits, as far as the demonstration shows them
+  private async chain(op: number, a: number, b: number, c: number, text: string | null): Promise<boolean> {
+    const r = this.rig;
+    const block = r.blocks.find((x) => x.slot === a);
+    const model = async (menu: number, index: number) => (await this.studio.catalog(menu)).find((x) => x.index === index)!;
+    if (op === EDIT.ON && block) block.on = !!b;
+    else if (op === EDIT.MOVE && block) {
+      const other = r.blocks.find((x) => x.cell === b);
+      if (other) other.cell = block.cell;
+      block.cell = b;
+    } else if (op === EDIT.REMOVE && block) r.blocks.splice(r.blocks.indexOf(block), 1);
+    else if (op === EDIT.REPLACE && block) {
+      const m = await model(b, c);
+      Object.assign(block, { menu: b, name: m.name, type: m.type });
+      r.params[a] = [];
+    } else if (op === EDIT.PLACE) {
+      const m = await model(b, c);
+      const slot = [...Array(12).keys()].find((s) => !r.blocks.some((x) => x.slot === s));
+      if (slot === undefined) return false;
+      r.blocks.push({ slot, on: true, menu: b, cell: a, name: m.name, type: m.type });
+      r.params[slot] = [];
+    } else if (op === EDIT.NAME && text !== null) r.name = text;
+    else if (op === EDIT.SCENE_NAME && text !== null) r.scene.names[a] = text;
+    else if (op === EDIT.SCENE_COPY) this.scenes[b] = new Set(this.scenes[a]);
+    else if (op !== EDIT.ROUTE && op !== EDIT.MODE && op !== EDIT.SCENE_REVERT) return false;
+    return true;
+  }
+
   async load(index: number) {
     this.open(index);
     this.changed();
   }
 
-  async edit(op: number, a = 0, b = 0, _c = 0, value = 0) {
+  async edit(op: number, a = 0, b = 0, c = 0, value = 0, text: string | null = null) {
     const r = this.rig;
     if (op === EDIT.VOLUME) r.volume = a;
     else if (op === EDIT.BPM) r.tempo = a;
@@ -113,10 +162,11 @@ export class Demo implements PhoneBackend {
     } else if (op === EDIT.SAVE) {
       if (this.level() === 'play') return { result: -21 };
       this.modified = false;
+      if (a !== this.index) this.entries[a] = { ...this.entries[a], name: r.name, origin: 0, place: 0 };
       this.stored = structuredClone(r);
       this.changed();
       return { result: 0 };
-    } else return { result: -21 };
+    } else if (!await this.chain(op, a, b, c, text)) return { result: -21 };
     this.modified = true;
     this.changed();
     return { result: 0 };

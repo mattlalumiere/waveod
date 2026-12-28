@@ -25,6 +25,29 @@ State: **demo** = built, on demonstration data only; **to do** = not built.
   the block colours.
 - The icon is the desktop app's (`ios/Scripts/make_icon.swift`).
 
+## Advanced
+
+A switch in Settings adds an Advanced tab, on phones and tablets.
+
+- Chain: series, parallel or dual; add, replace, move, remove, switch and adjust blocks.
+- Preset: rename, save a copy to another place, move; scene rename, copy and revert.
+- Pedal: the global settings, except USB mode, which the service refuses. Read only without saving rights.
+- Drums: start and stop the built-in pattern and the player's own.
+
+Not yet: third row and row routing, per-scene parameters, footswitch and pedal assignments, global EQ, favorites,
+drum editing. IRs, captures, backup and firmware are file work the service refuses a phone.
+
+## Simple and Full
+
+The header's Full button opens Studio's whole page (every screen of the desktop app), on phones and tablets, and the
+app reopens in it until Simple view is chosen. Local AI models are not offered there. What works in it is what the
+service allows: files, deletes, firmware and the assistant are refused until specs/010-remote-service allows them.
+
+## Tuner and looper
+
+On the simple view. The tuner opens and closes the pedal's own; the looper sends record or overdub, play, stop,
+undo and erase. The service reports neither a pitch nor the loop's state, so both are read on the pedal.
+
 ## Adjusting and saving
 
 - A knob or slider is taken hold of by holding still a moment or dragging sideways; a swipe scrolls past it.

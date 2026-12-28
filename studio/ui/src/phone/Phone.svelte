@@ -7,6 +7,8 @@
   import Settings from './Settings.svelte';
   import Studio from './Studio.svelte';
   import Sheet from './Sheet.svelte';
+  import Advanced from './Advanced.svelte';
+  import Tools from './Tools.svelte';
   import type { Kind } from './types';
 
   const VIEWS: [Kind, MsgKey][] = [['presets', 'phone.presets'], ['stomp', 'phone.stomp'],
@@ -23,7 +25,12 @@
   const asked = $derived(remote.ask && remote.ask.kind !== 'unlock' ? remote.ask.kind : 'save');
   const preset = $derived(remote.state?.preset);
   let settings = $state(false);
-  let configuring = $state(false);
+  // the full view is chosen once and stays until it is left
+  let full = $state(localStorage.getItem('phone.full') === 'on');
+  function useFull(on: boolean) {
+    full = on;
+    localStorage.setItem('phone.full', on ? 'on' : 'off');
+  }
   const label = (i: number) => String(Math.floor(i / 4) + 1).padStart(2, '0') + 'ABCD'[i % 4];
 </script>
 
@@ -39,6 +46,7 @@
     {:else if remote.backend?.name}
       <span class="hint">{remote.backend.name}</span>
     {/if}
+    <button class="full" onclick={() => useFull(true)}>{t('phone.full')}</button>
     <button class="gear" aria-label={t('phone.settings')} onclick={() => (settings = true)}>⚙︎</button>
   </header>
 
@@ -56,14 +64,21 @@
 
   <nav>
     {#each VIEWS as [kind, key] (kind)}
-      <button class={{ on: remote.view === kind }} onclick={() => remote.show(kind)}>{t(key)}</button>
+      <button class={{ on: !remote.advancedOpen && remote.view === kind }} onclick={() => remote.show(kind)}>{t(key)}</button>
     {/each}
+    {#if remote.advanced}
+      <button class={{ on: remote.advancedOpen }} onclick={() => (remote.advancedOpen = true)}>{t('phone.advanced')}</button>
+    {/if}
   </nav>
+
+  {#if remote.connected && !remote.advancedOpen}<Tools />{/if}
 
   {#if remote.error}<p class="error" role="alert">{remote.error}</p>{/if}
 
   <main>
-    {#if remote.connected}
+    {#if remote.connected && remote.advancedOpen}
+      <Advanced />
+    {:else if remote.connected}
       <Surface />
       <Deck />
     {:else}
@@ -73,10 +88,10 @@
 </div>
 
 {#if settings}
-  <Settings close={() => (settings = false)} configure={() => { settings = false; configuring = true; }} />
+  <Settings close={() => (settings = false)} />
 {/if}
-{#if configuring}
-  <Studio close={() => (configuring = false)} />
+{#if full && remote.state}
+  <Studio close={() => useFull(false)} />
 {/if}
 
 {#if remote.listing}
@@ -137,8 +152,10 @@
   .changes .hint { margin-right: auto; max-width: none; text-align: left; }
   .changes button { padding: 0 16px; }
   .hint { color: var(--second); font-size: 14px; max-width: 9em; text-align: right; }
+  .full { flex: none; padding: 0 14px; border-color: var(--accent); }
   .gear { flex: none; width: 44px; font-size: 22px; }
-  nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  nav button { min-width: 0; padding: 0 4px; font-size: 15px; }
   nav button.on { background: var(--picked); border-color: var(--accent); }
   .error { margin: 0; color: var(--error); background: var(--error-bg); border-radius: var(--r-sm); padding: 6px 10px; }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }

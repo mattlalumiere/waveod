@@ -31,4 +31,5 @@ export type Action =
   | { type: 'block'; position: number; set: 'toggle' | 'on' | 'off' }
   | { type: 'tap' }
   | { type: 'knob'; n: 1 | 2 | 3; value: number }
-  | { type: 'tuner'; set: 'on' | 'off' };
+  | { type: 'tuner'; set: 'on' | 'off' }
+  | { type: 'looper'; cmd: 'record' | 'play' | 'stop' | 'undo' | 'erase' };

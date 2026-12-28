@@ -21,6 +21,9 @@ class Remote {
   style = $state<'knobs' | 'sliders'>(localStorage.getItem('phone.style') === 'sliders' ? 'sliders' : 'knobs');
   wide = $state(false);                               // a tablet: room for every block and for Configuration
   listing = $state(false);
+  advanced = $state(localStorage.getItem('phone.advanced') === 'on');   // the Advanced tab is offered
+  advancedOpen = $state(false);                       // and is the one shown
+  version = $state(0);                                // moves with every change made here, for what reads the chain
   error = $state('');
   diff = $state<CompareResult | null>(null);          // the stored preset against the playing one
   touched = $state<Record<string, boolean>>({});      // what this device changed since the preset was clean
@@ -49,7 +52,37 @@ class Remote {
     await this.refresh();
   }
 
+  useAdvanced(on: boolean) {
+    this.advanced = on;
+    if (!on) this.advancedOpen = false;
+    localStorage.setItem('phone.advanced', on ? 'on' : 'off');
+  }
+
+  /** a change to the preset's build (blocks, routing, names, places): everything read is read again */
+  async change(call: (b: PhoneBackend) => Promise<unknown>): Promise<boolean> {
+    const b = this.backend;
+    if (!b) return false;
+    let ok = false;
+    try {
+      const r = await call(b) as { result?: number } | undefined;
+      ok = !(r?.result !== undefined && r.result < 0);
+      this.error = ok ? '' : t('phone.err_refused');
+    } catch (e) {
+      this.error = errorText(e);
+    }
+    const failed = this.error;
+    this.changes++;
+    this.paramsOf = '';
+    this.kept = {};
+    try { this.presets = await b.presets(); } catch { /* the next refresh says */ }
+    await this.refresh();
+    if (!ok) this.error = failed;
+    this.version++;
+    return ok;
+  }
+
   show(view: Kind) {
+    this.advancedOpen = false;
     this.view = view;
     localStorage.setItem('phone.view', view);
   }
