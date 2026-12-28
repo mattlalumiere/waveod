@@ -46,6 +46,15 @@ terms:
 | Unicorn Engine 2.1.4 | the emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
 | Capstone 5.0.9 | the disassembler (the delinker) | BSD-3-Clause |
 
+## In waveod for Android
+
+Built from `android/`; nothing is released yet.
+
+| Part | For | Licence |
+|---|---|---|
+| Chaquopy | Python inside the app | MIT |
+| Python, with OpenSSL and SQLite | the app's interpreter | PSF License; Apache-2.0; public domain |
+
 ## Used, not included
 
 | Tool | For | Licence |
