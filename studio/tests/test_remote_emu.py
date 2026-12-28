@@ -97,11 +97,41 @@ def main():
     r = phone.call('edit', [11, 0], timeout=30)
     check(not r['ok'] and r['code'] == 'remote.not_allowed', 'saving refused at the play level')
 
+    full(serving, phone, call)
+
     phone.close()
     serving.close('quit')
     api._close()
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def full(serving, phone, call):
+    """the full level: a preset saved to a file, deleted and put back from it; a backup; the other screens' reads"""
+    serving.set_level(serving.store.devices()[0]['id'], 'full')
+    end = time.monotonic() + 20
+    while not (phone.welcome and phone.welcome['level'] == 'full') and time.monotonic() < end:
+        time.sleep(0.05)
+    check(phone.wait(20) and phone.welcome['level'] == 'full', 'full')
+
+    r = phone.call('export_preset', [4], timeout=300)
+    check(r['ok'] and r.get('files'), 'a preset exported: %s' % r.get('message', ''))
+    name, data = r['files'][0]['name'], phone.download(r['files'][0]['file'])
+    check(name.endswith('.wvpack') and len(data) > 100, 'downloaded: %s, %d bytes' % (name, len(data)))
+    before = call('preset', 4)['name']
+    call('erase', 4)
+    check(call('preset', 4)['name'] != before or call('preset', 4)['origin'] == 2, 'deleted')
+    handle = phone.upload(name, data)
+    r = phone.call('pick_preset', files=[handle], timeout=120)
+    check(r['ok'] and r['result']['pack'], 'picked: %s' % r.get('message', ''))
+    r = phone.call('import_pack', [4, r['result']['path'], {}], timeout=300)
+    check(r['ok'] and call('preset', 4)['name'] == before, 'imported back: %s' % r.get('message', ''))
+
+    r = phone.call('backup', timeout=900)
+    check(r['ok'] and r.get('files') and r['result']['presets'] > 0, 'backed up: %s' % r.get('message', ''))
+    for op in ('memory', 'irs', 'clones', 'drums', 'global_controls', 'theme_palettes', 'pedal_info'):
+        r = phone.call(op, timeout=300)
+        check(r['ok'], '%s %s' % (op, r.get('message', '')))
 
 
 if __name__ == '__main__':

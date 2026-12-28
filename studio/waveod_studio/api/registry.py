@@ -99,7 +99,8 @@ SUBJECTS = {
     },
     'Remote control': {
         **_plain(LOCAL, 'remote_status', 'remote_pair_state', 'remote_pair_answer', 'remote_pair_cancel',
-                 'remote_device_set', 'remote_device_remove', 'layouts', 'layout_save', 'layout_delete'),
+                 'remote_device_set', 'remote_device_remove', 'layouts',
+                 'remote_confirm_state', 'remote_confirm_answer', 'layout_save', 'layout_delete'),
         **_plain(NET, 'remote_set', 'remote_pair_start'),
         **_plain(READ, 'live_state'),
         'run_action': (LIVE, NONE, 0, ''),

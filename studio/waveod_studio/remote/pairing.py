@@ -13,7 +13,7 @@ from waveod_studio import paths
 from waveod_studio.i18n import tr
 from waveod_studio.remote import wire
 
-LEVELS = ('play', 'edit')
+LEVELS = ('play', 'edit', 'full')
 WINDOW_S = 120
 MAX_DEVICES = 16
 
@@ -110,6 +110,8 @@ class Store:
         def change(d):
             for x in d['devices']:
                 if x['id'] == device_id:
+                    if level == 'full' and (x.get('secure') is False or not d['secure']):
+                        raise RuntimeError(tr('py.remote_full_needs_secure'))
                     x['level'] = level
         self.update(change)
 

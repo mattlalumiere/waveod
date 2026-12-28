@@ -32,7 +32,7 @@ phone apps reuse a shared Python client, so their screens make the same calls as
 | I. Every platform keeps working | With remote control off, the only new behaviour is the two lock files. Tests on both. |
 | II. Platform code is isolated | Locks, discovery and login entry each behind one module in `remote/`. |
 | III. Tests run without hardware | Fake `Api`, loopback, emulator. MIDI ports hidden by `run_tests.py`. |
-| IV. User data and the pedal come first | Remotes cannot delete, restore or flash. Storing needs a level set at the computer. |
+| IV. User data and the pedal come first | Storing, deleting and restoring need a level set at the computer; firmware is written only after a yes there. |
 | V. Small dependencies | One: `cryptography` (stdlib cannot make a certificate), in an optional `service` extra, in the packaged app, listed in `THIRD_PARTY.md`. |
 
 ## Architecture
@@ -56,6 +56,8 @@ studio/waveod_studio/remote/
   client.py      RemoteApi: pairing, pinning, calls, events, reconnect; standard library only, used by the apps
   server.py      TLS listener, sessions, events
   policy.py      allow list per level, argument checks
+  files.py       a session's uploads and saved files (full level)
+  approval.py    the yes at the computer before a firmware write
   pairing.py     window, code, device store
   certs.py       the certificate (imports cryptography)
   live.py        poll and compare the state

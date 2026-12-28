@@ -16,7 +16,7 @@ try:
 except ImportError:
     print('skipped: the remote service needs the cryptography package')
     sys.exit(0)
-from waveod_studio.remote import client, discovery, host, pairing, server, wire    # noqa: E402
+from waveod_studio.remote import client, discovery, files, host, pairing, server, wire    # noqa: E402
 
 failed = 0
 
@@ -70,6 +70,27 @@ class FakeApi:
 
     def erase(self, index):
         self.calls.append(('erase', index))
+
+    def pick_preset(self):
+        device = files.current()                        # what webapp.Api._ask_path does
+        path = device.ask(False, 'preset', False) if device else '/the/computer'
+        return None if path is None else dict(path=path)
+
+    def import_preset(self, index, path):
+        with open(path, 'rb') as f:
+            self.calls.append(('import', index, f.read()))
+
+    def backup(self, path=None):
+        path = path or files.current().ask(True, 'waveod presets.wvbak', False)
+        with open(path, 'wb') as f:
+            f.write(b'B' * 1300000)
+        return dict(file=os.path.basename(path))
+
+    def firmware_info(self, path):
+        return dict(path=path, version='v9', size=os.path.getsize(path))
+
+    def update_firmware(self, path):
+        self.calls.append(('firmware', os.path.basename(path)))
 
     def rig(self):
         raise RuntimeError('boom')
@@ -323,8 +344,76 @@ def main():
     check(closed and not serving.running, 'turned off: the port is closed')
     check(discovery.txt_record(dict(id='ab', v='1')) == b'\x05id=ab\x03v=1', 'the DNS-SD TXT record')
     plain()
+    full()
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def full():
+    """the full level: files by upload and download, firmware only after a yes at the computer"""
+    folder = tempfile.mkdtemp()
+    pairing.Store(folder).update(lambda d: d.update(enabled=True, port=0))
+    api = FakeApi()
+    serving = host.Host(api, folder=folder, announce=False)
+    check(serving.start(), 'served (%s)' % serving.error)
+    rec, token = serving.store.add_device('Mine', 'ios')
+    creds = dict(host='127.0.0.1', port=serving.server.port, device_id=rec['id'], token=token,
+                 fingerprint=serving.window.fingerprint.hex())
+    phone = client.RemoteApi(creds)
+    phone.start()
+    check(phone.wait(5) and phone.welcome['level'] == 'play', 'connected')
+    check(phone.call('remote.file_open', ['a', 1])['code'] == 'remote.not_allowed', 'play: no files')
+    serving.set_level(rec['id'], 'full')
+    check(until(lambda: phone.welcome and phone.welcome['level'] == 'full'), 'granted full at the computer')
+
+    handle = phone.upload('../../My sound.wvp', b'x' * 700000)
+    check(phone.call('pick_preset')['result'] is None, 'a dialog with nothing uploaded is a cancelled one')
+    got = phone.call('pick_preset', files=[handle])['result']
+    check(os.path.basename(got['path']) == 'My sound.wvp' and 'waveod-remote-' in got['path'],
+          'the dialog gives the upload, its name kept and its folders dropped')
+    check(phone.call('import_preset', [3, got['path']])['ok'] and api.calls[-1] == ('import', 3, b'x' * 700000),
+          'imported whole')
+    for path in ('/etc/hosts', got['path'] + '/../../x', serving.store.path):
+        check(phone.call('import_preset', [3, path])['code'] == 'remote.not_allowed', 'not a file of its own: ' + path)
+    check(phone.call('pick_preset', files=['99'])['code'] == 'error', 'an unknown handle')
+    r = phone.call('backup')
+    check(r['ok'] and r['files'][0]['name'] == 'waveod presets.wvbak', 'a saved file is named in the reply')
+    check(phone.download(r['files'][0]['file']) == b'B' * 1300000, 'and downloaded in chunks')
+
+    firmware = phone.upload('fw.bin', b'f' * 100)
+    path = phone.call('pick_preset', files=[firmware])['result']['path']
+    r = phone.call('update_firmware', [path])
+    check(r['code'] == 'remote.no_window' and not [c for c in api.calls if c[0] == 'firmware'],
+          'firmware: refused with no window to ask in')
+    for answer in (False, True):
+        serving.approvals.state()                       # the window reading
+        out = []
+        t = threading.Thread(target=lambda: out.append(phone.call('update_firmware', [path], 20)))
+        t.start()
+        check(until(lambda: serving.approvals.state() is not None), 'the computer is asked')
+        ask = serving.approvals.state()
+        check(ask['device'] == 'Mine' and ask['version'] == 'v9' and ask['size'] == 100, 'with what and who')
+        check(not serving.approvals.answer('nonsense', True), 'only the question shown is answered')
+        serving.approvals.answer(ask['id'], answer)
+        t.join(10)
+        wrote = ('firmware', 'fw.bin') in api.calls
+        check(out and out[0]['ok'] == answer and wrote == answer,
+              'allowed: written' if answer else 'refused: nothing written')
+
+    folder_of_files = os.path.dirname(os.path.dirname(path))
+    phone.close()
+    check(until(lambda: not os.path.exists(folder_of_files)), 'its files are removed when it goes')
+    serving.close('off')
+
+    pairing.Store(folder).update(lambda d: d.update(secure=False))
+    plain_rec, _ = serving.store.add_device('Plain', 'ios', secure=False)
+    for device in (rec['id'], plain_rec['id']):
+        try:
+            serving.store.set_level(device, 'full')
+            refused = False
+        except RuntimeError:
+            refused = True
+        check(refused, 'no full access without the secure connection')
 
 
 if __name__ == '__main__':

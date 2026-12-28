@@ -8,7 +8,19 @@ storage.
     api.start(); api.subscribe(['state']); api.call('load', [12])
 
 call() answers in the shape of the mobile bridge, {id, ok, result | message, code}. A call is never repeated: one
-whose connection dropped is reported failed, whether or not the computer ran it."""
+whose connection dropped is reported failed, whether or not the computer ran it.
+
+Files (a `full` device): the computer's file dialogs are never opened for a device. Upload what the person picked
+and pass it to the pick_* call (or favorite_import, theme_open) that would have opened one:
+
+    handle = api.upload('My sound.wvp', data)
+    picked = api.call('pick_preset', files=[handle])['result']
+    api.call('import_preset', [12, picked['path']])
+
+A call that saves a file (export_preset, backup, favorite_export, theme_save, dump_flash) answers with `files`,
+[{file, name, size}]: download(files[0]['file']) gives the bytes. update_firmware waits for a yes at the computer:
+give it, restore, backup and dump_flash a timeout of 900 s and poll 'progress' meanwhile."""
+import base64
 import hashlib
 import json
 import secrets
@@ -158,7 +170,30 @@ class RemoteApi:
             return self.call('remote.subscribe', [self._subs])
         return None
 
-    def call(self, name, args=(), timeout=30.0):
+    def upload(self, name, data, timeout=30.0):
+        """`data` (bytes) as a file on the computer, for this connection; its handle. Raises RemoteError."""
+        got = self._ok(self.call('remote.file_open', [name, len(data)], timeout))
+        for at in range(0, len(data), got['chunk']):
+            part = base64.b64encode(data[at:at + got['chunk']]).decode('ascii')
+            self._ok(self.call('remote.file_write', [got['file'], part], timeout))
+        return got['file']
+
+    def download(self, handle, timeout=30.0):
+        """the bytes of a file a call saved. Raises RemoteError."""
+        data = bytearray()
+        while True:
+            got = self._ok(self.call('remote.file_read', [handle, len(data)], timeout))
+            data += base64.b64decode(got['data'])
+            if got['eof']:
+                return bytes(data)
+
+    @staticmethod
+    def _ok(reply):
+        if not reply.get('ok'):
+            raise RemoteError(reply.get('code'), reply.get('message'))
+        return reply['result']
+
+    def call(self, name, args=(), timeout=30.0, files=()):
         with self._lock:
             ch = self._channel if self._up.is_set() else None
             self._next += 1
@@ -168,7 +203,10 @@ class RemoteApi:
         if ch is None:
             return self._failed(mid)
         try:
-            sent = ch.send(dict(id=mid, name=name, args=list(args)))
+            msg = dict(id=mid, name=name, args=list(args))
+            if files:
+                msg['files'] = list(files)
+            sent = ch.send(msg)
         except (TypeError, ValueError):
             sent = False
         if sent:

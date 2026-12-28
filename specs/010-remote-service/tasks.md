@@ -72,6 +72,14 @@ go-ahead. Not started until the documents are approved. Paths are under `studio/
 - [ ] T034 **HW** one save from a phone to a preset place the owner names
 - [ ] T035 Real phone: pairing, discovery, reconnect, firewall prompts (SC-003, SC-004, SC-005)
 
+## Phase 7: Full access (added after approval)
+
+- [x] T036 The `full` level: allow list, TLS only, grant with a warning (FR-021, FR-024)
+- [x] T037 Files by upload and download; no path of the computer from a remote (FR-028)
+- [x] T038 Firmware writes confirmed in Studio's window (FR-027)
+- [x] T039 Tests: allow list, path checks, transfer, confirmation; export, delete, import and backup on the emulator
+- [ ] T040 **HW** a firmware update started from a phone and confirmed at the computer
+
 ## Dependencies
 
 Phase 1 first. Phase 2 needs 1; phase 3 needs 2. Phases 4 and 5 need 3 and are independent. T032 to T035

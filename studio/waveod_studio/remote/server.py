@@ -1,8 +1,12 @@
 # Author: Matt Lalumiere
 """The network front of webapp.Api: TLS (unless turned off), pairing, one session per paired device, the allow list, pushed events.
 Only peers on private or link-local addresses are answered."""
+import base64
+import binascii
 import collections
+import hashlib
 import ipaddress
+import os
 import queue
 import socket
 import ssl
@@ -11,7 +15,7 @@ import time
 
 from waveod_studio import dispatch as D
 from waveod_studio.i18n import tr
-from waveod_studio.remote import policy, wire
+from waveod_studio.remote import approval, files, policy, wire
 
 MAX_CONNECTIONS = 8
 FAILS, FAIL_WINDOW_S = 5, 60.0
@@ -22,7 +26,8 @@ LOCAL_NETS = tuple(ipaddress.ip_network(n) for n in (
     'fe80::/10'))
 # operations after which the state is read again at once, and those that change the layouts
 MOVES = frozenset(('load', 'edit', 'run_action', 'favorite_apply', 'block_paste', 'move', 'copy', 'rename',
-                   'live_controls', 'write_controls'))
+                   'live_controls', 'write_controls', 'erase', 'undo_erase', 'import_preset', 'import_pack',
+                   'restore', 'level_apply', 'level_undo', 'assistant_apply', 'assistant_save'))
 RESTYLES = frozenset(('layout_save', 'layout_delete'))
 
 
@@ -47,9 +52,10 @@ def is_local(address):
 
 class Server:
     def __init__(self, api, store, window, cert, key, port=wire.PORT, name='', version='', accept=is_local,
-                 changed=None):
+                 changed=None, approvals=None):
         """changed(): the pedal may have changed by a remote's call (the state poller reads it at once)"""
         self.api, self.store, self.window = api, store, window
+        self.approvals = approvals or approval.Approvals()
         self.name, self.version, self._accept, self._changed = name, version, accept, changed or (lambda: None)
         self.context = None                                 # no certificate: plain TCP, the person's choice
         if cert:
@@ -161,6 +167,7 @@ class Server:
             self._closed = True
             sessions = list(self._sessions)
         self.window.cancel()
+        self.approvals.cancel()
         try:
             self._sock.close()
         except OSError:
@@ -180,6 +187,7 @@ class Session:
         self.server, self.peer = server, peer
         self.device = None                  # the device's id once authenticated
         self.subs = set()
+        self.box = files.Box()              # its uploads, and what calls saved for it
         self._pairing = False
         self._calls, self._quick = queue.Queue(QUEUE), queue.Queue(QUEUE)
         self.channel = wire.Channel(sock, self._message, self._closed, wire.MAX_FROM_CLIENT)
@@ -197,6 +205,7 @@ class Session:
 
     def _closed(self):
         self.server.window.abandon(self)
+        self.server.approvals.cancel(self)
         for q in (self._calls, self._quick):
             while True:                     # what was queued is not run once the caller is gone
                 try:
@@ -221,6 +230,8 @@ class Session:
         while True:
             msg = q.get()
             if msg is None:
+                if q is self._calls:        # after the last call that could be using a file
+                    self.box.close()
                 return
             try:
                 if self.device:
@@ -300,11 +311,49 @@ class Session:
             state = None
         self.device = rec['id']
         self.channel.deadline = None
-        ops = policy.EDIT if rec['level'] == 'edit' else policy.PLAY
+        level = self._level(rec)
+        if level == 'full':
+            self.channel.max_in = wire.MAX_FROM_FULL
+        ops = policy.LEVELS[level]
         self.channel.send(dict(id=mid, ok=True, result=dict(
             contract=wire.CONTRACT, contract_min=wire.CONTRACT_MIN,
             service=dict(id=self.server.store.load()['id'], name=self.server.name, version=self.server.version),
-            level=rec['level'], operations=sorted(ops), state=state)))
+            level=level, operations=sorted(ops), state=state)))
+
+    def _level(self, rec):
+        """what the device may do now: full only over TLS"""
+        level = rec['level'] if rec['level'] in policy.LEVELS else 'play'
+        return 'edit' if level == 'full' and not self.server.secure else level
+
+    def _file(self, mid, name, args):
+        """remote.file_*: uploading and downloading, a chunk per message"""
+        try:
+            a = args if isinstance(args, list) else []
+            if name == 'remote.file_open' and len(a) == 2:
+                result = dict(file=self.box.open(str(a[0]), a[1]), chunk=files.CHUNK)
+            elif name == 'remote.file_write' and len(a) == 2:
+                result = dict(size=self.box.write(str(a[0]), base64.b64decode(a[1], validate=True)))
+            elif name == 'remote.file_read' and len(a) == 2:
+                data, size = self.box.read(str(a[0]), a[1])
+                result = dict(data=base64.b64encode(data).decode('ascii'), size=size,
+                              eof=a[1] + len(data) >= size)
+            elif name == 'remote.file_drop' and len(a) == 1:
+                self.box.drop(str(a[0]))
+                result = None
+            else:
+                raise files.Error(tr('py.remote_bad_call'))
+        except (files.Error, OSError, TypeError, ValueError, binascii.Error):
+            self.channel.send(D.refused(mid, 'remote.file', tr('py.remote_file_bad')))
+            return
+        self.channel.send(dict(id=mid, ok=True, result=result))
+
+    def _confirm(self, rec, path):
+        """the firmware in `path` is written only if the person at the computer says so"""
+        info = self.server.api.firmware_info(path)
+        with open(path, 'rb') as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        self.server.approvals.ask(self, dict(device=rec['name'], action='firmware', file=os.path.basename(path),
+                                             version=info['version'], size=info['size'], sha256=digest[:16]))
 
     def _call(self, msg):
         mid, name, args = msg.get('id'), msg.get('name'), msg.get('args', [])
@@ -320,11 +369,41 @@ class Session:
                 state = self.server.api.live_state()
                 self.channel.send(dict(event='state', data=state))
             return
+        level = self._level(rec)
+        if isinstance(name, str) and name.startswith('remote.file_'):
+            if level != 'full':
+                self.channel.send(D.refused(mid, 'remote.not_allowed', tr('py.remote_not_allowed')))
+            else:
+                self._file(mid, name, args)
+            return
         api = self.server.api
         if name not in policy.AT_ONCE and (getattr(api, '_updating', False) or getattr(api, '_progress', None)):
             self.channel.send(D.refused(mid, 'remote.pedal_busy', tr('py.remote_pedal_busy')))
             return
-        reply = D.dispatch(self.server.api, msg, lambda n, a: policy.allowed(rec['level'], n, a))
+
+        def ok(n, a):
+            return policy.allowed(level, n, a) and policy.paths_ok(n, a, self.box.owns)
+        try:
+            call = self.box.call(msg.get('files', ()) if level == 'full' else ())
+            if name in policy.CONFIRMED and isinstance(args, list) and ok(name, args):
+                self._confirm(rec, args[0])
+                rec = self.server.store.device(self.device)         # still allowed after the wait?
+                if rec is None or self._level(rec) != 'full' or self.channel.closing:
+                    return
+        except approval.Refused as e:
+            self.channel.send(D.refused(mid, e.code, str(e)))
+            return
+        except Exception as e:              # noqa: BLE001 - a bad file is told to the caller
+            self.channel.send(D.refused(mid, 'error', str(e) or e.__class__.__name__))
+            return
+        with call:
+            reply = D.dispatch(api, msg, ok)
+        if reply['ok']:
+            made = call.made()
+            if made:
+                reply['files'] = made
+            if name == 'update_download_firmware':
+                self.box.allow(reply['result']['path'])
         try:
             self.channel.send(reply)
         except (TypeError, ValueError):     # a result that is not JSON (NaN from the pedal)

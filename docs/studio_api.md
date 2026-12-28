@@ -735,7 +735,8 @@ close the pairing window
 
 ### `remote_device_set(device_id, level)`
 
-what a paired phone may do: 'play' (nothing stored on the pedal) or 'edit' (saving too)
+what a paired phone may do: 'play' (nothing stored on the pedal), 'edit' (saving too) or 'full'
+(deleting, files and firmware too; over the secure connection only)
 
 - Effect: computer.
 - Returns `RemoteStatus`.
@@ -753,6 +754,21 @@ the remote control surfaces: dict(layouts=[...]), Presets, Stomp and Scenes firs
 
 - Effect: computer.
 - Returns `{ layouts: RemoteLayout[] }`.
+
+### `remote_confirm_state()`
+
+what a mobile device waits for a yes to: dict(id, device, action 'firmware', file, version, size, sha256,
+seconds), or None. The window reads it all the time: with nobody reading, such calls are refused.
+
+- Effect: computer.
+- Returns `RemoteConfirm | null`.
+
+### `remote_confirm_answer(id, allow)`
+
+Allow or refuse it; False when it is no longer waiting
+
+- Effect: computer.
+- Returns `boolean`.
 
 ### `layout_save(layout)`
 

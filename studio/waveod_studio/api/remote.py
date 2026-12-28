@@ -41,7 +41,8 @@ class RemoteOps(Host):
         self._remote_host().pair_cancel()
 
     def remote_device_set(self, device_id, level):
-        """what a paired phone may do: 'play' (nothing stored on the pedal) or 'edit' (saving too)"""
+        """what a paired phone may do: 'play' (nothing stored on the pedal), 'edit' (saving too) or 'full'
+        (deleting, files and firmware too; over the secure connection only)"""
         h = self._remote_host()
         h.set_level(str(device_id), str(level))
         return h.status()
@@ -51,3 +52,12 @@ class RemoteOps(Host):
         h = self._remote_host()
         h.remove(str(device_id))
         return h.status()
+
+    def remote_confirm_state(self):
+        """what a mobile device waits for a yes to: dict(id, device, action 'firmware', file, version, size, sha256,
+        seconds), or None. The window reads it all the time: with nobody reading, such calls are refused."""
+        return self._remote_host().approvals.state()
+
+    def remote_confirm_answer(self, id, allow):
+        """Allow or refuse it; False when it is no longer waiting"""
+        return self._remote_host().approvals.answer(str(id), allow is True)

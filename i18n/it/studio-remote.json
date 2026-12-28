@@ -41,7 +41,7 @@
   "studio.remote.level": "Cosa può fare {name}",
   "studio.remote.level_play": "Suonare",
   "studio.remote.level_edit": "Modificare",
-  "studio.remote.levels_text": "Suonare cambia ciò che si sente e non salva nulla. Modificare salva anche sul pedale e ne cambia le impostazioni. Eliminare e aggiornare il firmware restano sul computer.",
+  "studio.remote.levels_text": "Suona cambia ciò che senti e non salva nulla. Modifica salva anche nel pedale e ne cambia le impostazioni. Completo inoltre elimina, ripristina, trasferisce file e aggiorna il firmware, che confermi su questo computer.",
   "studio.remote.remove": "Rimuovi",
   "studio.remote.remove_title": "Rimuovere “{name}”?",
   "studio.remote.remove_text": "Viene scollegato subito e per tornare deve abbinarsi di nuovo.",
@@ -52,5 +52,18 @@
   "studio.remote.insecure_confirm": "Disattiva",
   "studio.remote.port": "Porta",
   "studio.remote.port_text": "Dopo averla cambiata, scrivi la nuova porta nell'app se non trova questo computer.",
-  "studio.remote.other_mode": "Abbinato con l'altro tipo di connessione: abbina di nuovo per usarlo ora"
+  "studio.remote.other_mode": "Abbinato con l'altro tipo di connessione: abbina di nuovo per usarlo ora",
+  "studio.remote.level_full": "Completo",
+  "studio.remote.full_title": "Dare accesso completo a “{name}”?",
+  "studio.remote.full_text": "Potrà eliminare e sostituire ciò che è nel pedale, trasferire file da e verso questo computer per farlo, usare l’assistente con i tuoi provider e chiedere di scrivere il firmware (che confermi qui). Concedilo solo a un tuo dispositivo.",
+  "studio.remote.full_confirm": "Dai accesso completo",
+  "studio.remote.full_needs_secure": "L’accesso completo richiede la connessione sicura",
+  "studio.remote.confirm_title": "“{device}” vuole scrivere il firmware",
+  "studio.remote.confirm_text": "{file}, versione {version}, {kb} KB. Tieni il pedale collegato e acceso finché non ha finito.",
+  "studio.remote.confirm_write": "Scrivi",
+  "studio.remote.confirm_seconds": "rifiutato tra {seconds} s senza risposta",
+  "studio.py.remote_no_window": "apri waveod Studio sul computer per confermare lì",
+  "studio.py.remote_refused_here": "non è stato consentito sul computer",
+  "studio.py.remote_file_bad": "non è stato possibile trasferire il file",
+  "studio.py.remote_full_needs_secure": "l’accesso completo richiede la connessione sicura"
 }

@@ -123,6 +123,17 @@ silicon: see [macOS](studio/README.md#macos); no Python needed); from the source
   <img src="docs/images/studio_adsr.png" width="820" alt="waveod Studio: an ADSR modulator triggered by footswitch A">
 </p>
 
+## Phone and tablet remote
+
+waveod Studio can let a phone or tablet control the pedal over your local network while it stays plugged into the
+computer: presets, stomps and scenes, and, for a device you give full access, the rest of what Studio does with the
+pedal. It is off until you turn it on, and only paired devices can connect. It is not in a release yet. See
+[Remote control](docs/remote.md) for Windows and macOS.
+
+The apps are in development, each with its own build guide: [iPhone and iPad](https://github.com/mattlalumiere/waveod/blob/ios-app/ios/README.md)
+(`ios/README.md`, on the `ios-app` branch until merged) and [Android](https://github.com/mattlalumiere/waveod/blob/android-app/android/README.md)
+(`android/README.md`, on the `android-app` branch until merged).
+
 ## Under the hood
 
 waveod drives the whole pedal itself: the i.MX RT1062 at 600 MHz, the converters, the 480 x 272 touch screen

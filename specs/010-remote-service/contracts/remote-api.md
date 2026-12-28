@@ -13,7 +13,8 @@ this file says how they travel, which are allowed, and what is added.
 - **Without TLS.** The person at the computer can turn TLS off (`secure`, on by default; no remote can change it).
   The same lines then travel over plain TCP, readable by anyone on the network, tokens included. An app must only
   connect this way after its user chose to, and must never fall back to it when TLS fails.
-- Each message is one JSON object in UTF-8 followed by `\n`. At most 1 MiB from the client; 4 MiB from the service.
+- Each message is one JSON object in UTF-8 followed by `\n`. At most 1 MiB from the client (4 MiB from an
+  authenticated `full` device); 4 MiB from the service.
 - Discovery: DNS-SD `_waveod._tcp`, TXT `id=<service id>`, `v=<contract>`, `tls=1|0`. Instance name: the computer's name. The
   app always offers typing `address:port` too.
 - The apps use `waveod_studio/remote/client.py` in their embedded Python (standard library only); this contract is
@@ -107,7 +108,8 @@ The app stores `id`, `name`, fingerprint, `secure`, `device_id`, `token` and the
 ## Operations
 
 Levels: `play` (default) stores no preset or file on the pedal (the pedal itself remembers a few settings its MIDI
-controls change: looper levels, drum pattern and volume). `edit` is given per device at the computer.
+controls change: looper levels, drum pattern and volume). `edit` and `full` are given per device at the computer;
+`full` works only over TLS (without it the session is `edit`).
 
 | `play` | |
 |---|---|
@@ -125,10 +127,56 @@ controls change: looper levels, drum pattern and volume). `edit` is given per de
 | `set_settings` (never `usb_mode`), `eq_profiles` (ops 1, 2) | op 2 yes |
 | `favorite_save`, `favorite_rename`, `favorite_default`, `drum_rename`, `theme_use` | `favorite_save` with a key yes |
 
-Everything else is refused with `remote.not_allowed`: all delete, erase, empty, restore, import, install and write
-operations for IRs, captures, modules and themes; firmware update and flash dump; anything that takes or returns a
-file path or opens a dialog; downloads, sign-ins and assistant operations; preferences and language; and the
-remote control settings themselves.
+| added by `full` | the app confirms |
+|---|---|
+| `erase`, `undo_erase`, `drum_empty`, `favorite_delete`, `remove_modules`, `ir_delete`, `capture_delete`, `theme_remove` | each removal |
+| `export_preset`, `pick_preset`, `import_preset`, `pack_plan`, `import_pack`, `backup`, `pick_backup`, `restore` | what replaces |
+| `pick_midi`, `midi_preview`, `drum_import`, `favorite_export`, `favorite_import` | `drum_import` |
+| `library`'s writes: `pick_modules`, `install_modules`, `wvlib_list`, `wvlib_preview`, `wvlib_install` | installs |
+| `pick_nam`, `nam_preview`, `capture_preview`, `write_nam`, `write_capture`, `write_clone_fit`, `pick_ir`, `ir_preview`, `write_ir`, `rename_ir` | writes |
+| `memory`, `memory_usage`, `vault_list`, `vault_restore` | |
+| `theme_palettes`, `theme_problems`, `theme_derive`, `theme_open`, `theme_save`, `theme_pedal`, `theme_picture`, `theme_read`, `theme_preview`, `theme_preview_end`, `theme_install` | `theme_install` |
+| `latency`, `measure_latency`, `perf_profile`, `perf_bench` (a `catalog` target only), `reamp_*`, `level_*` | `level_apply` |
+| `dump_flash`, `pick_dump`, `cancel_task` | |
+| `pick_firmware`, `firmware_info`, `update_check`, `update_download_firmware`, `update_firmware`, `cancel_update` | yes, and see below |
+| `assistant_status`, `assistant_offered`, `assistant_models`, `assistant_patches`, `assistant_themes`, `assistant_start`, `assistant_progress`, `assistant_cancel`, `assistant_apply`, `assistant_save`, `assistant_service` | `assistant_save` |
+
+Refused at every level with `remote.not_allowed`: the computer's preferences and language (`prefs`, `set_prefs`,
+`set_language`: the app keeps its own), `open_url` and TONE3000's `t3k_*` (they open on the computer), API keys,
+sign-ins and the computer's assistant setup (`assistant_set_key`, `_sign_in`, `_cancel_sign_in`, `_disconnect`,
+`_connect`, `_app`, `_open`, `_local*`), the module build tools (`pick_bench_module`, `bench_module`, `bench_stamp`)
+and the remote control's own operations.
+
+## Files (`full`)
+
+A device never names a path of the computer. Each session has a temporary folder, removed when it ends.
+
+| Name | Args | Answers |
+|---|---|---|
+| `remote.file_open` | `[name, size]` | `{"file": handle, "chunk": bytes per part}` |
+| `remote.file_write` | `[handle, base64]` | `{"size": received so far}`; parts in order, `chunk` bytes at most |
+| `remote.file_read` | `[handle, offset]` | `{"data": base64, "size", "eof"}` |
+| `remote.file_drop` | `[handle]` | `null` |
+
+At most 64 MiB a file, 160 MiB and 64 files a session.
+
+- **Where Studio opens a file dialog**, the request carries `"files": [handle, …]` and the dialog gives those
+  uploads (none: cancelled): `{"id": 9, "name": "pick_preset", "args": [], "files": ["1"]}`. So for `pick_*`,
+  `favorite_import` and `theme_open`.
+- **Where Studio asks where to save** (`export_preset`, `backup`, `favorite_export`, `theme_save`, `dump_flash`),
+  the answer carries `"files": [{"file": handle, "name", "size"}]`, to be read with `remote.file_read`.
+- **Path arguments** (`import_preset`, `import_pack`, `restore`, `write_ir`, `update_firmware`, …) must be a path this
+  session was given by `pick_*`, a preview or `update_download_firmware`. `backup` takes no path.
+
+`client.RemoteApi` does this: `upload(name, data)`, `call(..., files=[handle])`, `download(handle)`.
+
+## Long calls and confirmation
+
+`update_firmware` is answered only after the person at the computer allows or refuses it in Studio's window (60 s),
+and then after the write. Refusals: `remote.refused`, or `remote.no_window` when no Studio window is open. Use a
+timeout of 900 s for it, `backup`, `restore` and `dump_flash`, and poll `progress` meanwhile. `progress`, `meters`,
+`levels`, `status`, `cancel_task`, `cancel_update`, `assistant_cancel` and `assistant_progress` are answered at once,
+also while a long call runs; other calls get `remote.pedal_busy`.
 
 ## Added operations
 
@@ -151,6 +199,8 @@ Layout and Action are in [../data-model.md](../data-model.md).
 | `remote.not_allowed` | not on the list for this device |
 | `remote.pair_closed`, `remote.pair_refused` | pairing not open, or refused or timed out |
 | `remote.busy` | too many connections or attempts |
+| `remote.file` | a transfer refused: unknown handle, wrong size, over the limits |
+| `remote.refused`, `remote.no_window` | the computer did not allow the firmware write, or cannot be asked |
 | `remote.pedal_busy` | Studio is updating firmware or backing up: try again later |
 | `py.midi_not_usb` | a MIDI action while the pedal does not take MIDI from USB |
 

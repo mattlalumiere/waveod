@@ -14,6 +14,7 @@ CONTRACT, CONTRACT_MIN = 1, 1
 PORT = 47815
 SERVICE_TYPE = '_waveod._tcp'
 MAX_FROM_CLIENT, MAX_FROM_SERVICE = 1 << 20, 4 << 20
+MAX_FROM_FULL = 4 << 20       # an authenticated `full` device: file chunks and re-amp audio
 IDLE_S, PING_S = 30.0, 10.0
 BACKLOG = 16 << 20                  # unsent bytes before a connection that does not read is dropped
 
