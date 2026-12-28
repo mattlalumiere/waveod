@@ -115,6 +115,9 @@ setting; a change made on the pedal appears.
 
 ## Phase 12: US8, assistant (P5)
 
+**TODO** (not built): through MCP on the computer with the service, or an online model (`spec.md`, story 8). Revisit
+T056 to T058 against that first: T057 is only needed if a key is ever kept on the device.
+
 - [ ] T056 [US8] Acceptance scenarios added to `spec.md`, then tests
 - [ ] T057 [US8] Android key storage behind `studio/waveod_studio/keychain.py`
 - [ ] T058 **[iOS]** [US8] Assistant screen in `studio/ui/src/phone/Assistant.svelte`

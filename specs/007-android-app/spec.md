@@ -154,6 +154,12 @@ browses TONE3000.
 
 ### User Story 8 - Ask an assistant for sounds (Priority: P5)
 
+**TODO: AI Assistant on mobile (iOS and Android, not built).** It should work in two ways, with no model running on
+the phone or tablet: through MCP, running locally on the computer that runs the waveod service, or through an online
+model. This replaces the older wording below where they differ. With the service's `full` level, Studio's page offers
+an online service already set up on the computer; the set-up calls (`assistant_app`, `assistant_connect` and the
+others) are never allowed remotely, so the MCP way cannot be turned on from a device yet.
+
 The user describes a sound and gets patch options from a cloud assistant, with their own key or sign-in, as in
 Studio.
 
