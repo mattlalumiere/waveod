@@ -3,21 +3,24 @@
 From the requirements given on 2026-12-27. The two apps offer the same things; what shows depends on the screen.
 **Phone** is a narrow screen; **tablet** is iPad or an Android tablet.
 
-State: **demo** = built, on demonstration data only; **to do** = not built.
+State, of the iOS app: **built** = in the app and tried on demonstration data or a stand-in computer; **works** = also
+confirmed on an iPad through a computer; **to do** = not built. Building it: [ios/README.md](../../ios/README.md).
 
-| Feature | Phone | Tablet | State |
+| Feature | Phone | Tablet | State (iOS) |
 |---|---|---|---|
-| Presets, Stomp and Scenes surfaces | yes | yes | demo |
-| Rotary knobs or sliders (the user's choice) for volume, tempo and block settings | one block at a time | every block at once | demo |
-| Tap tempo, save with confirmation, discard warning | yes | yes | demo |
-| Configuration: Studio's own screen, as on Windows and macOS (chain, presets, effects, NAM, IRs, drums, settings, performance, themes, memory, pedal) | no | yes | built, through a computer too |
+| Presets, Stomp and Scenes surfaces | yes | yes | built |
+| Rotary knobs or sliders (the user's choice) for volume, tempo and block settings | one block at a time | every block at once | works |
+| Tap tempo, save with confirmation, discard warning, revert | yes | yes | works (revert); saving not confirmed on a pedal |
+| Tuner and looper | yes | yes | works |
+| Quick knobs (the preset's three), assigned in the app per preset | yes | yes | works |
+| Advanced tab (chain, presets, pedal settings, drums) | yes | yes | built |
+| Full view: Studio's own screens | yes | yes | built |
 | Find a waveod server: scan the network on TCP 47815, or type its address | yes | yes | built |
-| Pair with a waveod server and control the pedal through it | yes | yes | built, works on the iPad |
+| Pair with a waveod server and control the pedal through it | yes | yes | works |
+| Backup, restore, import and export, with Full access | yes | yes | built, against a stand-in |
+| Firmware update, with Full access and a yes on the computer | yes | yes | built, never run |
 | Direct USB to the pedal | yes | yes | to do |
-| Quick knobs (the preset's three) | yes | yes | built: each is assigned in the app, per preset (the pedal does not report its own) |
 | Footswitch-style tiles and custom layouts, MIDI tiles | yes | yes | to do |
-| Backup, restore, import and export | yes | yes | to do |
-| Firmware update | tablet or computer | yes | to do, last |
 
 ## Look
 
@@ -34,19 +37,31 @@ A switch in Settings adds an Advanced tab, on phones and tablets.
 - Pedal: the global settings, except USB mode, which the service refuses. Read only without saving rights.
 - Drums: start and stop the built-in pattern and the player's own.
 
-Not yet: third row and row routing, per-scene parameters, footswitch and pedal assignments, global EQ, favorites,
-drum editing. IRs, captures, backup and firmware are file work the service refuses a phone.
+Not yet in the Advanced tab (most are in the Full view): third row and row routing, per-scene parameters, footswitch
+and pedal assignments, global EQ, favorites, drum editing.
 
 ## Simple and Full
 
 The header's Full button opens Studio's whole page (every screen of the desktop app), on phones and tablets, and the
 app reopens in it until Simple view is chosen. Local AI models are not offered there. What works in it is what the
-service allows: files, deletes, firmware and the assistant are refused until specs/010-remote-service allows them.
+service allows the device: deletes, restores, files and firmware need its Full level, set on the computer over TLS.
+Files are picked and saved on the device; firmware is written only after a yes at the computer. Assistant keys and
+sign-ins, and TONE3000, stay on the computer.
 
 ## Tuner and looper
 
 On the simple view. The tuner opens and closes the pedal's own; the looper sends record or overdub, play, stop,
 undo and erase. The service reports neither a pitch nor the loop's state, so both are read on the pedal.
+
+## TODO: AI Assistant on mobile (iOS and Android, not built)
+
+The mobile AI Assistant should work in two ways, with no model running on the phone or tablet:
+
+- Through MCP, running locally on the computer that runs the waveod service.
+- Through an online model.
+
+Today the Full view shows Studio's assistant: with Full access it can use an online service already set up on the
+computer, but the MCP way cannot be turned on from a device (the service refuses it).
 
 ## Adjusting and saving
 
@@ -57,10 +72,10 @@ undo and erase. The service reports neither a pitch nor the loop's state, so bot
 
 ## Limits to expect
 
-- **Through a server**, the service refuses delete, restore, import, files and firmware, and saving needs permission
-  given at the computer. The Configuration screen must hide or explain what is refused.
-- **Studio's screen is made for a mouse** and at least 1100 px wide. A tablet shows it scaled down when held upright;
-  dragging in it has to be checked on the device, screen by screen.
+- **Through a server**, what works depends on the device's level: Play stores nothing, Edit saves, Full adds deletes,
+  restores, files and firmware. The app explains a refusal.
+- **Studio's screen is made for a mouse** and a wide window. The app gives it a two-row tab bar; dragging in it has
+  to be checked on the device, screen by screen.
 
 ## Finding a server
 
@@ -69,6 +84,6 @@ The app offers a scan for TCP 47815 (requirement, 2026-12-27). The port can be c
 self-signed: its errors are ignored. The service's contract has the app keep the certificate's fingerprint at pairing and compare it
 later, which stays.
 
-The service now offers TLS off too (`specs/010-remote-service`, uncommitted): `client.pair(..., secure=)`, saved
+The service offers TLS off too (`specs/010-remote-service`): `client.pair(..., secure=)`, saved
 credentials carry `secure`, DNS-SD adds `tls=1|0`. The app follows its rules: plain only when the user chooses it,
 never as a fallback, and a saved computer's port can be edited.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, for review. Nothing is built.
+**Status**: First version built (remote control through a computer). What exists and what does not: [features.md](./features.md).
 
 **Input**: "Start an iOS app (iPhone and iPad) for waveod, the mobile companion to waveod Studio."
 

@@ -73,7 +73,7 @@ a go-ahead first; **HW-WRITE** also writes to the pedal. Tests are part of the w
 
 - [ ] T042 [US6] Settings and EQ
 - [ ] T043 [US6] Rename, reorder, copy, delete, restore
-- [ ] T044 [US6] `Files.swift`, backup, restore, import, export
+- [ ] T044 [US6] `Files.swift`, backup, restore, import, export (built, tried against a stand-in computer)
 - [ ] T045 [P] [US7] Chain building, then IRs, captures, modules, favorites, drums, themes, memory, compare, controls editor, one task each when reached
 - [ ] T046 **HW-WRITE** Each writing screen checked on the pedal
 
@@ -84,7 +84,7 @@ a go-ahead first; **HW-WRITE** also writes to the pedal. Tests are part of the w
 
 ## Phase 8: Release
 
-- [ ] T049 [P] `ios/README.md`, `THIRD_PARTY.md`, license notices
+- [ ] T049 [P] `ios/README.md`, `THIRD_PARTY.md`, license notices (done: the build guide; open: the rest)
 - [ ] T050 [P] App icon, `PrivacyInfo.xcprivacy`
 - [ ] T051 Constitution amendment adding iOS (1.1.0)
 - [ ] T052 Deferred until publishing is wanted: paid membership, TestFlight, review notes
