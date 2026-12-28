@@ -13,3 +13,11 @@ scroll on screen.
 - Display: scroll a name only when it does not fit.
 - Compatibility: an older waveod would likely cut a longer name to 10 characters. Check this, and check the
   protocol and the original's preset converters for the same limit.
+
+## Mobile apps: other options are locked when the advanced view has no pedal
+
+In the advanced view, when the app is not connected to the pedal, it does not allow other options to be selected.
+
+## Mobile apps: more than one remote pairing
+
+Remote pairing only keeps a single remote. It should allow several, with only one of them active at a time.
