@@ -5,6 +5,7 @@
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
   import { reamp } from '../lib/reamp.svelte';
+  import { inMobileApp } from '../lib/api';
   import { meters, METERS_PROTOCOL } from '../lib/meters.svelte';
   import Icon from './Icon.svelte';
 
@@ -44,7 +45,7 @@
   const tone = $derived(!l || l.phase === 'starting' || l.phase === 'searching' ? 'look' : connected ? 'ok' : 'bad');
 </script>
 
-<footer class="status" aria-label={t('status.aria')}>
+<footer class={['status', { mobile: inMobileApp }]} aria-label={t('status.aria')}>
   <span class={['item main', { ok: tone === 'ok', bad: tone === 'bad', look: tone === 'look' }]}>
     <span class="dot"></span>{state}
   </span>
@@ -100,6 +101,8 @@
     white-space: nowrap;
     overflow: hidden;
   }
+  /* inside the mobile app: a second line rather than a cut off end */
+  .status.mobile { flex-wrap: wrap; height: auto; min-height: 32px; padding: 6px 20px; row-gap: 8px; }
   .item { display: flex; align-items: center; gap: 7px; }
   .main { color: var(--second); }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--edge); }
