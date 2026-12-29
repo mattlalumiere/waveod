@@ -15,7 +15,7 @@ waveod applies the same operations with `waveod-tests --irfs-apply IN OPS OUT`. 
      whose blocks waveod's slots must never take); both must end the same, and slots 11..24 (their entries and
      their data) must come out of the original untouched. (Slots 25..33 live in another area, which the original
      never reads.)
-  5. user IRs deleted by waveod (protocol 31): the original mounts the result and writes over it.
+  5. user IRs deleted by waveod (protocol 32): the original mounts the result and writes over it.
 Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
 """
 import argparse
