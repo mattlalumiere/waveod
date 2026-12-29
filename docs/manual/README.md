@@ -18,6 +18,7 @@ in any order. [Versão em português](pt-br/README.md).
 | [11. Drum machine](11-drums.md) | Rhythms to play along with |
 | [12. Global settings](12-global.md) | Settings for the whole pedal, the volume of each jack, the output EQ, the latency test |
 | [13. Capture](13-capture.md) | Copying the sound of your own amp or pedal into a preset |
+| [14. Playing along with a song](14-backing-track.md) | A song from your computer on the pedal's outputs, outside the effects (waveod Studio) |
 
 ## The PC app
 

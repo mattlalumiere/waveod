@@ -18,6 +18,7 @@ qualquer ordem. [English version](../README.md).
 | [11. Bateria eletrônica](11-drums.md) | Ritmos para tocar junto |
 | [12. Configurações globais](12-global.md) | Ajustes da pedaleira inteira, o volume de cada jack, o EQ geral, o teste de latência |
 | [13. Captura](13-capture.md) | Copiar o som do seu próprio amplificador ou pedal para um preset |
+| [14. Tocando junto com uma música](14-backing-track.md) | Uma música do computador nas saídas do pedal, fora dos efeitos (waveod Studio) |
 
 ## Os textos da tela estão em inglês
 

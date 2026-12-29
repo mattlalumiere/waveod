@@ -146,6 +146,16 @@ SUBJECTS = {
         **_plain(LIVE, 'perf_bench', protocol=11),
         **_plain(LOCAL, 'pick_bench_module', 'bench_module', 'bench_stamp'),
     },
+    'Backing track': {
+        **_plain(LOCAL, 'songs', 'song_open', 'song_info', 'song_begin', 'song_chunk', 'song_end', 'song_delete', 'song_import',
+                 'song_import_read', 'song_import_done', 'song_state', 'song_seek', 'song_settings', 'song_parts',
+                 'song_access', 'song_split', 'song_split_cancel', 'separator_info', 'separator_cancel',
+                 'separator_terms'),
+        **_plain(LIVE, 'song_play', 'song_stop'),
+        'separator_install': (NET, ASK, 0, 'Downloads and installs on this computer the tool that splits songs, and a '
+                              'model.'),
+        'separator_remove': (LOCAL, ASK, 0, 'Deletes what the separation setup installed.'),
+    },
     'Re-amp and level volumes': {
         **_plain(LOCAL, 'reamp_state', 'reamp_info', 'reamp_begin', 'reamp_chunk', 'reamp_end', 'reamp_seek',
                  'reamp_region', 'reamp_gain', 'level_plan', 'level_undo_info'),

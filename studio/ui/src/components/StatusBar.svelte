@@ -5,6 +5,7 @@
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
   import { reamp } from '../lib/reamp.svelte';
+  import { backing } from '../lib/backing.svelte';
   import { meters, METERS_PROTOCOL } from '../lib/meters.svelte';
   import Icon from './Icon.svelte';
 
@@ -26,6 +27,9 @@
     meters.start();
     return () => meters.stop();
   });
+  // the backing track is watched once Studio answers: a song plays with the overlay closed, and other programs ask
+  // the window to read files
+  $effect(() => { if (l) backing.start(); });
   const SEGS = Array.from({ length: 24 }, (_, k) => k);     // 2 dB each, -48..0 dBFS (top_bar.c)
   // as the pedal's top bar: IN, PRESET (the preset's RMS before MASTER, from a firmware that sends it), OUT
   const LEVELS = [{ name: 'IN', i: 0 }, { name: 'PRESET', i: 1 }, { name: 'OUT', i: 2 }];
@@ -78,12 +82,25 @@
       {/if}
     </span>
   {/if}
-  <button class={['reamp', { on: reamp.playing, open: reamp.open }]} onclick={() => reamp.toggle()}
+  <span class="tools">
+  <button class={['reamp', { on: backing.playing, open: backing.open }]} onclick={() => backing.toggle()}
+          aria-expanded={backing.open} title={t('backing.button_title')}>
+    <Icon name={backing.playing ? 'play' : 'file'} size={13} stroke={2.2} />
+    {t('backing.button')}
+    {#if backing.playing && backing.song?.name}<span class="what">{backing.song.name}</span>{/if}
+  </button>
+  {#if backing.playing}
+    <button class="reamp stopsong" onclick={() => void backing.stop()} aria-label={t('backing.stop')} title={t('backing.stop')}>
+      <Icon name="stop" size={13} stroke={2.2} />
+    </button>
+  {/if}
+  <button class={['reamp', { on: reamp.playing, open: reamp.open }]} onclick={() => { backing.close(); reamp.toggle(); }}
           aria-expanded={reamp.open} title={t('reamp.button_title')}>
     <Icon name={reamp.playing ? 'play' : 'loop'} size={13} stroke={2.2} />
     {t('reamp.button')}
     {#if reamp.playing && reamp.info?.name}<span class="what">{reamp.info.name}</span>{/if}
   </button>
+  </span>
 </footer>
 
 <style>
@@ -125,8 +142,9 @@
   .sep { color: var(--faint); }
   .val.amber { color: var(--accent); }
   .val.red { color: var(--error); }
+  .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .reamp {
-    display: flex; align-items: center; gap: 6px; height: 24px; margin-left: auto; padding: 0 10px; border-radius: 12px;
+    display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px;
     font: 500 13px/1 var(--f-display); color: var(--second);
   }
   .reamp:hover, .reamp.open { background: var(--surface); color: var(--primary); }

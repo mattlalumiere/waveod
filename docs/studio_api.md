@@ -1250,6 +1250,213 @@ bench.stamp: the page watches a module's file with it (no pedal involved)
 - Effect: computer.
 - Returns `number`.
 
+## Backing track
+
+### `songs()`
+
+the songs kept, dict(songs=[dict(id, name, frames, parts, bytes)], total (bytes))
+
+- Effect: computer.
+- Returns `SongList`.
+
+### `song_open(id)`
+
+one song with its parts and waveform, loaded in the player (another one playing stops): dict(id, name,
+frames, rate, gain_db, region, repeat, parts=[dict(key, name, out, gain_db, solo)], model, bytes, overview)
+
+- Effect: computer.
+- Returns `Song`.
+- Raises `py.backing_no_song`.
+
+### `song_info()`
+
+the song loaded, as song_open() gives it, without loading anything: None when there is none
+
+- Effect: computer.
+- Returns `Song | null`.
+
+### `song_begin(name, frames, part_of=None)`
+
+a decoded file on its way: `frames` frames of 16-bit stereo at 44.1 kHz follow in song_chunk(). Several
+files make one song with a part each: part_of=dict(name (the song's), files=[dict(name, frames)], pad), and
+one song_begin .. song_end per file, in that order. dict(differ): the files' names when their lengths differ
+and pad is not set, and then nothing was started
+
+- Effect: computer.
+- Returns `{ differ: string[] }`.
+- Raises `py.backing_disk`.
+
+### `song_chunk(data)`
+
+the next samples of the file song_begin() announced, base64 of little-endian 16-bit, left and right in
+turn
+
+- Effect: computer.
+- Returns `null`.
+- Raises `py.backing_bad_data`, `py.backing_disk`.
+
+### `song_end()`
+
+the file is complete: None while more files of the song are to come, else dict(id) of the new song
+
+- Effect: computer.
+- Returns `{ id: string } | null`.
+- Raises `py.backing_bad_data`, `py.backing_disk`.
+
+### `song_delete(ids)`
+
+the songs' folders removed (never the files they were opened from): songs() afterwards
+
+- Effect: computer.
+- Returns `SongList`.
+- Raises `py.backing_disk`.
+
+### `song_import(path)`
+
+the Studio window reads and decodes the audio file at `path` (absolute): the new song's id
+
+- Effect: computer.
+- Returns `string`.
+- Raises `py.backing_bad_path`, `py.backing_file_big`, `py.backing_import_busy`, `py.backing_import_failed`, `py.backing_import_timeout`, `py.backing_not_audio`, `py.no_window`.
+
+### `song_import_read(token, offset)`
+
+for the window: the file song_state() says is wanted, from `offset`: dict(data (base64), more)
+
+- Effect: computer.
+- Returns `{ data: string; more: boolean }`.
+- Raises `py.backing_bad_data`, `py.backing_disk`.
+
+### `song_import_done(token, id='', error='')`
+
+for the window: the wanted file became song `id`, or could not be read (error)
+
+- Effect: computer.
+- Returns `null`.
+- Raises `py.backing_bad_data`.
+
+### `song_state()`
+
+read while playing: dict(available, id (the song loaded), status ('stopped', 'playing', 'paused'),
+playing, pos (frames), peak (0..1), reason (why it stopped by itself), rev (changes with the songs and their
+settings), access (other programs may call), wanted (a file for the window to read, or None))
+
+- Effect: computer.
+- Returns `SongState`.
+
+### `song_seek(pos)`
+
+moves within the passage (the whole song when none is marked): song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+
+### `song_settings(gain_db=None, region=None, repeat=None)`
+
+the loaded song's level (-40..0 dB), marked passage ([start, end] in frames, at least 1 s; the whole song
+unmarks it) and whether the passage repeats, kept with the song: song_open()'s answer
+
+- Effect: computer.
+- Returns `Song`.
+- Raises `py.backing_disk`, `py.backing_empty`.
+
+### `song_parts(changes)`
+
+which parts of the loaded song are left out, their levels (-40..6 dB) and which are heard alone, heard
+at once: changes=[dict(key, out?, gain_db?, solo?)]. song_open()'s answer
+
+- Effect: computer.
+- Returns `Song`.
+- Raises `py.backing_bad_part`, `py.backing_disk`, `py.backing_empty`.
+
+### `song_access(on)`
+
+lets other programs on this computer, run by the same user, list, load, play and set up songs; off until
+switched on, and kept: whether it is on
+
+- Effect: computer.
+- Returns `boolean`.
+- Raises `py.backing_refused`.
+
+### `song_split(id, model=None)`
+
+split the song into parts with `model` (the preferred installed one when not given), in the background:
+song_state().split follows it (dict(id, model, progress 0..1, state ('running', 'done', 'failed',
+'cancelled'), error)). The song is as before until every part is there. song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+- Raises `py.backing_disk`, `py.backing_split_busy`, `py.backing_split_failed`, `py.backing_split_files`, `py.backing_split_missing`.
+
+### `song_split_cancel()`
+
+stops the split under way, leaving the song as it was: song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+
+### `separator_info()`
+
+the add-on that splits songs: dict(reason ('' when it runs here, else 'platform' or 'macos'), engine (its
+name), runtime (installed), present (it takes disk space), free (bytes), min_macos, terms (the publisher's own
+statement), models=[dict(id, parts, size (of the model file), revision, publisher, download, disk (bytes still
+to take), accept (what separator_install must be given), installed)], job (the install under way or last
+ended: dict(model, step ('uv', 'python', 'packages', 'model', 'check'), done, total (bytes, 0 = unknown), state
+('running', 'done', 'failed', 'cancelled'), error) or None))
+
+- Effect: computer.
+- Returns `SeparatorInfo`.
+
+### `separator_cancel()`
+
+stops the install; what was downloaded stays and is taken up next time: separator_info()
+
+- Effect: computer.
+- Returns `SeparatorInfo`.
+
+### `separator_terms(model='')`
+
+opens in the computer's browser the publisher's statement on the models' licence, or `model`'s own page
+
+- Effect: computer.
+- Returns `null`.
+
+### `song_play(on)`
+
+starts or pauses the loaded song; re-amping or a level measurement under way is stopped first (the answer's
+`notice` says so): song_state() and notice
+
+- Effect: live, not stored.
+- Returns `SongState`.
+- Raises `py.backing_empty`, `py.backing_levelling_busy`, `py.backing_updating`.
+
+### `song_stop()`
+
+stops and returns to the passage's start: song_state()
+
+- Effect: live, not stored.
+- Returns `SongState`.
+
+### `separator_install(model, accept)`
+
+download and install what `model` needs, in the background; separator_info() follows it. Refused unless
+`accept` is the one separator_info() gives for that model, whose terms the person was shown
+
+- Effect: network.
+- Downloads and installs on this computer the tool that splits songs, and a model.
+- Returns `SeparatorInfo`.
+- Raises `py.backing_setup_accept`, `py.backing_split_busy`.
+
+### `separator_remove(keep_songs=True)`
+
+deletes what Studio installed for splitting. Songs and their parts stay, unless keep_songs is false, which
+deletes the songs that were split: separator_info()
+
+- Effect: computer.
+- Deletes what the separation setup installed.
+- Returns `SeparatorInfo`.
+- Raises `py.backing_disk`, `py.backing_split_busy`.
+
 ## Re-amp and level volumes
 
 ### `reamp_state()`
@@ -1325,7 +1532,8 @@ the last levelling written (dict(created, count)) or None
 
 ### `reamp_play(on)`
 
-the loop on or off; the chain's output is metered while it plays (an error there only shows in out)
+the loop on or off; a song playing is stopped first, and the chain's output is metered while the loop
+plays (an error there only shows in out)
 
 - Effect: live, not stored.
 - Returns `ReampState`.

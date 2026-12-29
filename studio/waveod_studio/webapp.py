@@ -36,6 +36,7 @@ from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio.api.assistant import AssistantOps
+from waveod_studio.api.backing import BackingOps
 from waveod_studio.api.local_model import LocalModelOps
 from waveod_studio.assistant.local import SERVER as LOCAL_SERVER
 from waveod_studio.api.drums import DrumOps
@@ -59,6 +60,7 @@ NEEDS = 8                                           # the protocol of the chain 
 SEARCH_S, RETRY_S, WATCH_S = 1.5, 3.0, 2.0         # looking for the pedal; a port that failed; a connected one
 LOST = 'py.link_lost'                               # the catalog's key: the message in the language of the moment
 LOG_DIR = paths.data_dir()
+LEVEL_WAIT_S = 30                                   # a level measurement given up for a song: its preset under way
 
 
 def msg(key, **params):
@@ -369,7 +371,7 @@ def pack_choices(choices):
 
 
 class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, ThemeOps, AssistantOps,
-          LocalModelOps):
+          LocalModelOps, BackingOps):
     """What the page may call (docs/studio_api.md). Public methods, the inherited ones included, are exposed to
     JavaScript; they return plain data or raise with a message for the user. The subjects are in api/; here are the
     connection and the operations not moved there yet."""
@@ -398,6 +400,10 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
+        self._level_yield = False                   # a song was asked for: the measurement does not restart the loop
+        self._level_done = threading.Event()
+        self._sound_lock = threading.RLock()        # one of re-amping, a song, a measurement sends sound at a time
+        self._backing_init(os.path.join(LOG_DIR, 'backing'))
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
         self._erased = None                         # (index, the preset's bytes): the last preset deleted (undo_erase)
         self._release = None                        # the latest release update_check found (updates.latest)
@@ -546,6 +552,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
                 pedal.close()
             except Exception:                       # noqa: BLE001 - its handles may be gone with the device
                 pass
+        self._song.stop_with(tr('py.backing_lost'))  # a song is never sent to a pedal that went away
         self._sticky = why
         self._set('searching', msg(why))
         self._wake.set()
@@ -971,6 +978,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
         self._updating, self._cancel_update = True, False
+        self._song.stop_with(tr('py.backing_by_update'))
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
         if pedal is not None:
@@ -1425,8 +1433,12 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         return self._reamp.end()
 
     def reamp_play(self, on):
-        """the loop on or off; the chain's output is metered while it plays (an error there only shows in out)"""
-        st = self._reamp.play(bool(on))
+        """the loop on or off; a song playing is stopped first, and the chain's output is metered while the loop
+        plays (an error there only shows in out)"""
+        with self._sound_lock:
+            if on and self._reamp.loaded:
+                self._song.stop_with(tr('py.backing_by_reamp'))
+            st = self._reamp.play(bool(on))
         if not self._levelling:
             if st['playing'] and not self._capture.running:
                 try:
@@ -1456,8 +1468,12 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             self._progress = dict(label=label + (' · ' + what if what else ''), done=done, total=total,
                                   unit='presets', cancel=True, task='level')
         prog(0, len(idx))
-        was = self._reamp.state()['playing']
-        self._levelling = True
+        with self._sound_lock:
+            self._song.stop_with(tr('py.backing_by_level'))
+            was = self._reamp.state()['playing']
+            self._level_yield = False
+            self._level_done.clear()
+            self._levelling = True
         try:
             return self._call(lambda p: LV.measure(p, self._reamp, self._capture, idx, prog,
                                                    lambda: self._cancel_task, discard=bool(discard)))
@@ -1466,10 +1482,32 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         finally:
             self._levelling = False
             self._progress = None
-            if was:
-                self.reamp_play(True)
-            else:
+            with self._sound_lock:
+                if was and not self._level_yield:
+                    self.reamp_play(True)
+                else:
+                    self._capture.close()
+            self._level_done.set()
+
+    # ------------------------------------------------------------------ the backing track (api/backing.py)
+    def _play_alone(self, play):
+        """play() with re-amping and a level measurement stopped first: what was stopped, in words"""
+        notice = ''
+        if self._updating:
+            raise RuntimeError(tr('py.backing_updating'))
+        if self._levelling:
+            self._level_yield = True
+            self._cancel_task = True
+            if not self._level_done.wait(LEVEL_WAIT_S):
+                raise RuntimeError(tr('py.backing_levelling_busy'))
+            notice = tr('py.backing_stopped_level')
+        with self._sound_lock:
+            if self._reamp.state()['playing']:
+                self._reamp.play(False)
                 self._capture.close()
+                notice = notice or tr('py.backing_stopped_reamp')
+            play()
+        return notice
 
     def level_apply(self, changes, discard=False):
         """changes [{index, volume}] written into the stored presets; the old volumes kept for level_undo(): the
@@ -1508,6 +1546,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         self._ai_door(False)                        # the assistant app's door closes with the Studio
         self._lm_cancel = True
         LOCAL_SERVER.stop()                         # and so does the local model's server
+        self._song_close()                          # and the backing track's, with its player
         self._reamp.close()
         self._capture.close()
         self._closing = True
@@ -1595,6 +1634,7 @@ def main(argv=None):
     api = Api(a.emu, a.port)
     LOCAL_SERVER.stop_on_signals()
     api._ai_resume()
+    api._song_resume()
     window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=api, width=1440,
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window

@@ -617,6 +617,85 @@ export interface LevelResult { rows: LevelRow[]; loop: number; window: number; c
 export interface LevelPlan { loop: number; window: number; total: number }   // seconds
 export interface LevelUndo { created: string; count: number }
 
+/** the backing track (waveod_studio/api/backing.py): a song played on the pedal outside its effects */
+export interface SongEntry { id: string; name: string; frames: number; parts: number; bytes: number }
+export interface SongList { songs: SongEntry[]; total: number }
+export interface SongPart {
+  key: string;                // 'drums', 'bass'... or 'file<n>' for a loaded file
+  name: string;               // the file's name for loaded files
+  out: boolean;               // left out
+  gain_db: number;
+  solo: boolean;              // heard alone (not kept)
+}
+export interface Song {
+  id: string;
+  name: string;
+  frames: number;
+  rate: number;
+  gain_db: number;
+  region: [number, number];   // the marked passage (the whole song when unmarked)
+  repeat: boolean;
+  parts: SongPart[];
+  model: string;
+  bytes: number;
+  overview: [number, number][];
+}
+export interface SongWanted { token: string; name: string; size: number }
+export interface SongState {
+  available: boolean;         // the computer can play to the pedal (sounddevice installed)
+  id: string;                 // the song loaded ('' when none)
+  status: 'stopped' | 'playing' | 'paused';
+  playing: boolean;
+  pos: number;                // the frame playing (44.1 kHz)
+  peak: number;               // 0..1 of USB full scale
+  reason: string;             // why it stopped by itself ('' when it did not)
+  rev: number;                // changes with the songs and their settings
+  access: boolean;            // other programs may call
+  wanted: SongWanted | null;  // a file for the window to read (song_import)
+  split: SplitJob | null;     // the split under way or last ended
+  notice?: string;            // what a play stopped, in words
+}
+export interface SplitJob {
+  id: string;                 // the song
+  model: string;
+  progress: number;           // 0..1
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  error: string;
+}
+export interface SeparatorModel {
+  id: string;
+  parts: string[];            // the keys it splits into
+  size: number;               // of the model file, bytes
+  revision: string;
+  publisher: string;
+  download: number;           // bytes still to fetch, the tool's included
+  disk: number;               // bytes it will take
+  accept: string;             // what separatorInstall must be given
+  installed: boolean;
+}
+export interface SetupJob {
+  model: string;
+  step: 'uv' | 'python' | 'packages' | 'model' | 'check';
+  done: number;
+  total: number;              // 0: unknown
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  error: string;
+}
+export interface SeparatorInfo {
+  reason: '' | 'platform' | 'macos';   // why it does not run here
+  engine: string;
+  runtime: boolean;           // the tool is installed
+  present: boolean;           // it takes disk space
+  free: number;
+  min_macos: number;
+  terms: string;
+  models: SeparatorModel[];
+  job: SetupJob | null;
+}
+export interface SongSettings { gain_db?: number; region?: [number, number]; repeat?: boolean }
+export interface PartChange { key: string; out?: boolean; gain_db?: number; solo?: boolean }
+export interface SongGroup { name: string; files: { name: string; frames: number }[]; pad: boolean }
+
 export interface ReampInfo extends ReampState {
   name: string;         // '' when nothing is loaded
   frames: number;

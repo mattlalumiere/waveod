@@ -1,0 +1,85 @@
+{
+ "uv": {
+  "version": "0.14.0",
+  "assets": {
+   "darwin-arm64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
+    "size": 14761448,
+    "sha256": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+   },
+   "darwin-x64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz",
+    "size": 17705571,
+    "sha256": "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45"
+   },
+   "win32-x64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+    "size": 15809813,
+    "sha256": "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f"
+   }
+  }
+ },
+ "python": "3.12.16",
+ "notice": "https://github.com/adefossez/demucs#license",
+ "engines": {
+  "torch": {
+   "name": "PyTorch",
+   "platforms": {
+    "darwin-arm64": {
+     "lock": "torch-darwin-arm64.txt",
+     "min_macos": 14,
+     "download": 184270084,
+     "disk": 800000000
+    },
+    "darwin-x64": {
+     "lock": "torch-darwin-x64.txt",
+     "min_macos": 11,
+     "download": 225106149,
+     "disk": 1000000000
+    },
+    "win32-x64": {
+     "lock": "torch-win32-x64.txt",
+     "min_macos": 0,
+     "download": 200811914,
+     "disk": 1000000000
+    }
+   }
+  }
+ },
+ "models": [
+  {
+   "id": "htdemucs_6s",
+   "parts": [
+    "vocals",
+    "drums",
+    "bass",
+    "guitar",
+    "piano",
+    "other"
+   ],
+   "repo": "adefossez/HTDemucs-6s",
+   "revision": "3c5ee475be622df764938de97e4281a7b07ffa58",
+   "file": {
+    "name": "5c90dfd2.safetensors",
+    "size": 54885744,
+    "sha256": "d2a1745f0744721f6b8ca5bf469b67c651ea5ed1b52998cab033b2158609d411"
+   }
+  },
+  {
+   "id": "htdemucs",
+   "parts": [
+    "vocals",
+    "drums",
+    "bass",
+    "other"
+   ],
+   "repo": "adefossez/HTDemucs",
+   "revision": "cbc8a9b1a87023b7fd74e7b3412e6321c0eab003",
+   "file": {
+    "name": "955717e8.safetensors",
+    "size": 84025440,
+    "sha256": "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd"
+   }
+  }
+ ]
+}

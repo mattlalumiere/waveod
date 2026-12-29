@@ -31,8 +31,23 @@ own terms:
 |---|---|---|
 | Python | the app's interpreter (PyInstaller) | PSF License |
 | pywebview | the window | BSD-3-Clause |
-| sounddevice, with PortAudio | Reamp and the preset levelling | MIT, MIT |
+| sounddevice, with PortAudio | Reamp, the preset levelling and the backing track | MIT, MIT |
 | the NAM -> Clone converter | `tools/clonefit` (with the NAM, Eigen and nlohmann parts above) | as above |
+
+## Downloaded on request by the backing track, not included
+
+Splitting a song is an add-on the person installs from waveod Studio after reading its terms. Studio ships none of
+these files; they come from their publishers (versions pinned in `studio/waveod_studio/backing/`).
+
+| Part | From | Licence |
+|---|---|---|
+| uv | github.com/astral-sh/uv | MIT or Apache-2.0 |
+| CPython (the build uv fetches) | github.com/astral-sh/python-build-standalone | PSF License |
+| Demucs 4.1.0 | PyPI | MIT |
+| PyTorch | PyPI | BSD-3-Clause |
+| NumPy and the other packages of `backing/locks/` | PyPI | each its own (BSD, MIT, Apache-2.0, MPL-2.0) |
+| `lameenc` (with LAME), a dependency of Demucs that splitting does not use | PyPI | LGPL |
+| Model files `htdemucs_6s`, `htdemucs` | huggingface.co/adefossez | **not clear**: the author says so, and that the six-part weights are probably CC BY-NC ([statement](https://github.com/adefossez/demucs#license)) |
 
 ## In fwports' download
 

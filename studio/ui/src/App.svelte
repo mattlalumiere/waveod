@@ -39,10 +39,12 @@
   import PackImport from './components/PackImport.svelte';
   import ControlsEditor from './components/ControlsEditor.svelte';
   import ReampPanel from './components/ReampPanel.svelte';
+  import BackingPanel from './components/BackingPanel.svelte';
   import LevelDialog from './components/LevelDialog.svelte';
   import CompareSheet from './components/CompareSheet.svelte';
   import { level } from './lib/level.svelte';
   import { reamp } from './lib/reamp.svelte';
+  import { backing } from './lib/backing.svelte';
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
   import { studio } from './lib/store.svelte';
@@ -152,6 +154,7 @@
   {#if level.open}<LevelDialog />{/if}
   {#if studio.comparing !== null}<CompareSheet />{/if}
   {#if reamp.open}<ReampPanel />{/if}
+  {#if backing.open}<BackingPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if updates.open && updates.release}<UpdateSheet />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}

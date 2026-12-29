@@ -19,10 +19,11 @@ import os
 import sys
 import threading
 
+from waveod_studio import audio
 from waveod_studio.i18n import tr
 
 RATE = 44100                    # the pedal's only rate
-CHANNELS = 4                    # the pedal's playback: 1 / 2 to the outputs, 3 into the chain, 4 unused
+CHANNELS = audio.CHANNELS       # the pedal's playback: 1 / 2 to the outputs, 3 into the chain, 4 unused
 CHANNEL = 2                     # playback 3 (from 0)
 MAX_SECONDS = 300
 MIN_REGION = RATE // 10         # the shortest loop, 0.1 s
@@ -32,20 +33,6 @@ LIMIT = 0.999                   # clip at USB full scale
 GAIN_DB = (-30.0, 12.0)
 BINS = 800                      # the waveform's overview
 DECAY = 0.85                    # the level meter's fall per block
-
-
-def _sd():
-    """the sounddevice module, or None when it (or PortAudio) is not installed"""
-    try:
-        import sounddevice
-        return sounddevice
-    except (ImportError, OSError):
-        return None
-
-
-def _host_api():
-    """the PortAudio host API that reaches the pedal without the system's mixer"""
-    return 'WDM-KS' if sys.platform == 'win32' else 'Core Audio' if sys.platform == 'darwin' else ''
 
 
 class Player:
@@ -71,8 +58,13 @@ class Player:
         if s is not None and not s.active and not self._error:
             self._error = tr('py.reamp_lost')
             self._close_stream()
-        return dict(available=_sd() is not None, playing=self._stream is not None, pos=self._pos,
+        return dict(available=audio.module() is not None, playing=self._stream is not None, pos=self._pos,
                     level=round(self._level, 4), error=self._error)
+
+    @property
+    def loaded(self):
+        self._restore()
+        return len(self._mono) > 0
 
     def info(self):
         """the loaded file: dict(name, frames, rate, start, end, gain_db, peak, overview = [[min, max] x BINS])"""
@@ -138,14 +130,10 @@ class Player:
             return self.state()
         if not len(self._mono):
             raise RuntimeError(tr('py.reamp_empty'))
-        sd = _sd()
+        sd = audio.module()
         if sd is None:
             raise RuntimeError(tr('py.reamp_no_audio'))
-        dev = self._find(sd)
-        if dev is None:                             # plugged in after PortAudio listed the devices: list again
-            sd._terminate()
-            sd._initialize()
-            dev = self._find(sd)
+        dev = audio.output(sd)
         if dev is None:
             raise RuntimeError(tr('py.reamp_no_port'))
         self._error = ''
@@ -195,16 +183,6 @@ class Player:
             except Exception:                       # noqa: BLE001 - gone with the device
                 pass
         self._level = 0.0
-
-    @staticmethod
-    def _find(sd):
-        want = _host_api()
-        apis = sd.query_hostapis()
-        for i, d in enumerate(sd.query_devices()):
-            if (d['max_output_channels'] >= CHANNELS and 'matribox' in d['name'].lower()
-                    and want in apis[d['hostapi']]['name']):
-                return i
-        return None
 
     def _callback(self, outdata, frames, time_info, status):
         seg = self._take(frames)

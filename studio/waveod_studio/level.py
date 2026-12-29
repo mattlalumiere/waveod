@@ -24,6 +24,7 @@ import os
 import threading
 import time
 
+from waveod_studio import audio
 from waveod_studio import reamp as RP
 from waveod_studio import wvpreset as WP
 from waveod_studio.i18n import tr
@@ -156,7 +157,7 @@ class Capture:
         """open the pedal's recording (an error is kept for state() and raised)"""
         if self._stream is not None:
             return
-        sd = RP._sd()
+        sd = audio.module()
         if sd is None:
             raise LevelError(tr('py.reamp_no_audio'))
         dev = self._find(sd)
@@ -268,7 +269,7 @@ class Capture:
 
     @staticmethod
     def _find(sd):
-        want = RP._host_api()
+        want = audio.host_api()
         apis = sd.query_hostapis()
         for i, d in enumerate(sd.query_devices()):
             if (d['max_input_channels'] >= REC_CHANNELS and 'matribox' in d['name'].lower()

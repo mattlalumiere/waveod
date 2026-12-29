@@ -15,6 +15,7 @@ import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
+  Song, SongGroup, SeparatorInfo, SplitJob, SongList, SongSettings, SongState, PartChange,
   Favorite, Release, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol,
 } from './types';
 import data from './demo.json';
@@ -141,6 +142,22 @@ const WV_ITEMS: WvlibItem[] = [
     createdAt: '2026-12-06T12:00:00.000Z',
     download: '/api/fx/clone-demo/download',
   },
+];
+
+/** the demonstration's songs: made-up waveforms, one split in parts */
+function demoSong(id: string, name: string, frames: number, parts: { key: string; name: string }[]): Song {
+  const overview = Array.from({ length: 800 }, (_, i): [number, number] => {
+    const v = 0.15 + 0.6 * Math.abs(Math.sin(i / 37 + name.length) * Math.cos(i / 11)) * Math.min(1, i / 20, (799 - i) / 40);
+    return [-v, v];
+  });
+  return { id, name, frames, rate: 44100, gain_db: -12, region: [0, frames], repeat: false, model: '', overview,
+           parts: parts.map((p) => ({ ...p, out: false, gain_db: 0, solo: false })),
+           bytes: frames * 4 * (parts.length + 1) };
+}
+const demoSongs = () => [
+  demoSong('demo1', 'Slow blues in A', 44100 * 214,
+           ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'].map((key) => ({ key, name: '' }))),
+  demoSong('demo2', 'Practice loop 92 bpm', 44100 * 63, []),
 ];
 
 export class DemoBackend implements Backend {
@@ -1645,6 +1662,176 @@ export class DemoBackend implements Backend {
   async reampGain(db: number) {
     this.ra.gain = Math.min(12, Math.max(-30, db));
     return this.reampState();
+  }
+
+  // ---------------------------------------------------------------- the backing track (a made-up song; no sound)
+  private bt = { songs: demoSongs(), id: '', status: 'stopped' as SongState['status'], pos0: 0, at: 0, rev: 0, access: false,
+                 upload: null as null | { name: string; frames: number; group: SongGroup | null; index: number } };
+
+  private btSong(id = this.bt.id): Song {
+    const s = this.bt.songs.find((x) => x.id === id);
+    if (!s) throw new Error(t('py.backing_no_song'));
+    return s;
+  }
+  private btPos() {
+    const b = this.bt;
+    if (b.status !== 'playing') return b.pos0;
+    const s = this.btSong(), [a, z] = s.region;
+    const run = b.pos0 - a + Math.floor(((performance.now() - b.at) / 1000) * 44100);
+    if (!s.repeat && run >= z - a) {
+      b.status = 'stopped';
+      return (b.pos0 = a);
+    }
+    return a + (run % (z - a));
+  }
+
+  async songs(): Promise<SongList> {
+    const songs = this.bt.songs.map((s) => ({ id: s.id, name: s.name, frames: s.frames, parts: s.parts.length, bytes: s.bytes }));
+    return { songs, total: songs.reduce((n, s) => n + s.bytes, 0) };
+  }
+  async songOpen(id: string): Promise<Song> {
+    const s = this.btSong(id);
+    if (this.bt.id !== id) {
+      for (const p of s.parts) p.solo = false;
+      Object.assign(this.bt, { id, status: 'stopped', pos0: s.region[0], rev: this.bt.rev + 1 });
+    }
+    return structuredClone(s);
+  }
+  async songInfo(): Promise<Song | null> {
+    return this.bt.id ? structuredClone(this.btSong()) : null;
+  }
+  async songDelete(ids: string[]) {
+    this.bt.songs = this.bt.songs.filter((s) => !ids.includes(s.id));
+    if (ids.includes(this.bt.id)) Object.assign(this.bt, { id: '', status: 'stopped', pos0: 0 });
+    this.bt.rev++;
+    return this.songs();
+  }
+  async songBegin(name: string, frames: number, partOf: SongGroup | null) {
+    const u = this.bt.upload;
+    if (u?.group && partOf) return { differ: [] };
+    const longest = Math.max(frames, ...(partOf?.files.map((f) => f.frames) ?? []));
+    const differ = partOf && !partOf.pad ? partOf.files.filter((f) => f.frames !== longest).map((f) => f.name) : [];
+    if (!differ.length) this.bt.upload = { name: partOf?.name ?? name.replace(/\.[^.]*$/, ''), frames: longest, group: partOf, index: 0 };
+    return { differ };
+  }
+  async songChunk() {}
+  async songEnd() {
+    const u = this.bt.upload;
+    if (!u) throw new Error(t('py.backing_bad_data'));
+    if (u.group && ++u.index < u.group.files.length) return null;
+    const names = u.group?.files.map((f) => f.name.replace(/\.[^.]*$/, '')) ?? [];
+    const song = demoSong(`new${++this.bt.rev}`, u.name, u.frames,
+                          names.map((n, i) => ({ key: `file${i + 1}`, name: n })));
+    this.bt.songs.push(song);
+    this.bt.upload = null;
+    return { id: song.id };
+  }
+  async songImport(): Promise<string> { throw new Error(t('py.no_window')); }
+  async songImportRead() { return { data: '', more: false }; }
+  async songImportDone() {}
+  async songState(): Promise<SongState> {
+    const b = this.bt, pos = b.id ? this.btPos() : 0;
+    const peak = b.status === 'playing' ? 0.35 + 0.2 * Math.abs(Math.sin(performance.now() / 260)) : 0;
+    return { available: true, id: b.id, status: b.status, playing: b.status === 'playing', pos, peak, reason: '',
+             rev: b.rev, access: b.access, wanted: null, split: this.btSplit() };
+  }
+  async songPlay(on: boolean) {
+    this.btSong();
+    const b = this.bt;
+    const stopped = on && this.ra.playing;
+    if (stopped) await this.reampPlay(false);
+    b.pos0 = this.btPos();
+    b.status = on ? 'playing' : b.status === 'playing' ? 'paused' : b.status;
+    b.at = performance.now();
+    return { ...(await this.songState()), notice: stopped ? t('py.backing_stopped_reamp') : '' };
+  }
+  async songStop() {
+    Object.assign(this.bt, { status: 'stopped', pos0: this.bt.id ? this.btSong().region[0] : 0 });
+    return this.songState();
+  }
+  async songSeek(pos: number) {
+    const [a, z] = this.btSong().region;
+    Object.assign(this.bt, { pos0: Math.min(Math.max(pos, a), z - 1), at: performance.now() });
+    return this.songState();
+  }
+  async songSettings(c: SongSettings) {
+    const s = this.btSong();
+    const pos = this.btPos();
+    if (c.gain_db !== undefined) s.gain_db = Math.min(0, Math.max(-40, c.gain_db));
+    if (c.region) {
+      const a = Math.min(Math.max(0, Math.round(c.region[0])), s.frames - 44100);
+      s.region = [a, Math.min(Math.max(Math.round(c.region[1]), a + 44100), s.frames)];
+    }
+    if (c.repeat !== undefined) s.repeat = c.repeat;
+    const [a, z] = s.region;
+    Object.assign(this.bt, { pos0: pos >= a && pos < z ? pos : a, at: performance.now(), rev: this.bt.rev + 1 });
+    return structuredClone(s);
+  }
+  async songParts(changes: PartChange[]) {
+    const s = this.btSong();
+    for (const c of changes) Object.assign(s.parts.find((p) => p.key === c.key) ?? {}, c);
+    this.bt.rev++;
+    return structuredClone(s);
+  }
+  async songAccess(on: boolean) { return (this.bt.access = on); }
+
+  // the separation tool, made up: installing and splitting take a few seconds and do nothing
+  private sep = { runtime: false, models: new Set<string>(), job: null as null | { model: string; at: number },
+                  split: null as null | (SplitJob & { at: number }) };
+  async separatorInfo(): Promise<SeparatorInfo> {
+    const p = this.sep, ran = p.job ? (performance.now() - p.job.at) / 4000 : 0;
+    if (p.job && ran >= 1) {
+      p.runtime = true;
+      p.models.add(p.job.model);
+    }
+    const models = [['htdemucs_6s', 54885744, 'vocals drums bass guitar piano other'],
+                    ['htdemucs', 84025440, 'vocals drums bass other']].map(([id, size, parts]) => ({
+      id: String(id), parts: String(parts).split(' '), size: Number(size), revision: 'demo', publisher: 'https://huggingface.co',
+      download: Number(size) + (p.runtime ? 0 : 184e6), disk: Number(size) + (p.runtime ? 0 : 800e6),
+      accept: `${id}@demo`, installed: p.models.has(String(id)),
+    }));
+    return { reason: '', engine: 'PyTorch', runtime: p.runtime, present: p.runtime || !!p.job, free: 12e9, min_macos: 14,
+             terms: 'https://github.com/adefossez/demucs#license', models,
+             job: p.job && { model: p.job.model, step: ran < 0.6 ? 'packages' : 'model', done: Math.min(1, Math.max(0, ran - 0.6) / 0.4) * 1e8,
+                             total: ran < 0.6 ? 0 : 1e8, state: ran >= 1 ? 'done' : 'running', error: '' } };
+  }
+  async separatorInstall(model: string) {
+    this.sep.job = { model, at: performance.now() };
+    return this.separatorInfo();
+  }
+  async separatorCancel() {
+    this.sep.job = null;
+    return this.separatorInfo();
+  }
+  async separatorRemove() {
+    Object.assign(this.sep, { runtime: false, job: null });
+    this.sep.models.clear();
+    return this.separatorInfo();
+  }
+  async separatorTerms() { window.open('https://github.com/adefossez/demucs#license', '_blank'); }
+  private btSplit(): SplitJob | null {
+    const j = this.sep.split;
+    if (!j) return null;
+    if (j.state === 'running') {
+      j.progress = Math.min(1, (performance.now() - j.at) / 5000);
+      if (j.progress === 1) {
+        const s = this.btSong(j.id);
+        const keys = j.model === 'htdemucs' ? ['vocals', 'drums', 'bass', 'other'] : ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
+        s.parts = keys.map((key) => ({ key, name: '', out: false, gain_db: 0, solo: false }));
+        s.model = j.model;
+        j.state = 'done';
+        this.bt.rev++;
+      }
+    }
+    return { id: j.id, model: j.model, progress: j.progress, state: j.state, error: j.error };
+  }
+  async songSplit(id: string, model: string) {
+    this.sep.split = { id, model, progress: 0, state: 'running', error: '', at: performance.now() };
+    return this.songState();
+  }
+  async songSplitCancel() {
+    if (this.sep.split) this.sep.split.state = 'cancelled';
+    return this.songState();
   }
 
   // ---------------------------------------------------------------- preset volume levelling (made-up loudness)

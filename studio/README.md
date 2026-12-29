@@ -113,6 +113,9 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `waveod_studio/assistant/` | the AI Assistant (each patch goes to an empty place, or to any bank and place picked, asking before one is overwritten): prompt (patches) and answer check, the providers, browser sign-ins, the door and MCP server for the person's own assistant app (`python -m waveod_studio mcp`); keys and tokens only in the computer's keychain (`keychain.py`) |
 | `waveod_studio/assistant/local.py`, `api/local_model.py` | a model on this computer: guided setup (MLX on Apple silicon, llama.cpp on Windows) with pinned, checksummed downloads (`local.json`, from `tools/gen_local_models.py`), or a server the person runs (Ollama, LM Studio, oMLX, mlx-serve, llama.cpp, Jan, KoboldCpp, GPT4All, or by port) |
 | `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
+| `waveod_studio/audio.py` | finding the pedal's sound device, for re-amping and the backing track |
+| `waveod_studio/backing/`, `api/backing.py` | the backing track: songs kept on disk, mixed and played on the pedal's USB playback 1 / 2 |
+| `waveod_studio/client.py` | the backing track from your own programs |
 | `waveod_studio/level.py` | preset volume levelling: the chain's output read back over USB, BS.1770 loudness, the volumes |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
 | `PRODUCT.md`, `DESIGN.md` | who the app is for and its visual system (the pedal's palette and icons) |
@@ -121,6 +124,8 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
+| `tests/test_backing_setup.py` | the splitting add-on: nothing without the accepted notice, checksums, resume, removal (fake downloads) |
+| `tests/test_backing.py` | the backing track: the songs on disk, what the audio callback writes, the passage and parts, other programs' access (no pedal, nothing played) |
 | `tests/test_level.py` | levelling: K-weighting and gated loudness against BS.1770, a run against a pretend pedal, apply / undo |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
 
@@ -230,6 +235,42 @@ to the pedal. The last file, its part and level stay loaded between runs (`reamp
 `prefs.json`). Below, **Preset out**: what the chain gives back over USB (recording 3 / 4, after the preset
 volume, before the global EQ and MASTER), its short-term loudness in LUFS and its peak (`level.py`).
 
+**Backing track** (the status bar's button, on every screen): a song to play along with, sent to the pedal's USB
+playback 1 and 2, which join its outputs after the effects, the looper, the output EQ and the drums, so presets change
+your guitar and not the song. Open a file (WAV, MP3, FLAC, OGG, M4A: what the window's browser reads) or drop it on
+the panel; several files opened together are one song with a part for each, and every part can be left out, heard
+alone or set to its own level while the song plays. A drag on the wave marks a passage, **Repeat** loops it, and the
+level (which starts 12 dB down) is kept with the song. The song goes on with the panel closed; the status bar stops
+it. Re-amping, level volumes and the song run one at a time. Studio only sends sound: the pedal's **Computer's
+sound** setting and MASTER act on it, and nothing on the pedal is changed. Songs are kept as WAV in `backing/`
+beside `prefs.json` (about 10 MB a minute each, more with parts); the files you opened are never touched. A song is at
+most 15 minutes long.
+
+**Splitting** (optional): a song opened from one file can be split into parts by
+[Demucs](https://github.com/adefossez/demucs), which is not shipped. **Split into parts…** shows the source, the
+size and the publisher's terms of the model files (their licence is not clear: read the notice), and installs only
+when accepted: a pinned `uv`, its own Python, the locked packages with their hashes and the model file, all in
+`backing/addon/`, and removed from there. `backing/separate.json` and `backing/locks/` pin it (`tools/gen_separator.py`);
+`backing/worker.py` runs under that Python with the network off, in two minute blocks so that a long song takes no
+more memory than a short one.
+
+**From your own programs**: switch on **Let other programs control it** at the bottom of the panel (off by default;
+this computer and user only). With Studio open:
+
+```python
+from waveod_studio import client          # studio/ on the Python path
+
+studio = client.connect()
+song = studio.song_import('my song.mp3')  # read and decoded by the Studio window
+studio.song_open(song)
+studio.song_parts([dict(key=p['key'], out=True) for p in studio.song_open(song)['parts'][:1]])
+studio.song_play(True)
+```
+
+`songs`, `song_open`, `song_info`, `song_import`, `song_split`, `song_split_cancel`, `song_parts`, `song_settings`, `song_state`, `song_play`, `song_stop` and
+`song_seek` work as in `../docs/studio_api.md`. Deleting songs, installing or removing the splitting tool and
+accepting a model's terms are refused.
+
 **Level volumes** (Presets): the presets picked play the Reamp loop one at a time, their loudness is measured
 (ITU-R BS.1770) and each preset volume is moved to a common target, the median by default or a reference preset's.
 A review table first; "Write" writes the ticked volumes and keeps the old ones for "Undo". See
@@ -291,6 +332,7 @@ set it up for screenshots; files are not offered there);
 | `components/Dialog.svelte` | the app's questions and the progress of backup / restore |
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
+| `components/BackingPanel.svelte`, `lib/backing.svelte.ts` | the backing track: the overlay, decoding and sending songs, the player's state |
 | `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
 | `lib/route.ts` | the routing grid's lanes and path, the rows' ends, and the insert into a gap (as src/model/route.c) |
 | `lib/wires.ts`, `lib/floating.ts` | the grid's wires, end marks and joints at any size, drawn from the rows' ends; pop-up lists placed outside clipped boxes |

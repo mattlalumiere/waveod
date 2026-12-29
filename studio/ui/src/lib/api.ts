@@ -7,6 +7,7 @@ import type {
   BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem,
+  Song, SongGroup, SeparatorInfo, SongList, SongSettings, SongState, PartChange,
 } from './types';
 
 export interface Backend {
@@ -178,6 +179,31 @@ export interface Backend {
   reampSeek(pos: number): Promise<ReampState>;
   reampRegion(start: number, end: number): Promise<ReampInfo>;
   reampGain(db: number): Promise<ReampState>;
+  // the backing track: a song played on the pedal outside its effects (not calls to the pedal's port)
+  songs(): Promise<SongList>;
+  songOpen(id: string): Promise<Song>;
+  songInfo(): Promise<Song | null>;
+  songDelete(ids: string[]): Promise<SongList>;
+  songBegin(name: string, frames: number, partOf: SongGroup | null): Promise<{ differ: string[] }>;
+  songChunk(data: string): Promise<void>;
+  songEnd(): Promise<{ id: string } | null>;
+  songImport(path: string): Promise<string>;
+  songImportRead(token: string, offset: number): Promise<{ data: string; more: boolean }>;
+  songImportDone(token: string, id: string, error: string): Promise<void>;
+  songState(): Promise<SongState>;
+  songPlay(on: boolean): Promise<SongState>;
+  songStop(): Promise<SongState>;
+  songSeek(pos: number): Promise<SongState>;
+  songSettings(changes: SongSettings): Promise<Song>;
+  songParts(changes: PartChange[]): Promise<Song>;
+  songAccess(on: boolean): Promise<boolean>;
+  songSplit(id: string, model: string): Promise<SongState>;
+  songSplitCancel(): Promise<SongState>;
+  separatorInfo(): Promise<SeparatorInfo>;
+  separatorInstall(model: string, accept: string): Promise<SeparatorInfo>;
+  separatorCancel(): Promise<SeparatorInfo>;
+  separatorRemove(): Promise<SeparatorInfo>;
+  separatorTerms(model: string): Promise<void>;
   // preset volume levelling (level.py): measured with the re-amp loop, then written
   levelPlan(count: number): Promise<LevelPlan>;
   levelMeasure(indices: number[], discard: boolean): Promise<LevelResult>;
@@ -327,6 +353,30 @@ interface PyApi {
   bench_module(path: string): Promise<BenchModule>;
   bench_stamp(path: string): Promise<number>;
   perf_bench(target: BenchTarget, opts: BenchOpts): Promise<BenchResult>;
+  songs(): Promise<SongList>;
+  song_open(id: string): Promise<Song>;
+  song_info(): Promise<Song | null>;
+  song_delete(ids: string[]): Promise<SongList>;
+  song_begin(name: string, frames: number, part_of: SongGroup | null): Promise<{ differ: string[] }>;
+  song_chunk(data: string): Promise<null>;
+  song_end(): Promise<{ id: string } | null>;
+  song_import(path: string): Promise<string>;
+  song_import_read(token: string, offset: number): Promise<{ data: string; more: boolean }>;
+  song_import_done(token: string, id: string, error: string): Promise<null>;
+  song_state(): Promise<SongState>;
+  song_play(on: boolean): Promise<SongState>;
+  song_stop(): Promise<SongState>;
+  song_seek(pos: number): Promise<SongState>;
+  song_settings(gain_db: number | null, region: [number, number] | null, repeat: boolean | null): Promise<Song>;
+  song_parts(changes: PartChange[]): Promise<Song>;
+  song_access(on: boolean): Promise<boolean>;
+  song_split(id: string, model: string): Promise<SongState>;
+  song_split_cancel(): Promise<SongState>;
+  separator_info(): Promise<SeparatorInfo>;
+  separator_install(model: string, accept: string): Promise<SeparatorInfo>;
+  separator_cancel(): Promise<SeparatorInfo>;
+  separator_remove(keep_songs: boolean): Promise<SeparatorInfo>;
+  separator_terms(model: string): Promise<null>;
   reamp_state(): Promise<ReampState>;
   reamp_info(): Promise<ReampInfo>;
   reamp_begin(name: string, frames: number): Promise<null>;
@@ -502,6 +552,30 @@ class PyBackend implements Backend {
   benchModule(path: string) { return this.api.bench_module(path); }
   benchStamp(path: string) { return this.api.bench_stamp(path); }
   perfBench(target: BenchTarget, opts: BenchOpts) { return this.api.perf_bench(target, opts); }
+  songs() { return this.api.songs(); }
+  songOpen(id: string) { return this.api.song_open(id); }
+  songInfo() { return this.api.song_info(); }
+  songDelete(ids: string[]) { return this.api.song_delete(ids); }
+  songBegin(name: string, frames: number, partOf: SongGroup | null) { return this.api.song_begin(name, frames, partOf); }
+  async songChunk(data: string) { await this.api.song_chunk(data); }
+  songEnd() { return this.api.song_end(); }
+  songImport(path: string) { return this.api.song_import(path); }
+  songImportRead(token: string, offset: number) { return this.api.song_import_read(token, offset); }
+  async songImportDone(token: string, id: string, error: string) { await this.api.song_import_done(token, id, error); }
+  songState() { return this.api.song_state(); }
+  songPlay(on: boolean) { return this.api.song_play(on); }
+  songStop() { return this.api.song_stop(); }
+  songSeek(pos: number) { return this.api.song_seek(pos); }
+  songSettings(c: SongSettings) { return this.api.song_settings(c.gain_db ?? null, c.region ?? null, c.repeat ?? null); }
+  songParts(changes: PartChange[]) { return this.api.song_parts(changes); }
+  songAccess(on: boolean) { return this.api.song_access(on); }
+  songSplit(id: string, model: string) { return this.api.song_split(id, model); }
+  songSplitCancel() { return this.api.song_split_cancel(); }
+  separatorInfo() { return this.api.separator_info(); }
+  separatorInstall(model: string, accept: string) { return this.api.separator_install(model, accept); }
+  separatorCancel() { return this.api.separator_cancel(); }
+  separatorRemove() { return this.api.separator_remove(true); }
+  async separatorTerms(model: string) { await this.api.separator_terms(model); }
   reampState() { return this.api.reamp_state(); }
   reampInfo() { return this.api.reamp_info(); }
   async reampBegin(name: string, frames: number) { await this.api.reamp_begin(name, frames); }
