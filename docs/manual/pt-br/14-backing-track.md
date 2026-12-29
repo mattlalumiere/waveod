@@ -3,6 +3,8 @@
 O waveod Studio, o aplicativo para o computador, toca uma música pelo pedal enquanto você toca por cima. A música
 entra nas saídas do pedal depois dos efeitos: troque de preset quanto quiser, só o som da sua guitarra muda.
 
+As imagens, em inglês, foram feitas com músicas inventadas.
+
 ## O que é preciso
 
 - O pedal ligado ao computador por USB, na opção `6 in, 4 out`.
@@ -12,12 +14,17 @@ entra nas saídas do pedal depois dos efeitos: troque de preset quanto quiser, s
 ## Tocar uma música
 
 1. Na barra de baixo da janela, clique em **Acompanhamento**. Ela aparece em todas as telas.
+
+   ![O botão do acompanhamento na barra de baixo](../images/14_backing_button.png)
+
 2. Clique em **Abrir arquivos**, ou solte o arquivo no painel. A música entra na lista à esquerda.
 3. Clique em **Tocar**. Clique na onda para andar pela música; **Parar** volta ao começo.
 
 A música começa mais baixa do que foi gravada. Ajuste em **Volume da música**; o **MASTER** do pedal e a
 configuração do som do computador também agem sobre ela. Feche o painel para continuar editando: a música segue, e
 o botão quadrado na barra a para.
+
+![O painel com uma música carregada](../images/14_backing_song.png)
 
 ## Estudar um trecho
 
@@ -40,11 +47,21 @@ música é enviada para fora. Ele não vem no Studio: você o instala uma vez.
    em "outros"). A tela mostra o que será baixado e quanto ocupa em disco: menos de 1 GB.
 3. Leia o aviso. Os arquivos dos modelos vêm de quem os publica e a licença deles não é clara; o de seis partes
    provavelmente é só para uso não comercial. Marque a caixa e clique em **Baixar e instalar**.
+
+   ![A ferramenta de separação antes de instalada](../images/14_backing_install.png)
+
 4. Clique em **Voltar** e depois em **Separar em partes**. Uma música de 4 minutos leva menos de um minuto em um
    Mac recente, e pode levar alguns minutos em um computador sem placa de vídeo. Dá para cancelar.
 
+   ![Uma música sendo separada](../images/14_backing_splitting.png)
+
 Depois tire, isole ou ajuste cada parte como acima. A separação é uma aproximação: um pouco de um instrumento pode
 aparecer em outro, e a guitarra e principalmente o piano saem melhor em umas músicas que em outras.
+
+Para tocar a guitarra você mesmo, clique em **Tirar** ao lado de **Guitarra**. Aqui um trecho também está
+marcado e repetindo:
+
+![Uma música separada: um trecho repetindo e a guitarra tirada](../images/14_backing_parts.png)
 
 Funciona no Windows e no macOS (em um Mac com Apple silicon, macOS 14 ou mais novo). Para liberar o espaço, abra
 **Ferramenta de separação** e clique em **Remover a ferramenta de separação**: suas músicas e as partes ficam.

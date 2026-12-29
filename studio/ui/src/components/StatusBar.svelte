@@ -125,7 +125,8 @@
   .look .dot { background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
   @keyframes blink { 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) { .look .dot { animation: none; } }
-  .meters { gap: 22px; }
+  /* in a narrow window the readouts are cut, never the buttons after them */
+  .meters { gap: 22px; min-width: 0; overflow: hidden; }
   .meter { display: flex; align-items: center; gap: 6px; }
   .lbl { color: var(--quiet); }
   .segs { display: flex; gap: 1px; }
@@ -142,7 +143,7 @@
   .sep { color: var(--faint); }
   .val.amber { color: var(--accent); }
   .val.red { color: var(--error); }
-  .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .tools { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .reamp {
     display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px;
     font: 500 13px/1 var(--f-display); color: var(--second);
