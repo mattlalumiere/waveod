@@ -10,6 +10,7 @@ import os
 import tempfile
 import threading
 
+from waveod_studio.mobile import book
 from waveod_studio.remote import client
 
 # what the page may ask of the computer; the service has its own list on top
@@ -68,6 +69,9 @@ class Host:
         if api is not None:
             api.close()
 
+    def book(self, stored, op, arg=None):
+        return book.change(stored, op, arg)
+
     def status(self):
         return dict(saved=self.saved, link=self.link, level=self.level, state=self.state)
 
@@ -116,7 +120,7 @@ class Host:
                     return dict(client.RemoteApi._failed(mid))
                 reply = self.api.call(name, args)
                 return dict(reply, id=mid)
-            if name in ('connect', 'disconnect', 'status', 'pair'):
+            if name in ('connect', 'disconnect', 'status', 'pair', 'book'):
                 return dict(id=mid, ok=True, result=getattr(self, name)(*args))
             return dict(id=mid, ok=False, code='remote.not_allowed', message=str(name))
         except Exception as e:                  # noqa: BLE001 - told to the app
@@ -136,7 +140,7 @@ def serve(source, sink):
     host = Host(send)
     for line in source:
         msg = json.loads(line)
-        if msg.get('name') in ('connect', 'disconnect', 'status'):      # in order, and quick
+        if msg.get('name') in ('connect', 'disconnect', 'status', 'book'):      # in order, and quick
             send(host.handle(msg))
         else:
             threading.Thread(target=lambda m=msg: send(host.handle(m)), daemon=True).start()

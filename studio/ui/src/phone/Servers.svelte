@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The computer: find a waveod server (a scan of the local network, or a typed address), pair with it, forget it.
+  // The computers: those paired, one of them in use, and adding another by finding a waveod server (a scan of the
+  // local network, or a typed address) and pairing with it.
   // The app does the work (ios/Waveod/ServerScan.swift, Computer.swift); a browser cannot.
   import { t } from '../lib/i18n.svelte';
   import { errorText } from '../lib/api';
-  import { ask, host as shell, type Status } from './host';
+  import { ask, host as shell, type Computer, type Status } from './host';
 
   type Scan = { postMessage(body: { host?: string; port: number; tls: boolean }): Promise<string[]> };
   const scan = (window as unknown as { webkit?: { messageHandlers?: { scan?: Scan } } }).webkit?.messageHandlers?.scan;
@@ -12,11 +13,17 @@
   let found = $state<string[] | null>(null);
   let busy = $state(false);
   let status = $state<Status | null>(null);
+  let computers = $state<Computer[]>([]);
+  let adding = $state(false);
   let code = $state('');
   let pairing = $state('');                           // the address being paired with
   let failed = $state('');
 
-  const read = async () => { if (shell) status = await ask<Status>('status'); };
+  const read = async () => {
+    if (!shell) return;
+    status = await ask<Status>('status');
+    computers = await ask<Computer[]>('computers');
+  };
   $effect(() => {
     read();
     const event = (e: Event) => {
@@ -39,12 +46,18 @@
       pairing = code = '';
     }
   }
-  async function forget() {
-    await ask('forget');
-    location.reload();
+  // the screens start again, on whichever computer is now in use
+  async function change(name: 'use' | 'forget', id: string) {
+    failed = '';
+    try {
+      await ask(name, id);
+      location.reload();
+    } catch (e) {
+      failed = errorText(e);
+    }
   }
-  async function usePort() {
-    if (valid) await ask('set_port', port);
+  async function usePort(value: number) {
+    if (Number.isInteger(value) && value > 0 && value < 65536) await ask('set_port', value);
     await read();
   }
   let port = $state(Number(localStorage.getItem('phone.port')) || 47815);
@@ -71,16 +84,30 @@
   }
 </script>
 
-{#if status?.saved}
-  <p class="saved">
-    <strong>{status.saved.name}</strong> {status.saved.host}:{status.saved.port}<br />
-    {t(status.link.state === 'connected' ? 'phone.connected' : 'phone.not_connected')} {status.link.message}
-  </p>
-  <label class="row">
-    <span>{t('phone.port')}</span>
-    <input class="port" type="number" min="1" max="65535" inputmode="numeric" bind:value={port} onchange={usePort} />
-  </label>
-  <button class="wide" onclick={forget}>{t('phone.forget')}</button>
+{#each computers as computer (computer.id)}
+  <div class={['saved', { on: computer.active }]}>
+    <p>
+      <strong>{computer.name}</strong> {computer.host}:{computer.port}<br />
+      {#if computer.active}
+        {t(status?.link.state === 'connected' ? 'phone.connected' : 'phone.not_connected')} {status?.link.message}
+      {/if}
+    </p>
+    {#if computer.active}
+      <label class="row">
+        <span>{t('phone.port')}</span>
+        <input class="port" type="number" min="1" max="65535" inputmode="numeric" value={computer.port}
+               onchange={(e) => usePort(Number(e.currentTarget.value))} />
+      </label>
+    {/if}
+    <div class="row">
+      {#if !computer.active}<button onclick={() => change('use', computer.id)}>{t('phone.use')}</button>{/if}
+      <button onclick={() => change('forget', computer.id)}>{t('phone.forget')}</button>
+    </div>
+  </div>
+{/each}
+
+{#if computers.length && !adding}
+  <button class="wide" onclick={() => (adding = true)}>{t('phone.add_computer')}</button>
 {:else}
 <label class="row">
   <span>{t('phone.port')}</span>
@@ -117,8 +144,8 @@
   <p>{t('phone.compare')}</p>
   <p class="code">{code || '······'}</p>
 {/if}
-{#if failed}<p class="warn" role="alert">{failed}</p>{/if}
 {/if}
+{#if failed}<p class="warn" role="alert">{failed}</p>{/if}
 
 <style>
   button, input {
@@ -126,6 +153,8 @@
     border-radius: var(--r-md); min-height: 48px; padding: 0 14px;
   }
   .wide { width: 100%; }
+  .saved { border: 1px solid var(--deep); border-radius: var(--r-md); padding: 4px 10px 10px; margin-bottom: 8px; }
+  .saved.on { border-color: var(--accent); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
   .row .port { flex: none; width: 7em; }
   .row .check { flex: none; padding: 0; }

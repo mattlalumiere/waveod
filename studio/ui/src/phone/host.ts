@@ -16,6 +16,15 @@ export interface Status {
   state: LiveState | null;
 }
 
+/** one of the paired computers (mobile/book.py) */
+export interface Computer {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  active: boolean;
+}
+
 export async function ask<T = unknown>(name: string, ...args: unknown[]): Promise<T> {
   const reply = await host!.postMessage({ name, args });
   if (!reply.ok) throw Object.assign(new Error(reply.message || reply.code || name), { code: reply.code });

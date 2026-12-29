@@ -1,6 +1,7 @@
 <script lang="ts">
   // What the desktop app does that a performance surface has no room for, a section at a time.
   import { t, type MsgKey } from '../lib/i18n.svelte';
+  import { remote } from './store.svelte';
   import Chain from './Chain.svelte';
   import PresetTools from './PresetTools.svelte';
   import PedalSettings from './PedalSettings.svelte';
@@ -18,13 +19,17 @@
       <button class={{ on: section === id }} aria-pressed={section === id} onclick={() => (section = id)}>{t(key as MsgKey)}</button>
     {/each}
   </div>
-  <div class="body"><Shown /></div>
+  <!-- with no pedal the sections can still be picked; what is in them comes from the pedal -->
+  <div class="body">
+    {#if remote.connected}<Shown />{:else}<p class="away">{remote.state?.pedal.message || t('phone.looking')}</p>{/if}
+  </div>
 </div>
 
 <style>
   .advanced { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .body { flex: 1; min-height: 0; overflow: auto; }
+  .away { margin: 48px 0; color: var(--second); text-align: center; }
   .sections button.on { border-bottom: 3px solid var(--accent); }
   /* shared by the sections */
   .advanced :global(button), .advanced :global(select), .advanced :global(input:not([type='checkbox']):not([type='range'])) {
