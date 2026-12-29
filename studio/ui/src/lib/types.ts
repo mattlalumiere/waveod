@@ -201,6 +201,8 @@ export interface FxModule {
   state: number;        // bytes per instance
   buffer: number;
   size: number;         // bytes of the module
+  problem?: string;     // why this Studio cannot read it ('' = it can); state and buffer are then unknown
+  abi?: number | null;  // its version of the module interface, null when that could not be read
   params: FxParam[];
 }
 export interface FxLibrary { capacity: number; used: number; modules: FxModule[] }
@@ -657,7 +659,7 @@ export interface MemoryInfo {
   drums: { total: number; items: { place: number; name: string; bpm: number }[] } | null;
   favorites: { total: number; items: { key: number; name: string; menu: number }[] } | null;
   themes: { total: number; items: { place: number; name: string }[] } | null;
-  can_free: boolean;                  // IRs and captures can be deleted (protocol 31)
+  can_free: boolean;                  // IRs and captures can be deleted (protocol 32)
 }
 export interface MemoryUser { presets: { index: number; label: string; name: string }[]; favorites: string[] }
 export interface MemoryUsage {

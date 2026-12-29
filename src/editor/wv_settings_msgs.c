@@ -62,7 +62,7 @@ enum wv_setting {
     WS_STANDBY_SOUND,                       /* 54: 0 muted, 1 the sound goes on */
     WS_STANDBY_DARK,                        /* 55: 0 the breathing light, 1 none */
     WS_PLAYING_OFF,                         /* 56: 1 = playing does not hold standby off */
-    WS_THEME = 57,                          /* protocol 31: a built-in theme or a stored custom one (fw/wv_theme.h) */
+    WS_THEME = 57,                          /* protocol 32: a built-in theme or a stored custom one (fw/wv_theme.h) */
     WS_FS_HOLD,                             /* 58: a long press in tenths of a second, 0 the usual 7 */
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,

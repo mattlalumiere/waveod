@@ -108,6 +108,30 @@ check(whole and not pedal.nak_count, 'alone on the port: the whole section arriv
 check(pedal.longest == 0x2000, 'alone on the port: long messages (%d bytes)' % pedal.longest)
 check(len(htmidi.packets(htmidi.message(F.DATA, bytes(8 + F.ONE_PACKET)))) == 1, 'a one-packet message is one')
 
+
+
+class Paced(Pedal):
+    """a port with a pause between messages, like macOS's; `lose`: a packet sent without the pause goes missing"""
+    def __init__(self, lose=0):
+        super().__init__()
+        self.gap, self.lose, self.data_gaps = 0.002, lose, []
+
+    def send(self, p):
+        if p[8] == htmidi.FLAG_DATA:
+            self.data_gaps.append(self.gap)
+            if not self.gap and len(self.data_gaps) == self.lose:
+                return
+        super().send(p)
+
+
+for lose in (0, 100):
+    pedal, img = Paced(lose), Img()
+    F.update(pedal, img, dry=True)
+    check(pedal.section == img.sections[F.SECTIONS[0]] and pedal.gap == 0.002,
+          'a paced port%s: the whole section arrives, the pause restored' % (', one packet lost' if lose else ''))
+    check(pedal.data_gaps[0] == 0 and (pedal.data_gaps[-1] == 0.002) == bool(lose),
+          'a paced port%s' % (': after the loss the data is paced again' if lose else ': the data goes with no pause'))
+
 for every in (40, 7):                               # a request in the middle of every message of 45 packets
     pedal, whole, lines = run(every)
     check(pedal.nak_count and whole, 'another program asks every %d packets: the whole section arrives%s' %

@@ -92,8 +92,8 @@ class LibraryOps(Host):
         def go(p, prog):
             lib = self._lib_now(p, prog)
             for elf in elfs:
-                try:
-                    lib.add(elf)
+                try:                                # refused before anything is written
+                    WL.check_protocol(lib.add(elf), (self._info or {}).get('protocol'))
                 except WL.LibraryError as e:
                     raise RuntimeError(str(e)) from None
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
