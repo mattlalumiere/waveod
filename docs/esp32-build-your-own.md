@@ -9,7 +9,17 @@ them. Only the screen and the pins differ.
 
 ## 1. Pick a board
 
-The chip must be an **ESP32-S3**. The original ESP32 (WROOM-32) has no USB host and cannot talk to the pedal.
+The chip must be an **ESP32-S3**. Check the chip, not only the name: an "ESP32" board is often not an S3.
+
+| Chip or module | Works? | Why |
+|---|---|---|
+| ESP32-S3 (WROOM-1, WROOM-2, MINI-1) | yes, with the memory below | has USB host, and this firmware is built for it |
+| Original ESP32 (WROOM-32, WROVER, PICO), sold on many "ESP32 DevKit" boards | **no** | no USB host |
+| ESP32-C2, C3, C5, C6, C61, H2 | **no** | no USB host (a USB socket on these is for flashing and logs) |
+| ESP32-S2 | no | has USB host, but this firmware is not built or tested for it |
+| ESP32-P4 | no | has USB host, but this firmware is not built or tested for it |
+
+No firmware change can add USB host to a chip that lacks it.
 
 | Board | Screen | Name for `WV_BOARD` | State |
 |---|---|---|---|
@@ -18,7 +28,8 @@ The chip must be an **ESP32-S3**. The original ESP32 (WROOM-32) has no USB host 
 | ESP32-S3-DevKitC-1 (N8R8) or similar | none, add-on OLED optional | `esp32s3_devkit` | builds, not tested on a board |
 | Your own ESP32-S3 board | none, add-on OLED optional | see [Add a board](#add-a-board) | |
 
-The board needs at least 8 MB of flash and, for these settings, 8 MB of octal PSRAM.
+The board needs at least 8 MB of flash and, for these settings, 8 MB of octal PSRAM. Its USB host pins (the chip's
+native USB, GPIO19 and GPIO20) must reach a socket: a socket wired only to a USB to serial chip will not do.
 
 You also need a USB cable to flash it, and a way to connect the board's USB socket to the pedal (usually a USB-C to
 USB-B cable or an adapter).
