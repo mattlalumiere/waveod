@@ -2,6 +2,92 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Um módulo de efeito pode ter até 32 parâmetros (eram 15). O waveod Studio mostra, edita e mede todos, e eles
+  funcionam com cenas, pedais, MIDI, moduladores e favoritos como os outros. Os presets que você já tem abrem e soam
+  como antes, e os módulos que você já tem funcionam como estão.
+  Um módulo com mais de 15 parâmetros precisa deste firmware e deste waveod Studio: em um firmware mais antigo, o
+  Studio pede a atualização em vez de instalar, e um preset que o usa, aberto e salvo ali, perde os valores depois do
+  15º. Veja [Effect blocks](docs/blocks.md#more-than-15-parameters) (em inglês).
+
+- waveod Studio, Efeitos: um módulo do pedal feito para uma versão mais nova do formato de módulos não esconde mais os
+  outros. Ele aparece na lista com o motivo, pode ser removido e fica como está quando outros módulos são instalados ou
+  removidos.
+
+- Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
+  um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
+  vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo
+  seguinte; o **knob 1** troca o grupo, os **knobs 2** e **3** mudam o valor. Uma linha com **›** abre uma tela
+  própria. Os doze grupos viraram oito: `Output EQ` e `Latency` estão em `Audio` (era `Input and output`),
+  `Pedal 2 jack` e `Controls` em `Pedals` (era `Expression pedals`), e `About` é um grupo como os outros. Veja
+  [Configurações globais](docs/manual/pt-br/12-global.md).
+
+- MIDI: uma ação de um CC MIDI pode agir só em um valor (`Only at one value`), como o CC 20 com valor 5, em vez de em
+  todos. Assim um só número de CC escolhe entre muitas ações: blocos, knobs, cenas, funções, moduladores e mensagens
+  MIDI. A tela do próprio CC tem o ajuste em `CC value`, que é `All` até você escolher um, na pedaleira e no waveod
+  Studio (que precisa deste firmware). As ações criadas antes funcionam como antes. Um firmware mais antigo ignora as
+  novas, e um preset salvo nele as perde, assim como o waveod Studio 0.6.0 ou anterior ao salvar os controles.
+
+- Correção: atribuir um CC MIDI a partir de um bloco, com um botão que manda 0 ao ser solto, criava a ação e a removia
+  em seguida.
+
+- Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
+  nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
+
+- Tela inicial do modo Stomp, visualização `Chain`: **BANK −**, **BANK +**, **C** e **D** agora também mostram o que
+  segurar o footswitch faz, numa segunda linha do cartão (em **C** e **D** o nome fica ao lado da letra, em fonte menor quando preciso).
+
+- A tela inicial do modo Stomp pode mostrar a cadeia de sinal. Settings › `Display` › `Stomp screen` escolhe uma de
+  três visualizações: `Cards` (como antes, o ajuste de fábrica), `Cards + badges` (os blocos da cadeia numa linha
+  abaixo da barra superior, como na tela inicial do modo Presets) ou `Chain` (a cadeia desenhada como na tela da
+  cadeia, com o nome de cada efeito, o que os pares **A + B**, **B + C**, **C + D** fazem, e então **A**, **B** e
+  **C** / **D** cortados em dois sob **BANK −** / **BANK +**). Em `Chain` a cadeia é só para ver. Guardado depois dos
+  outros ajustes (registros antigos são lidos como `Cards`); ajuste 51 para o waveod Studio, que o mostra em
+  Global › Display. Veja
+  [As visualizações da tela Stomp](docs/manual/pt-br/02-playing-live.md#as-visualizações-da-tela-stomp).
+
+- Tela inicial do modo Cenas, visualizações `Chain` e `Chain + bank`: a ponta **IN** do mapa da cadeia tem a
+  largura certa (saía tão larga quanto **OUT L**, porque o teste de largura lia além do fim do texto). O mapa agora
+  é uma peça só, compartilhada com a visualização `Chain` da tela inicial do modo Stomp.
+
+- Segunda função do footswitch: Auto off. Um footswitch ALTERNATE na segunda função volta sozinho para a primeira
+  5, 10, 15, 30 ou 60 s depois do último uso: uma pisada, um toque no cartão, ou CTRL 1-4 por MIDI ou por um
+  footswitch externo (Off = fica até você segurar). A linha Auto off da tela
+  da tecla (e do editor de controles do waveod Studio) segue o ajuste da segunda função: o do próprio preset com
+  On in this preset, o de todos os presets com Same as every preset. Guardado no fim da tabela de controles (um
+  byte por tecla), então o firmware anterior lê o resto como antes. Veja
+  [A segunda função](docs/manual/pt-br/07-controls.md#a-segunda-função).
+
+- USB: o som de um Samsung Galaxy Tab S9 FE não sai mais distorcido e desafinado, nem passa pelos efeitos em
+  6-In 4-Out. Outros aparelhos que dividem quadros de áudio entre pacotes USB também devem se beneficiar.
+
+- A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
+
+- Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
+  opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
+
+- USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
+  desliga o detector de carregador USB e calibra o transmissor, como o original faz.
+
+- Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
+  desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
+
+- O nome de um footswitch (`Name and colour`) aparece no cartão dele também no modo Cenas e, no modo Stomp, também
+  quando ele usa as ações de todos os presets. Os cartões das cenas continuavam em `Scene 1` depois de dar nome ao
+  footswitch, na pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+
+- USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
+  máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
+  100 do original.
+  **No Windows, reinicie o computador uma vez depois desta atualização** (Reiniciar, não Desligar): até lá o Windows
+  guarda a faixa de volume antiga, e mexer no volume dele para a pedaleira pode deixar o som do computador mudo.
+
+- waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
+  arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
+  segundos.
+
 ## v0.6.1
 
 Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.

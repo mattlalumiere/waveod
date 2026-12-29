@@ -2,6 +2,90 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- An effect module can have up to 32 parameters (it was 15). waveod Studio shows, edits and measures them all, and they
+  work with scenes, pedals, MIDI, modulators and favorites like the others. The presets you have open and sound as they
+  did, and the modules you have run as they are.
+  A module with more than 15 parameters needs this firmware and this waveod Studio: on an older firmware the Studio
+  asks for the update instead of installing it, and a preset that uses it, opened and saved there, loses the values
+  past the 15th. See [Effect blocks](docs/blocks.md#more-than-15-parameters).
+
+- waveod Studio, Effects: a module on the pedal made for a newer version of the module format no longer hides the
+  others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
+  removed.
+
+- Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
+  one per row with its name and value in full, in place of large group cards on two pages with three settings at a
+  time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next
+  group; **Knob 1** changes the group, **Knobs 2** and **3** the value. A row with **›** opens a screen of its own.
+  Twelve groups became eight: `Output EQ` and `Latency` are in `Audio` (it was `Input and output`), `Pedal 2 jack`
+  and `Controls` in `Pedals` (it was `Expression pedals`), and `About` is a group like the others. See
+  [Global settings](docs/manual/12-global.md).
+
+- MIDI: an action of a MIDI CC can act `Only at one value`, such as CC 20 with value 5, instead of at every value. One
+  CC number can so choose between many actions: blocks, knobs, scenes, functions, modulators and MIDI messages. The CC's
+  own screen has it as `CC value`, `All` unless you choose one, on the pedal and in waveod Studio (it needs this
+  firmware). The actions made before work as they did. Older firmware ignores the new ones, and a preset saved there
+  loses them, as when waveod Studio 0.6.0 or earlier saves the controls.
+
+- Fix: assigning a MIDI CC from a block with a button that sends 0 when you let go of it made the action and removed it
+  again at once.
+
+- Scenes home, `Chain + bank` view: a footswitch with a second function shows it (**F2**, its name and colour) while
+  it plays it, and the card says what holding the footswitch does.
+
+- Stomp home, `Chain` view: **BANK −**, **BANK +**, **C** and **D** now say what holding the footswitch does too, on a
+  second line of the card (on **C** and **D** the name moves beside the letter, in smaller type when it needs to).
+
+- The Stomp home screen can show the signal chain. Settings › `Display` › `Stomp screen` picks one of three views:
+  `Cards` (as before, the factory setting), `Cards + badges` (the chain's blocks on one line under the top bar, as
+  on the Presets home screen) or `Chain` (the chain drawn as on the chain screen, with each effect's name, what the
+  pairs **A + B**, **B + C**, **C + D** do, then **A**, **B** and **C** / **D** cut in two under **BANK −** /
+  **BANK +**). On `Chain` the chain only shows. Stored after the other settings (older records read as `Cards`);
+  setting 51 for waveod Studio, which shows it in Global › Display. See
+  [The Stomp screen's views](docs/manual/02-playing-live.md#the-stomp-screens-views).
+
+- Scenes home, `Chain` and `Chain + bank` views: the chain map's **IN** end is as narrow as it should be (it came
+  out as wide as **OUT L**, its width test reading past the end of the text). The map is now one piece shared with
+  the Stomp home's `Chain` view.
+
+- Footswitch second function: Auto off. An ALTERNATE footswitch switched to its second function goes back to the
+  first by itself 5, 10, 15, 30 or 60 s after it was last used: stepped on, its card touched, or CTRL 1-4 from
+  MIDI or an external footswitch (Off = stays until held). The line
+  Auto off of the key's screen (and waveod Studio's controls editor) follows the second function's setting: the
+  preset's own with On in this preset, every preset's with Same as every preset. Stored at the end of the control
+  table (one byte per key), so earlier firmware reads the rest as before. See
+  [The second function](docs/manual/07-controls.md#the-second-function).
+
+- USB: the sound of a Samsung Galaxy Tab S9 FE no longer comes out distorted and out of tune, nor goes through the
+  effects in 6-In 4-Out. Other devices that split audio frames between USB packets should gain from it too.
+
+- The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
+
+- Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
+  every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
+
+- USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB
+  charger detector off and calibrates the transmitter, as the original does.
+
+- Fix: changing from a preset that was too much for the processor could turn off every block of the next one, however
+  light, and show `Too much for the processor` for it.
+
+- A footswitch's name (`Name and colour`) shows on its card in Scenes mode too, and in Stomp mode also where it plays
+  the actions of every preset. The Scenes cards stayed at `Scene 1` after naming the footswitch, on the pedal or in
+  waveod Studio. A scene's own name still comes first.
+
+- USB: the computer's volume for the pedal works on Linux, where the computer's sound was all but silent below full
+  volume. The pedal now gives its USB volumes in dB (-60 to 0), as the USB audio class asks, instead of the
+  original's 1 to 100.
+  **On Windows, restart the computer once after this update** (Restart, not Shut down): until then Windows keeps the
+  old volume range, and moving its volume for the pedal can silence the computer's sound.
+
+- waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
+  of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
+
 ## v0.6.1
 
 Hold a setting to go back to its saved value, and waveod Studio writes firmware on macOS.

@@ -294,7 +294,7 @@ def preset_view(index, origin, data):
 def module_view(m):
     """an effect module (wvlib.Module) as the effects screen shows it"""
     return dict(id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
-                state=m.state, buffer=m.buffer, size=len(m.elf),
+                state=m.state, buffer=m.buffer, size=len(m.elf), problem=m.problem, abi=m.abi,
                 params=[dict(name=q['name'] or '', min=q['min'], max=q['max'], step=q['step'], default=q['default'],
                              unit=q['unit'] or '', options=q['options'] or [], knob=q['knob'], sync=bool(q['sync']))
                         for q in m.params])
@@ -304,7 +304,7 @@ def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
                 label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour),
-                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label))
+                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label), altAuto=list(t.alt_auto))
 
 
 def table_from(d, is_global=False):
@@ -339,7 +339,9 @@ def table_from(d, is_global=False):
                                      [:CT.FOOTSWITCH_KEYS]] for name in ('altColour', 'altSceneColour'))
     alt_label = [str(s).upper()[:CT.LABEL_LEN] for s in (list(d.get('altLabel') or []) + [''] * CT.FOOTSWITCH_KEYS)
                  [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label)
+    alt_auto = [int(a) if 0 <= int(a) < len(CT.ALT_AUTO_SECONDS) else 0 for a in
+                (list(d.get('altAuto') or []) + [0] * CT.FOOTSWITCH_KEYS)[:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label, alt_auto)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)
@@ -1170,8 +1172,8 @@ class Api:
         def go(p, prog):
             lib = self._lib_now(p, prog)
             for elf in elfs:
-                try:
-                    lib.add(elf)
+                try:                                # refused before anything is written
+                    WL.check_protocol(lib.add(elf), (self._info or {}).get('protocol'))
                 except WL.LibraryError as e:
                     raise RuntimeError(str(e)) from None
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
@@ -1824,6 +1826,10 @@ class Api:
             except BN.BuildError as e:
                 return dict(status=-100, status_text=tr('py.bench_not_built'), error=str(e), log=e.log, modified=modified)
             m = WL.describe(elf)
+            try:
+                WL.check_protocol(m, (self._info or {}).get('protocol'))
+            except WL.LibraryError as e:
+                raise RuntimeError(str(e)) from None
             for q in m.params:
                 if q['knob'] < BN.KNOBS:
                     knobs[q['knob']] = q['default']

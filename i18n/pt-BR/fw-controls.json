@@ -153,6 +153,9 @@
   "fw.ctlkey.second_off": "Desligada neste preset",
   "fw.ctlkey.second_off_sub": "Uma função: Pressionar e Segurar",
   "fw.ctlkey.second_on": "Ligada neste preset",
+  "fw.ctlkey.auto_fn": "Desligar sozinha",
+  "fw.ctlkey.auto_secs": "%d s",
+  "fw.ctlkey.auto_same": "Segue todos os presets: mude na segunda função",
   "fw.ctlkey.name_title": "Nome e cor de %s",
   "fw.ctlkey.name_row": "Nome no card",
   "fw.ctlkey.scene_colours": "O modo Cenas tem cores próprias",
@@ -173,5 +176,9 @@
   "fw.ctlkey.is_on": "%s ligado",
   "fw.ctlkey.is_off": "%s desligado",
   "fw.fs.alt_on": "%s: segunda função",
-  "fw.fs.alt_off": "%s: primeira função"
+  "fw.fs.alt_off": "%s: primeira função",
+  "fw.ctlkey.exact_on": "liga",
+  "fw.ctlkey.exact_off": "desliga",
+  "fw.ctlkey.value_all": "Todos",
+  "fw.ctlkey.value_several": "Vários"
 }

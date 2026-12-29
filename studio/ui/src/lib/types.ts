@@ -201,6 +201,8 @@ export interface FxModule {
   state: number;        // bytes per instance
   buffer: number;
   size: number;         // bytes of the module
+  problem?: string;     // why this Studio cannot read it ('' = it can); state and buffer are then unknown
+  abi?: number | null;  // its version of the module interface, null when that could not be read
   params: FxParam[];
 }
 export interface FxLibrary { capacity: number; used: number; modules: FxModule[] }
@@ -463,7 +465,7 @@ export interface CtlLink {
 /** altColour, altSceneColour, altLabel: an ALTERNATE key's second function's (colour 0 = the first one's) */
 export interface CtlTable {
   links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[];
-  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[];
+  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[]; altAuto?: number[];
 }
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }

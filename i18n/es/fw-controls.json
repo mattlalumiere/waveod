@@ -153,6 +153,9 @@
   "fw.ctlkey.second_off": "Apagada en este preset",
   "fw.ctlkey.second_off_sub": "Una función: Pulsar y Mantener",
   "fw.ctlkey.second_on": "Encendida en este preset",
+  "fw.ctlkey.auto_fn": "Apagado auto",
+  "fw.ctlkey.auto_secs": "%d s",
+  "fw.ctlkey.auto_same": "Sigue a todos los presets: cámbialo en la segunda función",
   "fw.ctlkey.name_title": "Nombre y color de %s",
   "fw.ctlkey.name_row": "Nombre en la tarjeta",
   "fw.ctlkey.scene_colours": "El modo Escenas tiene colores propios",
@@ -173,5 +176,9 @@
   "fw.ctlkey.is_on": "%s encendido",
   "fw.ctlkey.is_off": "%s apagado",
   "fw.fs.alt_on": "%s: segunda función",
-  "fw.fs.alt_off": "%s: primera función"
+  "fw.fs.alt_off": "%s: primera función",
+  "fw.ctlkey.exact_on": "enciende",
+  "fw.ctlkey.exact_off": "apaga",
+  "fw.ctlkey.value_all": "Todos",
+  "fw.ctlkey.value_several": "Varios"
 }
