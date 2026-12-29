@@ -17,6 +17,7 @@ It is for people who build it themselves: it is not in the App Store or TestFlig
   picked and saved on the device.
 - **Connection**: scans the local network for the computer (TCP 47815 unless changed) or takes an address; TLS on by
   default; pairing with a six digit code.
+- **More than one computer**: pair with several and choose which one is in use; forget any of them.
 
 ## What it does not do
 

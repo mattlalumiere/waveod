@@ -41,6 +41,8 @@
   "studio.phone.tls_off": "Unverschlüsselt: Jeder in diesem Netz kann mitlesen und damit das Pedal steuern.",
   "studio.phone.pair": "Koppeln",
   "studio.phone.compare": "Prüfe am Computer, ob dieselbe Zahl erscheint, und klicke dann auf Erlauben.",
+  "studio.phone.add_computer": "Computer hinzufügen",
+  "studio.phone.use": "Verwenden",
   "studio.phone.forget": "Diesen Computer vergessen",
   "studio.phone.connected": "Verbunden.",
   "studio.phone.not_connected": "Nicht verbunden.",

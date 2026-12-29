@@ -76,7 +76,7 @@
   {#if remote.error}<p class="error" role="alert">{remote.error}</p>{/if}
 
   <main>
-    {#if remote.connected && remote.advancedOpen}
+    {#if remote.advancedOpen}
       <Advanced />
     {:else if remote.connected}
       <Surface />
