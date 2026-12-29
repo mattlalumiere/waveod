@@ -108,6 +108,12 @@ Hold a setting to go back to its saved value, and waveod Studio writes firmware 
   to make room. See [Samples](docs/manual/10-looper.md#samples-practice-loops-and-your-own-recordings).
 
 
+- waveod Studio on Linux: an AppImage, a `.deb` and a `.rpm` (x86-64), with the pedal's MIDI on ALSA. See
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
+  free the MIDI port, instead of failing because the port is in use.
+
 - USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB
   charger detector off and calibrates the transmitter, as the original does.

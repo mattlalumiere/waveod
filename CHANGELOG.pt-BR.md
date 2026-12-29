@@ -109,6 +109,12 @@ Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmwar
   guitarra, de 4 segundos cada. O loop mais longo ficou um segundo menor (89 s) para dar lugar. Veja [Amostras](docs/manual/pt-br/10-looper.md#amostras-loops-de-ensaio-e-as-suas-gravações).
 
 
+- waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
+  liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
 - USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
   desliga o detector de carregador USB e calibra o transmissor, como o original faz.
