@@ -31,7 +31,7 @@ def raises(kind, fn, *args):
 class FakePedal:
     name = 'fake'
 
-    def __init__(self, protocol=31):
+    def __init__(self, protocol=32):
         self.protocol, self.places, self.shown, self.theme_setting = protocol, {}, None, 0
 
     def info(self):
@@ -106,7 +106,7 @@ def main():
     webapp.Api._watch = lambda self: None
     api = webapp.Api()
     p = api._pedal = FakePedal()
-    api._info = dict(protocol=31)
+    api._info = dict(protocol=32)
     st = api.theme_install(mine, 2)
     check(st['themes'] == [dict(place=2, base=2, name='Mine')] and api.theme_read(2)['roles'][0] == '#400080',
           'installed and read back')

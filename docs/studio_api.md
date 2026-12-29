@@ -542,7 +542,7 @@ what the pedal holds, by kind, each None when its firmware does not have it: dic
 modules=dict(used, capacity (bytes), items=[dict(id, name, menu, size)]), irs=dict(total, items=[dict(slot,
 name, size)]), captures=dict(total, items=[dict(slot, name, kind)]), drums=dict(total, items=[dict(place,
 name, bpm)]), favorites=dict(total, items=[dict(key, name, menu)]), themes=dict(total, items=[dict(place,
-name)]), can_free: IRs and captures can be deleted (protocol 31)). Only what can be listed: a module that
+name)]), can_free: IRs and captures can be deleted (protocol 32)). Only what can be listed: a module that
 came with the update file is not one of them.
 
 - Effect: reads the pedal.
@@ -578,19 +578,19 @@ while that is taken. dict(kind, place). The copy stays.
 
 ### `ir_delete(slot)`
 
-empty user IR slot 0..19 (protocol 31), its content saved in the vault first and the slot read back
+empty user IR slot 0..19 (protocol 32), its content saved in the vault first and the slot read back
 
-- Effect: writes the pedal; the page asks: question; protocol 31.
+- Effect: writes the pedal; the page asks: question; protocol 32.
 - Empties the slot. A copy goes to the vault first.
 - Returns `null`.
 - Raises `py.slot_empty`.
 
 ### `capture_delete(slot)`
 
-empty Clone slot 0..32 (protocol 31), its capture saved in the vault first and the slot read back. A
+empty Clone slot 0..32 (protocol 32), its capture saved in the vault first and the slot read back. A
 factory capture has nothing of its own to delete.
 
-- Effect: writes the pedal; the page asks: question; protocol 31.
+- Effect: writes the pedal; the page asks: question; protocol 32.
 - Empties the slot. A copy goes to the vault first.
 - Returns `null`.
 - Raises `py.slot_empty`.
@@ -656,7 +656,7 @@ bytes each: blue, green, red, 0)
 
 the theme stored in `place`, to be edited
 
-- Effect: reads the pedal; protocol 31.
+- Effect: reads the pedal; protocol 32.
 - Returns `PedalTheme`.
 - Raises `py.theme_gone`.
 
@@ -664,14 +664,14 @@ the theme stored in `place`, to be edited
 
 show `theme` on the pedal's screen without storing it; it lasts 30 s unless sent again
 
-- Effect: live, not stored; protocol 31.
+- Effect: live, not stored; protocol 32.
 - Returns `null`.
 
 ### `theme_preview_end()`
 
 the pedal's screen back to its own theme
 
-- Effect: live, not stored; protocol 31.
+- Effect: live, not stored; protocol 32.
 - Returns `null`.
 
 ### `theme_install(theme, place)`
@@ -679,7 +679,7 @@ the pedal's screen back to its own theme
 store `theme` in place 0..7 of the pedal and read it back; what the place held is saved in the vault
 first. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: question; protocol 31.
+- Effect: writes the pedal; the page asks: question; protocol 32.
 - Replaces the place. A copy of what it held goes to the vault first.
 - Returns `PedalThemes`.
 - Raises `py.vault_verify`.
@@ -689,7 +689,7 @@ first. theme_pedal() afterwards.
 take the theme of `place` off the pedal (a copy goes to the vault first); if it was the one in use the
 pedal shows Dark. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: question; protocol 31.
+- Effect: writes the pedal; the page asks: question; protocol 32.
 - Empties the place. A copy goes to the vault first.
 - Returns `PedalThemes`.
 
@@ -697,7 +697,7 @@ pedal shows Dark. theme_pedal() afterwards.
 
 set the pedal's Theme setting: 0..6 a built-in, 128 + place a stored one. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: none; protocol 31.
+- Effect: writes the pedal; the page asks: none; protocol 32.
 - The Theme setting only.
 - Returns `PedalThemes`.
 

@@ -18,7 +18,7 @@
 
 [spike.md](spike.md): the prototype fits the combined build with 4.4 KB spare, 36 KB with `-Os` on `src/editor/`.
 
-## Firmware (protocol 31)
+## Firmware (protocol 32)
 
 - Messages: list, get, put, delete, and "preview" (load into RAM, store nothing, ends with the editor link).
 - `theme_recolour` maps old colours to new **by value**, so two roles with the same colour can swap wrongly (Dark
