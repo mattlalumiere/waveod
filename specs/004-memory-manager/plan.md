@@ -12,7 +12,7 @@
   come from flash reads; modules from the library image; drums and favorites from their records.
 - UI: `MemoryScreen.svelte`. Existing screens keep their own add and delete, moved onto the same operations.
 
-## Part B, protocol 31 (with spec 005, one release)
+## Part B, protocol 32 (with spec 005, one release)
 
 - Delete a user IR: new `irfs_delete_user`. Today only `irfs_delete_clone` exists (`src/fw/ir_fs.h`).
 - Delete any Clone slot: `irfs_delete_clone` already handles all of them, slots 25 to 33 included; the pedal's

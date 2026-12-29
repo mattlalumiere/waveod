@@ -111,6 +111,10 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
     log('fast update: the pedal holds sections %s, wants %s (%d bytes), RAM for %d' %
         ([s for s in range(4) if s not in want], want, total, st['room']))
     chunk, sent = min(st['chunk'], 0x2000), 0
+    # macOS pauses between messages for the bootloader's sake (coremidi.GAP). This is waveod on the other end, which
+    # needs no pause: without it the send is many times shorter. Anything lost brings the pause back
+    paced = getattr(port, 'gap', 0)
+    quick = bool(paced)
 
     def give_up(why):
         try:
@@ -126,10 +130,16 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
                 if cancel():
                     raise give_up(Cancelled())
                 end = min(at + CHECK_EVERY, sizes[s])
-                for off in range(at, end, chunk):
-                    part = data[off:min(off + chunk, end)]
-                    for p in packets(htmidi.message(DATA, struct.pack('<II', s, off) + part)):
-                        port.send(p)
+                if quick:
+                    port.gap = 0
+                try:
+                    for off in range(at, end, chunk):
+                        part = data[off:min(off + chunk, end)]
+                        for p in packets(htmidi.message(DATA, struct.pack('<II', s, off) + part)):
+                            port.send(p)
+                finally:
+                    if quick:
+                        port.gap = paced
                 st = ask(port, STATUS, struct.pack('<I', 0), timeout=8.0, tries=2)
                 if st['state'] != RECEIVING:
                     raise Unsupported('the pedal left the update (%s)' % STATES[st['state']])
@@ -138,6 +148,7 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
                     raise give_up(Unsupported('section %d does not get past %d' % (s, at)))
                 if st['got'][s] != end:
                     log('fast update: section %d at %d, not %d: sent again from there' % (s, st['got'][s], end))
+                    quick = False
                     if chunk > ONE_PACKET:
                         # macOS lets several programs use the port, and a request of another one that arrives between
                         # the packets of a message makes the pedal drop it. A message of one packet cannot be split

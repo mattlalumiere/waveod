@@ -76,7 +76,7 @@ SETTING_IDS = dict(
     standby_sound=54,                                               # 0 muted, 1 the sound goes on
     standby_dark=55,                                                # 0 the breathing light, 1 none
     playing_off=56,                                                 # 1: playing does not hold standby off
-    theme=57,                                                       # protocol 31: 0..6, or themes.FIRST + place
+    theme=57,                                                       # protocol 32: 0..6, or themes.FIRST + place
     fs_hold=58)                                                     # a long press, tenths of a second; 0 = 7
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -92,7 +92,7 @@ LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_se
 LAT_BUSY = 1
 LAT_STATUS = Texts({0: 'py.lat_none', 1: 'py.lat_busy', 2: 'py.lat_ok', 3: 'py.lat_unstable', 4: 'py.lat_no_signal',
                     5: 'py.lat_clipped', 6: 'py.cancelled'})
-# protocol 31 (wv_theme_msgs.c): custom themes, and a user IR or Clone slot emptied
+# protocol 32 (wv_theme_msgs.c): custom themes, and a user IR or Clone slot emptied
 THEMES, THEME_GET, THEME_PUT, THEME_SHOW, MEDIA_DELETE = range(0x1F000034, 0x1F000039)
 THEME_ERRORS = Texts({-1: 'py.err_args', -2: 'py.err_full', -3: 'py.err_flash'})
 CHUNK = 0x2000
@@ -365,11 +365,16 @@ class Pedal:
         """(Table, [Block]) of preset `index` (EDITED: the edited one): its control table as the pedal plays it
         (converted from the original's fields when it has none) and the names and ranges of its blocks'
         parameters (controls.py); needs protocol 2"""
-        r = self.request(DESCRIBE, struct.pack('<I', index))
-        idx, origin, table, blocks = controls.parse_describe(r)
-        if idx != index or origin < 0 or table is None:
-            raise PedalError(tr('py.describe_failed', n=index))
-        return table, blocks
+        table, blocks, first = None, [], 0
+        while True:                                 # in parts when they do not fit in one answer (protocol 31)
+            r = self.request(DESCRIBE, struct.pack('<II', index, first) if first else struct.pack('<I', index))
+            idx, origin, table, more, after = controls.parse_describe(r)
+            if idx != index or origin < 0 or table is None:
+                raise PedalError(tr('py.describe_failed', n=index))
+            blocks += more
+            if after <= first:
+                return table, blocks
+            first = after
 
     def global_controls(self):
         """the global control table (controls.Table); needs protocol 3"""
@@ -662,7 +667,7 @@ class Pedal:
         if err:
             raise PedalError(tr('py.drum_empty', n=place + 1))
 
-    # ------------------------------------------------------------------ custom themes (protocol 31, themes.py)
+    # ------------------------------------------------------------------ custom themes (protocol 32, themes.py)
     def themes(self):
         """the themes on the pedal: [dict(place, base, name)]"""
         r = self.request(THEMES)
@@ -770,11 +775,17 @@ class Pedal:
     def block(self, slot):
         """the parameters of the block in `slot`, in library order: [{k, knob, synced, scene, min, max, step,
         default, value, name, text, options}] (texts as the pedal shows them)"""
-        r = _Reader(self.request(BLOCK, struct.pack('<I', slot)))
-        got, err = r.u32(), r.i32()
-        if got != slot or err:
-            raise PedalError(tr('py.block_missing', n=slot))
-        return [_param(r, k) for k in range(r.u8())]
+        out, first = [], 0
+        while True:                                 # in parts when they do not fit in one answer (protocol 31)
+            r = _Reader(self.request(BLOCK, struct.pack('<II', slot, first) if first else struct.pack('<I', slot)))
+            got, err = r.u32(), r.i32()
+            if got != slot or err:
+                raise PedalError(tr('py.block_missing', n=slot))
+            out += [_param(r, first + k) for k in range(r.u8())]
+            after = r.u8() if r.left() else 0
+            if after <= first:
+                return out
+            first = after
 
     def catalog(self, menu):
         """everything a slot of `menu` can hold: [{index, id, kind, name, type}] (type = the browser's group)"""
