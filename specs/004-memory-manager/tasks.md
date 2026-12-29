@@ -10,7 +10,7 @@
 - [ ] T006 Delete and restore on the real pedal (constitution IV)
 - [ ] T007 User Story 3: drop a file on the Memory screen
 
-## Part B (with spec 005, protocol 31, roadmap step 7)
+## Part B (with spec 005, protocol 32, roadmap step 7)
 
 - [x] T008 `ir_delete`, `capture_delete`: copy first, slot read back; restore only to the same, empty slot
 - [x] T009 Themes listed, removed and put back; delete buttons on the Memory screen

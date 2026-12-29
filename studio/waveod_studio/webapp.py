@@ -1348,6 +1348,10 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             except BN.BuildError as e:
                 return dict(status=-100, status_text=tr('py.bench_not_built'), error=str(e), log=e.log, modified=modified)
             m = WL.describe(elf)
+            try:
+                WL.check_protocol(m, (self._info or {}).get('protocol'))
+            except WL.LibraryError as e:
+                raise RuntimeError(str(e)) from None
             for q in m.params:
                 if q['knob'] < BN.KNOBS:
                     knobs[q['knob']] = q['default']
@@ -1518,11 +1522,15 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
 
 
 def fresh_page(index, storage):
-    """the window's profile (storage) keeps an HTTP cache, and the page is served from the same address on every run
-    (127.0.0.1, pywebview's first port) without a no-store header (bottle's static_file drops the one pywebview
-    sets): a new build's index.html could be answered from the cache, with an older build's script. So the cache
-    is emptied whenever index.html is not the one it was last run with (TONE3000's sign-in is kept: cookies are
-    not in the cache)."""
+    """the window keeps an HTTP cache, and the page is served from the same address on every run (127.0.0.1,
+    pywebview's first port) without a no-store header (bottle's static_file drops the one pywebview sets): a new
+    build's index.html could be answered from the cache, with an older build's script. So the cache is emptied
+    before the window opens (TONE3000's sign-in is kept: cookies are not in the cache). Windows: the cache is in
+    the profile (storage), emptied whenever index.html is not the one it was last run with. macOS: see
+    clear_webkit_cache."""
+    if sys.platform == 'darwin':
+        clear_webkit_cache()
+        return
     import hashlib
     import shutil
     try:
@@ -1545,6 +1553,27 @@ def fresh_page(index, storage):
             f.write(stamp)
     except OSError:
         pass
+
+
+def clear_webkit_cache(timeout=5.0):
+    """macOS: WKWebView's HTTP cache is not under pywebview's storage_path but in ~/Library/Caches, per app (run
+    from source, Python's, which other checkouts share; packaged, the app's own), so it is emptied through WebKit,
+    on every run: no one mark could say what each of those caches holds. Call on the main thread, before
+    webview.start(). False when it could not be done."""
+    try:
+        import Foundation
+        import WebKit
+    except ImportError:
+        return False
+    done = []
+    WebKit.WKWebsiteDataStore.defaultDataStore().removeDataOfTypes_modifiedSince_completionHandler_(
+        {WebKit.WKWebsiteDataTypeDiskCache, WebKit.WKWebsiteDataTypeMemoryCache},    # not cookies or local storage
+        Foundation.NSDate.distantPast(), lambda: done.append(True))
+    # the removal ends on the main run loop, which is not running yet
+    end = time.monotonic() + timeout
+    while not done and time.monotonic() < end:
+        Foundation.NSRunLoop.currentRunLoop().runUntilDate_(Foundation.NSDate.dateWithTimeIntervalSinceNow_(0.05))
+    return bool(done)
 
 
 def main(argv=None):
@@ -1571,7 +1600,7 @@ def main(argv=None):
     api._window = window
     window.events.closed += api._close
     # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. Its HTTP cache is emptied
-    # when the page changes (fresh_page); the page's preferences are the backend's (prefs.json)
+    # so that a new build's page shows (fresh_page); the page's preferences are the backend's (prefs.json)
     storage = os.path.join(LOG_DIR, 'webview')
     if not a.dev:
         fresh_page(index, storage)
