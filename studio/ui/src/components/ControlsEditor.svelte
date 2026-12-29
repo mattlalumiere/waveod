@@ -826,14 +826,14 @@
 
 <!-- a MIDI CC's screen: the value its picked action (none picked: all of them) acts at -->
 {#snippet ccValue()}
-  {@const v = ctl.ccValue}
-  {@const old = !studio.canExact && typeof v !== 'number'}
+  {const v = $derived(ctl.ccValue)}
+  {const old = $derived(!studio.canExact && typeof v !== 'number')}
   <div class="ccvalue">
     <span class="klabel">{t('ctl.exact_value')}</span>
     <div class="segs wide" role="radiogroup" aria-label={t('ctl.exact_value')}>
-      <button role="radio" aria-checked={v === null} class:on={v === null} disabled={v === 'several'}
+      <button role="radio" aria-checked={v === null} class={{ on: v === null }} disabled={v === 'several'}
               onclick={() => ctl.setCcValue(null)}>{t('ctl.value_all')}</button>
-      <button role="radio" aria-checked={typeof v === 'number'} class:on={typeof v === 'number'} disabled={old || v === 'several'}
+      <button role="radio" aria-checked={typeof v === 'number'} class={{ on: typeof v === 'number' }} disabled={old || v === 'several'}
               onclick={() => { if (typeof v !== 'number') ctl.setCcValue(127); }}>{t('ctl.value_one')}</button>
     </div>
     {#if typeof v === 'number'}
@@ -851,7 +851,7 @@
   {#if l && here && C.isMidi(l.key) && (studio.canExact || exact)}
     <button class="srow" role="switch" aria-checked={exact} onclick={() => ctl.flipExact()}>
       <span class="st"><b>{t('ctl.exact')}</b><small>{t('ctl.exact_sub')}</small></span>
-      <i class="toggle" class:on={exact}></i>
+      <i class={['toggle', { on: exact }]}></i>
     </button>
     {#if exact}
       <div class="cells">
