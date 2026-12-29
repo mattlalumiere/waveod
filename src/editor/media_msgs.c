@@ -92,7 +92,7 @@ static void rename_slot(const struct msg *m, enum irfs_kind kind)
         cabir_sources(&srv.rig->cat);       /* MIC B's list names the user IRs */
 }
 
-/* waveod's own delete (protocol 31, wv_theme_msgs.c): any user IR or Clone slot */
+/* waveod's own delete (protocol 32, wv_theme_msgs.c): any user IR or Clone slot */
 int media_delete(enum irfs_kind kind, int slot)
 {
     if (slot < 0 || slot >= (kind == IRFS_CLONE ? IR_CLONE_SLOTS : IR_USER_COUNT))
