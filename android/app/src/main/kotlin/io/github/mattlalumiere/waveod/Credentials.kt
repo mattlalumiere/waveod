@@ -12,7 +12,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The paired computer's credentials (JSON), encrypted with a key that stays in the Android Keystore. The page never
+ * The paired computers' credentials (JSON, mobile/book.py), encrypted with a key that stays in the Android Keystore. The page never
  * sees them. Backups are off in the manifest, so they do not leave the device.
  */
 class Credentials(context: Context) {

@@ -50,9 +50,26 @@ class Shell(
     /** connects to the saved computer: at start, and back from sleep, when the old connection is usually dead */
     fun connect() {
         ordered.execute {
-            credentials.load()?.let { call("connect", JSONArray().put(JSONObject(it))) }
+            book("read")?.optJSONObject("active")?.let { call("connect", JSONArray().put(it)) }
         }
     }
+
+    /**
+     * one step on the paired computers (mobile/book.py, shared with iOS), kept by Credentials unless it only reads;
+     * null if it was refused or could not be kept
+     */
+    private fun book(op: String, arg: Any? = null): JSONObject? = synchronized(credentials) {
+        val stored: Any = credentials.load()?.let { JSONObject(it) } ?: JSONObject.NULL
+        val reply = call("book", JSONArray().put(stored).put(op).put(arg ?: JSONObject.NULL))
+        if (!reply.optBoolean("ok")) return null
+        val result = reply.getJSONObject("result")
+        if (op != "read" && !credentials.save(result.getJSONObject("book").toString())) return null
+        result
+    }
+
+    /** connect to the computer now in use, or to none */
+    private fun follow(result: JSONObject): JSONObject =
+        result.optJSONObject("active")?.let { call("connect", JSONArray().put(it)) } ?: call("disconnect", JSONArray())
 
     /** one message from the page; `answer` gets {value} or {error} on the main thread */
     fun message(to: String, body: JSONObject, answer: (JSONObject) -> Unit) {
@@ -80,21 +97,17 @@ class Shell(
             ok()
         }
         "pair" -> pair(args)
-        "set_port" -> {
-            val saved = JSONObject(requireNotNull(credentials.load()) { "refused" })
-            val port = args.optInt(0)
-            require(port in 1..65535) { "refused" }
-            saved.put("port", port)
-            check(credentials.save(saved.toString())) { "Keystore" }
-            call("connect", JSONArray().put(saved))
+        "computers" -> {                                    // the paired computers, without their secrets
+            val result = requireNotNull(book("read")) { "Keystore" }
+            ok().put("result", result.getJSONArray("computers"))
+        }
+        "set_port", "use", "forget" -> {                    // [port] of the computer in use, or [id]
+            val step = if (name == "set_port") "port" else name
+            follow(requireNotNull(book(step, args.opt(0))) { "refused" })
         }
         "reconnect" -> {
             connect()
             ok()
-        }
-        "forget" -> {
-            credentials.delete()
-            call("disconnect", JSONArray())
         }
         "call" -> studio(args)
         "open_url" -> {                                     // [url]: a web page, in the browser
@@ -138,10 +151,9 @@ class Shell(
         if (!reply.optBoolean("ok")) return reply
         val got = reply.getJSONObject("result")
         reply.put("result", JSONObject.NULL)                // the token stays out of the page
-        if (!credentials.save(got.toString())) {
-            return JSONObject().put("ok", false).put("code", "error").put("message", "Keystore")
-        }
-        call("connect", JSONArray().put(got))
+        val result = book("add", got)
+            ?: return JSONObject().put("ok", false).put("code", "error").put("message", "Keystore")
+        follow(result)
         return reply
     }
 
