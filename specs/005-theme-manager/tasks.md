@@ -1,6 +1,6 @@
 # Tasks: Theme manager
 
-## Roadmap step 6: firmware (branch `custom-themes`, protocol 31)
+## Roadmap step 6: firmware (branch `custom-themes`, protocol 32)
 
 The pedal only stores, lists, shows and selects themes (FR-008).
 

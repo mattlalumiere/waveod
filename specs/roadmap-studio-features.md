@@ -1,6 +1,6 @@
 # Roadmap: Studio API, memory manager, theme manager, AI Assistant
 
-**Status**: Accepted. Step 5 (memory spike) done: [it fits](005-theme-manager/spike.md). Step 4 (assistant for patches, MCP server) built; no provider called for real yet ([tasks](006-ai-assistant/tasks.md), T014 to T018). Step 3 (memory manager, part A) built. Step 6 (firmware, protocol 31) built on branch `custom-themes` and passing on the emulator; the pedal check is open ([tasks](005-theme-manager/tasks.md), T008). Step 7 (Theme screen, memory manager part B, theme help) built in Studio and passing on the emulator, not yet tried on a pedal or in the app window. Steps 1 and 2 done except the pedal check of the catalogue; step 1 also except the check in the app window ([tasks](003-studio-api/tasks.md), T012).
+**Status**: Accepted. Step 5 (memory spike) done: [it fits](005-theme-manager/spike.md). Step 4 (assistant for patches, MCP server) built; no provider called for real yet ([tasks](006-ai-assistant/tasks.md), T014 to T018). Step 3 (memory manager, part A) built. Step 6 (firmware, protocol 32) built on branch `custom-themes` and passing on the emulator; the pedal check is open ([tasks](005-theme-manager/tasks.md), T008). Step 7 (Theme screen, memory manager part B, theme help) built in Studio and passing on the emulator, not yet tried on a pedal or in the app window. Steps 1 and 2 done except the pedal check of the catalogue; step 1 also except the check in the app window ([tasks](003-studio-api/tasks.md), T012).
 
 **Base**: `development` at e827d5c (v0.6.1), branch `studio-api-assistant`.
 
@@ -20,7 +20,7 @@
 | 3 | Memory manager, part A: see everything, add, free what the pedal can already free, with backups | No | 1 |
 | 4 | AI Assistant for patches, with provider sign-in and key storage; MCP server | No | 1, 2 |
 | 5 | Firmware spike: measure what themes and slot deletion cost in SDRAM | Build only | `new-themes` merged |
-| 6 | One firmware release (protocol 31): custom themes, delete user IR, delete any Clone slot | Yes, real pedal check | 5 |
+| 6 | One firmware release (protocol 32): custom themes, delete user IR, delete any Clone slot | Yes, real pedal check | 5 |
 | 7 | Theme manager, then memory manager part B, then theme help in the assistant | No | 6 |
 
 Steps 1 to 4 need no flashing, so the assistant does not wait for the firmware work.
