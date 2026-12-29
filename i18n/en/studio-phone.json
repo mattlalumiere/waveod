@@ -41,6 +41,8 @@
   "studio.phone.tls_off": "Not encrypted: anyone on this network can read what is sent, and could use it to control the pedal.",
   "studio.phone.pair": "Pair",
   "studio.phone.compare": "At the computer, check that it shows the same number, then click Allow.",
+  "studio.phone.add_computer": "Add a computer",
+  "studio.phone.use": "Use",
   "studio.phone.forget": "Forget this computer",
   "studio.phone.connected": "Connected.",
   "studio.phone.not_connected": "Not connected.",

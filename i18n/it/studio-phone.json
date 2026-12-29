@@ -41,6 +41,8 @@
   "studio.phone.tls_off": "Senza cifratura: chiunque in questa rete può leggere ciò che viene inviato e usarlo per controllare il pedale.",
   "studio.phone.pair": "Abbina",
   "studio.phone.compare": "Sul computer, controlla che compaia lo stesso numero, poi clicca Consenti.",
+  "studio.phone.add_computer": "Aggiungi un computer",
+  "studio.phone.use": "Usa",
   "studio.phone.forget": "Dimentica questo computer",
   "studio.phone.connected": "Connesso.",
   "studio.phone.not_connected": "Non connesso.",
