@@ -3,7 +3,7 @@ import Security
 import UIKit
 import WebKit
 
-/// The paired computer's credentials, in the Keychain. The page never sees them.
+/// The paired computers' credentials (mobile/book.py), in the Keychain. The page never sees them.
 enum Credentials {
     private static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -41,9 +41,28 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
     @MainActor
     static func start() async {
-        if let saved = Credentials.load() {
-            _ = await PythonHost.shared.call("connect", [saved])
+        if let active = await book("read")?["active"] as? [String: Any] {
+            _ = await PythonHost.shared.call("connect", [active])
         }
+    }
+
+    /// one step on the paired computers (mobile/book.py), kept in the Keychain unless it only reads
+    @MainActor
+    private static func book(_ op: String, _ arg: Any = NSNull()) async -> [String: Any]? {
+        let reply = await PythonHost.shared.call("book", [Credentials.load() ?? NSNull(), op, arg])
+        guard reply["ok"] as? Bool == true, let result = reply["result"] as? [String: Any],
+              let kept = result["book"] as? [String: Any] else { return nil }
+        if op != "read", !Credentials.save(kept) { return nil }
+        return result
+    }
+
+    /// connect to the computer now in use, or to none
+    @MainActor
+    private static func follow(_ result: [String: Any]) async -> [String: Any] {
+        if let active = result["active"] as? [String: Any] {
+            return await PythonHost.shared.call("connect", [active])
+        }
+        return await PythonHost.shared.call("disconnect")
     }
 
     func userContentController(_ controller: WKUserContentController,
@@ -63,26 +82,23 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             var reply = await python.call("pair", args + [UIDevice.current.name])
             if reply["ok"] as? Bool == true, let credentials = reply["result"] as? [String: Any] {
                 reply["result"] = NSNull()
-                if Credentials.save(credentials) {
-                    _ = await python.call("connect", [credentials])
+                if let result = await Bridge.book("add", credentials) {
+                    _ = await Bridge.follow(result)
                 } else {
                     reply = ["ok": false, "code": "error", "message": "Keychain"]
                 }
             }
             return (reply, nil)
-        case "set_port":                // [port]
-            guard var saved = Credentials.load(), let port = args.first as? Int, (1...65535).contains(port) else {
-                return (nil, "refused")
-            }
-            saved["port"] = port
-            guard Credentials.save(saved) else { return (nil, "Keychain") }
-            return (await python.call("connect", [saved]), nil)
+        case "computers":               // the paired computers, without their secrets
+            guard let result = await Bridge.book("read") else { return (nil, "Keychain") }
+            return (["ok": true, "result": result["computers"] ?? []], nil)
+        case "set_port", "use", "forget":   // [port] of the computer in use, or [id]
+            guard let arg = args.first,
+                  let result = await Bridge.book(name == "set_port" ? "port" : name, arg) else { return (nil, "refused") }
+            return (await Bridge.follow(result), nil)
         case "reconnect":
             await Bridge.start()
             return (["ok": true], nil)
-        case "forget":
-            Credentials.delete()
-            return (await python.call("disconnect"), nil)
         case "call":                    // [operation, args]: Studio's own page, with this device's files
             guard args.count == 2, let operation = args[0] as? String else { return (nil, "refused") }
             return (await Files.call(operation, args[1]), nil)

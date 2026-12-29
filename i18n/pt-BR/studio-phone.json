@@ -41,6 +41,8 @@
   "studio.phone.tls_off": "Sem criptografia: qualquer pessoa nesta rede pode ler o que é enviado e usar isso para controlar o pedal.",
   "studio.phone.pair": "Parear",
   "studio.phone.compare": "No computador, verifique se aparece o mesmo número e clique em Permitir.",
+  "studio.phone.add_computer": "Adicionar um computador",
+  "studio.phone.use": "Usar",
   "studio.phone.forget": "Esquecer este computador",
   "studio.phone.connected": "Conectado.",
   "studio.phone.not_connected": "Não conectado.",
