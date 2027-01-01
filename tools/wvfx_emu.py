@@ -6,6 +6,9 @@ the two outputs compare sample for sample.
 
 --count N: instructions per block (process, and poll after it) measured over the first N blocks (slow: a hook per
 instruction); printed as the median and the largest.
+
+Environment, as the PC harness reads it: WVFX_KNOBS_AT="block:k=v,...;block:..." changes knob words at a block,
+WVFX_BYPASS="from-to" bypasses blocks from..to-1.
 """
 import argparse
 import os
@@ -72,6 +75,7 @@ class Runner:
         m.place(uc)
         desc, = struct.unpack('<I', uc.mem_read(BASE['ER_IROM'] + 12, 4))
         d = uc.mem_read(desc, 48)
+        self.abi, = struct.unpack_from('<I', d, 4)
         self.nparams = d[13]
         params, self.state_size, self.buffer_size, self.init, self.process, self.poll = struct.unpack_from('<6I', d, 24)
         self.defaults = []
@@ -122,7 +126,7 @@ class Runner:
         if os.environ.get('WVFX_DATA'):                     # the item's data (a Clone capture, an IR): env.data
             data, at = open(os.environ['WVFX_DATA'], 'rb').read(), 0x81E00000     # past ER_SROM and the buffer
             uc.mem_write(at, data)
-        uc.mem_write(self.env, struct.pack('<IfHBBII', 1, 44100.0, FRAMES, 0, 0, at, len(data)))
+        uc.mem_write(self.env, struct.pack('<IfHBBII', self.abi, 44100.0, FRAMES, 0, 0, at, len(data)))
         uc.mem_write(self.ret, b'\0' * 0x200)
         _, r = self.call(self.init, STATE, self.buffer, self.env, self.knobs)
         return r
@@ -165,11 +169,20 @@ def main():
     n = len(raw) // 4
     x = struct.unpack('<%df' % n, raw)
     out, costs = [], []
+    moves, byp = {}, (-1, -1)
+    if os.environ.get('WVFX_BYPASS'):                                               # "from-to"
+        byp = tuple(int(v) for v in os.environ['WVFX_BYPASS'].split('-'))
+    for part in filter(None, os.environ.get('WVFX_KNOBS_AT', '').split(';')):       # "block:k=v,k=v;block:..."
+        when, sets = part.split(':')
+        moves.setdefault(int(when), []).extend((int(i), float(v)) for i, v in (kv.split('=') for kv in sets.split(',')))
     for blk in range(0, n, 2 * FRAMES):
         s = list(x[blk:blk + 2 * FRAMES])
         got = len(s)
         s += [0.0] * (2 * FRAMES - got)
-        y, c, p = r.block(s, k, count=blk // (2 * FRAMES) < a.count)
+        b = blk // (2 * FRAMES)
+        for i, v in moves.get(b, ()):
+            k[i] = v
+        y, c, p = r.block(s, k, enabled=not byp[0] <= b < byp[1], count=b < a.count)
         if blk // (2 * FRAMES) < a.count:
             costs.append((c, p))
         out += y[:got]
