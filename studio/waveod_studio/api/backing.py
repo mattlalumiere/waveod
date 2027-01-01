@@ -10,10 +10,12 @@ import secrets
 import shutil
 import subprocess
 import threading
+import zipfile
 
 from waveod_studio.api.base import Host
 from waveod_studio.assistant import bridge as BR
 from waveod_studio.assistant import local as LM
+from waveod_studio.backing import demos as DM
 from waveod_studio.backing import library as LB
 from waveod_studio.backing import player as PL
 from waveod_studio.backing import setup as SU
@@ -29,7 +31,7 @@ PIECE = 3 << 17                         # bytes read per song_import_read (a mul
 IMPORT_S = 300                          # how long song_import waits for the window
 WORKER = os.path.join(SU.HERE, 'worker.py')
 SPARE = 200 << 20                       # bytes kept free beyond the parts a split writes
-SETUP_KEY, SPLIT_KEY = 'py.backing_setup_', 'py.backing_split_'     # + the code of what went wrong
+SETUP_KEY, SPLIT_KEY, DEMO_KEY = 'py.backing_setup_', 'py.backing_split_', 'py.backing_demo_'     # + the code of what went wrong
 
 
 def run_worker(command, work, heard, started, key, codes=('memory', 'disk')):
@@ -85,10 +87,15 @@ class BackingOps(Host):
         self._split_thread = None
         self._split_cancel = threading.Event()
         self._split_proc = None
+        self._demos = DM.Demos(os.path.join(folder, 'demos'))
+        self._demo_job = None                   # dict(id, done, total, state, error)
+        self._demo_thread = None
+        self._demo_cancel = threading.Event()
 
     # ------------------------------------------------------------------ the songs
     def songs(self):
-        """the songs kept, dict(songs=[dict(id, name, frames, parts, bytes)], total (bytes))"""
+        """the songs kept, dict(songs=[dict(id, name, frames, parts, bytes, demo (the demo song it is, or ''))],
+        total (bytes))"""
         songs = self._songs.songs()
         return dict(songs=songs, total=sum(s['bytes'] for s in songs))
 
@@ -145,8 +152,8 @@ class BackingOps(Host):
     def song_begin(self, name, frames, part_of=None):
         """a decoded file on its way: `frames` frames of 16-bit stereo at 44.1 kHz follow in song_chunk(). Several
         files make one song with a part each: part_of=dict(name (the song's), files=[dict(name, frames)], pad), and
-        one song_begin .. song_end per file, in that order. dict(differ): the files' names when their lengths differ
-        and pad is not set, and then nothing was started"""
+        one song_begin .. song_end per file, in that order. part_of.demo: the files are that demo song's parts.
+        dict(differ): the files' names when their lengths differ and pad is not set, and then nothing was started"""
         with self._song_lock:
             up, self._song_upload = self._song_upload, None
             if up is not None:
@@ -161,8 +168,11 @@ class BackingOps(Host):
                 differ = [str(f['name']) for f in files if int(f['frames']) != longest]
                 if differ and not part_of.get('pad'):
                     return dict(differ=differ)
+            demo = self._demo_call(lambda: DM.find(part_of['demo'])) if part_of and part_of.get('demo') else None
+            if demo and len(part_of['files']) != len(demo['parts']):
+                raise RuntimeError(tr('py.backing_bad_data'))
             try:
-                self._song_upload = LB.Upload(self._songs, name, frames, part_of)
+                self._song_upload = LB.Upload(self._songs, name, frames, part_of, demo)
             except OSError as e:
                 raise RuntimeError(tr('py.backing_disk', error=str(e))) from None
             return dict(differ=[])
@@ -260,12 +270,91 @@ class BackingOps(Host):
         want['id'], want['error'] = str(id), str(error)[:300]
         want['done'].set()
 
+    # ------------------------------------------------------------------ the demo songs (backing/demos.py)
+    def _demo_call(self, fn):
+        try:
+            return fn()
+        except DM.DemoError as e:
+            raise RuntimeError(tr(DEMO_KEY + e.code, error=e.detail)) from None
+
+    def song_demos(self):
+        """the songs made for waveod that can be downloaded: [dict(id, name, bpm, seconds, parts (their keys), size (of
+        the download), disk (bytes once added), song (the id it has among the songs kept, '' when it is not there))]"""
+        have = {s['demo']: s['id'] for s in self._songs.songs() if s['demo']}
+        return [dict(id=d['id'], name=d['name'], bpm=d['bpm'], seconds=d['seconds'], parts=d['parts'], size=d['size'],
+                     disk=DM.disk(d), song=have.get(d['id'], '')) for d in DM.manifest()['songs']]
+
+    def _demo_busy(self):
+        job = self._demo_job
+        return job is not None and job['state'] in ('running', 'ready')
+
+    def song_demo_get(self, id):
+        """downloads the demo song in the background, one at a time; the window then adds it to the songs.
+        song_state().demo follows it: dict(id, done, total (bytes), state ('running', 'ready' (the window is reading
+        it), 'done', 'failed', 'cancelled'), error). song_state()"""
+        with self._song_lock:
+            d = self._demo_call(lambda: DM.find(str(id)))
+            if self._demo_busy() or (self._demo_thread is not None and self._demo_thread.is_alive()):
+                raise RuntimeError(tr('py.backing_demo_busy'))
+            self._demo_cancel = threading.Event()
+            self._demo_job = dict(id=d['id'], done=0, total=d['size'], state='running', error='')
+            self._demo_thread = threading.Thread(target=self._demo, args=(self._demo_job, self._demo_cancel), daemon=True)
+            self._demo_thread.start()
+        return self.song_state()
+
+    def _demo(self, job, cancel):
+        def progress(done, total):
+            job['done'] = done
+        try:
+            self._demos.fetch(job['id'], progress, cancel.is_set)
+            state = dict(state='ready')
+        except LM.Cancelled:
+            state = dict(state='cancelled')
+        except DM.DemoError as e:
+            state = dict(state='failed', error=tr(DEMO_KEY + e.code, error=e.detail))
+        except Exception as e:                      # a surprise still has to end the job
+            state = dict(state='failed', error=str(e)[:300])
+        with self._song_lock:
+            if job['state'] == 'running':
+                job.update(state)
+
+    def song_demo_cancel(self):
+        """stops the download; what came stays and is taken up next time: song_state()"""
+        self._demo_cancel.set()
+        if self._demo_thread is not None:
+            self._demo_thread.join(5)
+        with self._song_lock:
+            if self._demo_busy():
+                self._demo_job['state'] = 'cancelled'
+        return self.song_state()
+
+    def _demo_ready(self, demo_id):
+        job = self._demo_job
+        if job is None or job['id'] != demo_id or job['state'] != 'ready':
+            raise RuntimeError(tr('py.backing_bad_data'))
+        return job
+
+    def song_demo_read(self, id, part):
+        """for the window: the sound file of the downloaded demo song's part number `part`, in base64"""
+        self._demo_ready(id)
+        try:
+            return base64.b64encode(self._demos.part(id, int(part))).decode()
+        except (OSError, ValueError, KeyError, IndexError, zipfile.BadZipFile) as e:
+            raise RuntimeError(tr('py.backing_disk', error=str(e))) from None
+
+    def song_demo_done(self, id, error=''):
+        """for the window: the demo song was added, or could not be (error); the download is deleted"""
+        with self._song_lock:
+            job = self._demo_ready(id)
+            job.update(state='failed' if error else 'done', error=str(error)[:300])
+            self._demos.drop(id)
+
     # ------------------------------------------------------------------ playing
     def song_state(self):
         """read while playing: dict(available, id (the song loaded), status ('stopped', 'playing', 'paused'),
         playing, pos (frames), peak (0..1), reason (why it stopped by itself), rev (changes with the songs and their
         settings), access (other programs may call), wanted (a file for the window to read, or None), split (as
-        song_split() says), make (as song_make() says; only while the song maker is on))"""
+        song_split() says), demo (as song_demo_get() says), make (as song_make() says; only while the song maker is on))"""
         with self._song_lock:
             want = self._song_wanted
             if want is not None and not want['done'].is_set():
@@ -273,7 +362,8 @@ class BackingOps(Host):
             else:
                 want = None
             return dict(self._song.state(), rev=self._song_rev, access=self._song_bridge is not None, wanted=want,
-                        split=dict(self._split_job) if self._split_job else None, **self._make_state())
+                        split=dict(self._split_job) if self._split_job else None,
+                        demo=dict(self._demo_job) if self._demo_job else None, **self._make_state())
 
     def song_play(self, on):
         """starts or pauses the loaded song; re-amping or a level measurement under way is stopped first (the answer's
@@ -592,10 +682,12 @@ class BackingOps(Host):
     def _song_close(self):
         self._song_door(False)
         self._setup_cancel.set()
+        self._demo_cancel.set()
         self.song_split_cancel()
         self._maker_close()
-        if self._setup_thread is not None:
-            self._setup_thread.join(5)
+        for job in (self._setup_thread, self._demo_thread):
+            if job is not None:
+                job.join(5)
         want = self._song_wanted
         if want is not None:
             want['done'].set()

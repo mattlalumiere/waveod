@@ -25,7 +25,6 @@ const POLL_MS = 400;
 class SongMaker {
   on = $state(false);
   kind = $state<(typeof KINDS)[number]>('patches');       // what the Assistant screen makes
-  page = $state(false);                               // the overlay shows the add-on's page
   band = $state<BandInfo | null>(null);
   private views = $state<Record<Planned, PlanView | null>>({ song: null, loop: null });
   private notes = $state<Record<Planned, string>>({ song: '', loop: '' });
@@ -90,8 +89,7 @@ class SongMaker {
   /** the add-on's page, over any screen */
   openPage() {
     if (!backing.open) backing.toggle();
-    backing.tool = false;
-    this.page = true;
+    backing.view = 'maker';
     void this.load();
     void this.readBand();
   }
@@ -160,7 +158,6 @@ class SongMaker {
   cancel() { return this.guard(async () => { backing.st = await this.call((b) => b.songMakeCancel()); }); }
 
   async openSong(id: string) {
-    this.page = false;
     if (!backing.open) backing.toggle();
     await backing.pick(id);
   }

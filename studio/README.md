@@ -142,6 +142,7 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
 | `tests/test_backing_setup.py` | the splitting add-on: nothing without the accepted notice, checksums, resume, removal (fake downloads) |
+| `tests/test_backing_demos.py` | the demo songs: downloaded only when asked, checksums, resume, kept with their parts named (fake downloads) |
 | `tests/test_backing.py` | the backing track: the songs on disk, what the audio callback writes, the passage and parts, other programs' access (no pedal, nothing played) |
 | `tests/test_songmaker.py` | the song maker: plans checked, keys and tempos read from a request, the option off, the add-on, a song put in the library all or nothing (fake downloads and answers) |
 | `tests/test_band.py` | the band: every guitar shape; with NumPy, SciPy, SoundFile and the instruments given (`python tests/test_band.py INSTRUMENTS`), its tuning in every key and whole songs |
@@ -265,6 +266,9 @@ sound** setting and MASTER act on it, and nothing on the pedal is changed. Songs
 beside `prefs.json` (about 10 MB a minute each, more with parts); the files you opened are never touched. A song is at
 most 15 minutes long.
 
+**Demo songs**: eight songs made for waveod, with their parts, downloaded one at a time from the panel (8 to 14 MB each).
+`backing/demos.json` holds their address, sizes and SHA-256; the panel decodes them like files opened together.
+
 **Splitting** (optional): a song opened from one file can be split into parts by
 [Demucs](https://github.com/adefossez/demucs), which is not shipped. **Split into parts…** shows the source, the
 size and the publisher's terms of the model files (their licence is not clear: read the notice), and installs only
@@ -358,11 +362,11 @@ set it up for screenshots; files are not offered there);
 | `components/IrsScreen.svelte`, `lib/irs.svelte.ts`, `lib/irmath.ts` | the IRs tab (user IR slots) |
 | `components/GlobalScreen.svelte`, `EqPanel.svelte`, `lib/globals.svelte.ts`, `lib/globalset.ts` | the GLOBAL tab (settings and global EQ) |
 | `components/FirmwareSheet.svelte` | the firmware update (from the pedal screen or the waiting screen) |
-| `components/ConnectScreen.svelte` | waiting for the pedal (before it connects, and over the screens when it goes away) |
+| `components/ConnectScreen.svelte` | waiting for the pedal (before it connects, and over the screens when it goes away; not Ai Assistant and Themes, which work without one) |
 | `components/Dialog.svelte` | the app's questions and the progress of backup / restore |
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
-| `components/BackingPanel.svelte`, `lib/backing.svelte.ts` | the backing track: the overlay, decoding and sending songs, the player's state |
+| `components/BackingPanel.svelte`, `BackingSetup.svelte`, `BackingDemos.svelte`, `lib/backing.svelte.ts` | the backing track: the overlay, decoding and sending songs, the player's state |
 | `components/BandSetup.svelte`, `components/SongPlan.svelte`, `lib/songmaker.svelte.ts` | the song maker: turning it on and its band's download, the plan on the assistant's screen, making the song |
 | `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
 | `lib/route.ts` | the routing grid's lanes and path, the rows' ends, and the insert into a gap (as src/model/route.c) |

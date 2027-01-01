@@ -472,6 +472,7 @@
   "studio.connect.updating_lead": "Não desligue o pedal nem tire o cabo. Quando terminar, ele reinicia e o Studio conecta sozinho.",
   "studio.connect.attempt": "tentativa {n}",
   "studio.connect.retry": "Tentar agora",
+  "studio.connect.without": "{assistant} e {themes} funcionam sem a pedaleira.",
   "studio.grid.turn_off": "Desligar o bloco (duplo clique)",
   "studio.grid.scene_mark_switch": "Muda entre as cenas: ligado em umas, desligado em outras (C1 a C4, aceso = ligado)",
   "studio.grid.scene_mark_values": "Muda entre as cenas: valores de parâmetros (C1 a C4, aceso = ligado)",

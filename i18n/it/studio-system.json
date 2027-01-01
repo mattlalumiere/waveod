@@ -447,6 +447,7 @@
   "studio.theme.drop_body": "Il tema che stai creando ha modifiche non salvate in un file.",
   "studio.theme.drop": "Scarta",
   "studio.theme.on_pedal": "Sul pedale",
+  "studio.theme.need_pedal": "Collega la pedaliera per provare un tema o salvarlo al suo interno.",
   "studio.theme.needs_firmware": "Puoi già creare e salvare temi. Per metterli sul pedale serve un firmware più recente.",
   "studio.theme.try": "Prova sul pedale",
   "studio.theme.stop": "Termina prova",

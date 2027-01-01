@@ -68,6 +68,7 @@
   "studio.backing.part_percussion": "Percussion",
   "studio.backing.part_organ": "Organ",
   "studio.backing.part_strings": "Strings",
+  "studio.backing.part_melody": "Melody",
   "studio.backing.silent": "Every part is left out: silence.",
   "studio.backing.note_sound": "The pedal's Computer's sound setting and its MASTER knob also act on the song. Studio does not change them.",
   "studio.backing.note_amp": "A guitar amplifier makes a whole song sound dull: use headphones or full-range speakers.",
@@ -117,5 +118,19 @@
   "studio.backing.step_python": "Setting up Python…",
   "studio.backing.step_packages": "Installing the packages (this takes a while)…",
   "studio.backing.step_model": "Downloading the model…",
-  "studio.backing.step_check": "Checking the installation…"
+  "studio.backing.step_check": "Checking the installation…",
+  "studio.py.backing_demo_none": "There is no such demo song.",
+  "studio.py.backing_demo_busy": "Wait for the demo song on its way, or cancel it.",
+  "studio.py.backing_demo_disk": "Not enough free disk space: {error} needed.",
+  "studio.py.backing_demo_download": "The song could not be downloaded ({error}). Try again: it continues where it stopped.",
+  "studio.py.backing_demo_checksum": "The downloaded song is not the expected one and was not used ({error}).",
+  "studio.backing.demos": "Demo songs",
+  "studio.backing.demos_what": "Songs made for waveod, each with its separate parts: leave out the guitar and play it yourself. Nothing is downloaded until you ask.",
+  "studio.backing.demos_credit": "Piano sampled from the Salamander Grand Piano by Alexander Holm (CC BY 3.0).",
+  "studio.backing.demo_get": "Download ({size})",
+  "studio.backing.demo_get_name": "Download {name}",
+  "studio.backing.demo_disk": "Takes {size} on disk once added",
+  "studio.backing.demo_adding": "Adding…",
+  "studio.backing.demo_open": "Open",
+  "studio.backing.demo_open_name": "Open {name}"
 }

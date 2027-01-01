@@ -134,6 +134,14 @@ It comes before stories 2 and 3 because it builds the part controls without the 
 - [ ] T042 quickstart.md 6 and 9 on macOS and Windows with the packaged app (SC-002, SC-005, SC-006)
 - [ ] T043 Ask someone new to it to leave out a part without help (SC-007), and compare Studio's size (SC-008)
 
+## Phase 12: Demo songs (FR-025)
+
+- [x] T044 `backing/demos.json`, `backing/demos.py` and the `song_demo*` operations, tests in
+  `studio/tests/test_backing_demos.py`
+- [x] T045 `BackingDemos.svelte`, texts, demonstration, manual, credits in `THIRD_PARTY.md`
+- [x] T046 Publish the eight files at the address in `demos.json` and download each from there with `demos.py`
+- [ ] T047 Download a demo song from the packaged app
+
 ## Order and parallel work
 
 T001 → T003 to T005 → story 1 → stories 4, 5, 6 and 7 → first pull request. Story 3 needs T030 first; story 2 needs

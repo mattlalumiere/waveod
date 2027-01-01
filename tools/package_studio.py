@@ -333,6 +333,7 @@ def main():
          '--add-data', '%s%swaveod_studio' % (os.path.join(PKG, 'themes_builtin.json'), sep),
          '--add-data', '%s%swaveod_studio/assistant' % (os.path.join(PKG, 'assistant', 'local.json'), sep),
          '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'separate.json'), sep),
+         '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'demos.json'), sep),
          '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'worker.py'), sep),
          '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'band.json'), sep),
          *(a for f in sorted(os.listdir(os.path.join(PKG, 'backing', 'band'))) if f.endswith('.py')      # run by its own Python

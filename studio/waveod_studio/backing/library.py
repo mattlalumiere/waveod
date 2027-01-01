@@ -31,7 +31,7 @@ BINS = 800                                  # the waveform's overview
 GAIN_DB = (-40.0, 0.0)                      # the song's level
 START_DB = -12.0
 PART_DB = (-40.0, 6.0)
-PART_KEYS = ('drums', 'bass', 'vocals', 'guitar', 'piano', 'other', 'percussion', 'organ', 'strings')
+PART_KEYS = ('drums', 'bass', 'vocals', 'guitar', 'piano', 'other', 'percussion', 'organ', 'strings', 'melody')
 ID = re.compile(r'^[0-9a-f]{16}$')
 TMP = '.tmp-'
 STEP = 1 << 20                              # bytes handled at a time
@@ -123,7 +123,7 @@ class Library:
             made = dict(plan=d['plan']) if isinstance(d.get('plan'), dict) else {}      # by the song maker
             return dict(made, version=1, name=str(d['name'])[:NAME_MAX], frames=frames,
                         gain_db=clamp(d.get('gain_db', START_DB), GAIN_DB), region=[a, b],
-                        repeat=bool(d.get('repeat', False)), parts=parts, model=str(d.get('model', '')),
+                        repeat=bool(d.get('repeat', False)), parts=parts, model=str(d.get('model', '')), demo=str(d.get('demo', ''))[:NAME_MAX],
                         clipped=bool(d.get('clipped', False)))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             raise RuntimeError(tr('py.backing_no_song')) from None
@@ -151,7 +151,7 @@ class Library:
         return []
 
     def songs(self):
-        """[dict(id, name, frames, parts (their number), bytes)] of the songs that are whole, by name"""
+        """[dict(id, name, frames, parts (their number), bytes, demo)] of the songs that are whole, by name"""
         try:
             names = os.listdir(self.folder)
         except OSError:
@@ -164,7 +164,8 @@ class Library:
                 d = self.read(name)
             except RuntimeError:
                 continue
-            out.append(dict(id=name, name=d['name'], frames=d['frames'], parts=len(d['parts']), bytes=self.size(name)))
+            out.append(dict(id=name, name=d['name'], frames=d['frames'], parts=len(d['parts']), bytes=self.size(name),
+                            demo=d['demo']))
         out.sort(key=lambda s: (s['name'].casefold(), s['id']))
         return out
 
@@ -220,10 +221,12 @@ class Upload:
     """one song on its way from the page: a file, or several that are its parts. The samples arrive in pieces,
     16-bit interleaved stereo, and go straight to disk."""
 
-    def __init__(self, library, name, frames, part_of=None):
+    def __init__(self, library, name, frames, part_of=None, demo=None):
+        """demo: the entry of demos.json the files are the parts of, in its order"""
         files = [(str(name), int(frames))]
         self.name = _stem(name)
         self.group = None
+        self.demo = demo
         if part_of is not None:
             files = [(str(f['name']), int(f['frames'])) for f in part_of['files']]
             self.name = str(part_of.get('name') or '')[:NAME_MAX] or _stem(files[0][0])
@@ -298,6 +301,8 @@ class Upload:
         if self.group:
             parts = [dict(key='file%d' % (n + 1), name=_stem(name), out=False, gain_db=0.0)
                      for n, (name, _) in enumerate(self.files)]
+            if self.demo:                           # named in the person's language
+                parts = [dict(p, key=key, name='') for p, key in zip(parts, self.demo['parts'])]
             clipped = self._sum()
         original = Pcm(os.path.join(self.folder, 'original.wav'), self.frames)
         try:
@@ -308,7 +313,7 @@ class Upload:
             json.dump(wave, f)
         self.library.commit(self.id, self.folder, dict(
             version=1, name=self.name, frames=self.frames, gain_db=START_DB, region=[0, self.frames], repeat=False,
-            parts=parts, model='', clipped=clipped))
+            parts=parts, model='', clipped=clipped, demo=self.demo['id'] if self.demo else ''))
         return self.id
 
     def _sum(self):

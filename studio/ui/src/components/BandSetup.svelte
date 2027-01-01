@@ -28,7 +28,6 @@
     if (yes === 'remove') void maker.removeBand();
   }
   function ask() {
-    maker.page = false;
     maker.kind = 'song';
     backing.close();
     studio.screen = 'assistant';
@@ -39,7 +38,7 @@
   {#if !here}
     <div class="head">
       <h4>{t('songs.title')}</h4>
-      <button class="ghost" onclick={() => (maker.page = false)}>{t('backing.back')}</button>
+      <button class="ghost" onclick={() => (backing.view = 'song')}>{t('backing.back')}</button>
     </div>
   {/if}
   <p>{t('songs.what')}</p>

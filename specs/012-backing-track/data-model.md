@@ -42,3 +42,9 @@ Files: `overview.json` (the waveform, computed once), `original.wav`, and one `p
 `backing/addon/` holds `uv`, Python, one folder per engine, the model files and `installed.json` (which lock is
 installed: a newer list asks for a new install). `separate.json` in the source pins versions, addresses,
 sizes and SHA-256. Which notice was accepted (model and revision) is kept in Studio's preferences.
+
+## Demo songs
+
+`backing/demos.json` in the source pins each: id, name, tempo, length, parts, size and SHA-256, and the address they
+are published at. A download is a .zip with one .mp3 per part, kept in `backing/demos/` only until the window has read
+it. The song it becomes is like any other, with the demo song's id in `song.json` (`demo`) and its parts named by key.

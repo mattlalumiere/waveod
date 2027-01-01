@@ -472,6 +472,7 @@
   "studio.connect.updating_lead": "Non spegnere il pedale e non scollegare il cavo. Quando finisce, si riavvia e lo Studio si collega da solo.",
   "studio.connect.attempt": "tentativo {n}",
   "studio.connect.retry": "Riprova ora",
+  "studio.connect.without": "{assistant} e {themes} funzionano senza la pedaliera.",
   "studio.grid.turn_off": "Spegni il blocco (doppio clic)",
   "studio.grid.scene_mark_switch": "Cambia tra le scene: acceso in alcune, spento in altre (da C1 a C4, illuminato = acceso)",
   "studio.grid.scene_mark_values": "Cambia tra le scene: valori dei parametri (da C1 a C4, illuminato = acceso)",

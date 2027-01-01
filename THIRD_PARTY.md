@@ -78,6 +78,19 @@ credits and licence of each.
 | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios | CC0 1.0 |
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 1.0 |
 
+## Heard in the backing track's demo songs, not included
+
+The demo songs were made for waveod and are downloaded one at a time on request. No sample is distributed by itself; the
+songs were recorded with these:
+
+| Part | From | Licence |
+|---|---|---|
+| Piano | Salamander Grand Piano V3 by Alexander Holm | CC BY 3.0 (credited in the app beside the songs) |
+| Drums, electric and acoustic guitar, bass guitar, upright bass | Karoryfer Samples (Big Rusty Drums, Black And Green Guitars, Shinyguitar, Pastabass, Meatbass) | CC0 1.0 |
+| Percussion | Versilian Community Sample Library | CC0 1.0 |
+| Strings | VSCO 2 Community Edition | CC0 1.0 |
+| "Silent Night" (Franz Xaver Gruber, 1818) | the melody | public domain |
+
 ## In fwports' download
 
 `tools/package_fwports.py` puts these in the app (`fwports-vX.Y.Z-windows.zip`, `-macos.zip`), each under its own

@@ -447,6 +447,7 @@
   "studio.theme.drop_body": "The theme you are making has changes that are not saved to a file.",
   "studio.theme.drop": "Discard changes",
   "studio.theme.on_pedal": "On the pedal",
+  "studio.theme.need_pedal": "Connect the pedal to try a theme on it or store one there.",
   "studio.theme.needs_firmware": "You can make and save themes now. Putting them on the pedal needs a newer firmware.",
   "studio.theme.try": "Try on the pedal",
   "studio.theme.stop": "Stop trying",

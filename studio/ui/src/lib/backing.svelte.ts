@@ -8,7 +8,7 @@ import { errorText, type Backend } from './api';
 import { t } from './i18n.svelte';
 import { studio } from './store.svelte';
 import { reamp } from './reamp.svelte';
-import type { PartChange, SeparatorInfo, Song, SongList, SongSettings, SongState, SongWanted } from './types';
+import type { DemoSong, PartChange, SeparatorInfo, Song, SongList, SongSettings, SongState, SongWanted } from './types';
 
 export const RATE = 44100;
 const MAX_SECONDS = 15 * 60;                // library.py MAX_MINUTES
@@ -53,13 +53,15 @@ class Backing {
   st = $state<SongState | null>(null);
   loading = $state<number | null>(null);    // 0..1 while a song is decoded and sent
   info = $state<SeparatorInfo | null>(null);    // the separation tool, read while the overlay shows
-  tool = $state(false);                     // the overlay shows its page
+  view = $state<'song' | 'tool' | 'demos' | 'maker'>('song');     // what the overlay's right side shows
+  demos = $state<DemoSong[]>([]);           // the songs that can be downloaded, read while they show
   private started = false;
   private rev = -1;
   private pending = 0;                      // changes on their way: what is read meanwhile would be older
   private waiting = new Map<string, () => Promise<void>>();     // the latest value of each slider not yet sent
   private sending = new Set<string>();
   private reading = '';                     // the token of the file being read for another program
+  private adding = false;                   // a downloaded demo song is being read
 
   get playing() { return !!this.st?.playing; }
 
@@ -83,6 +85,7 @@ class Backing {
       const s = await this.call((b) => b.songState());
       this.take(s);
       if (s.wanted && this.reading !== s.wanted.token) void this.fetchWanted(s.wanted);
+      if (s.demo?.state === 'ready' && !this.adding) void this.addDemo(s.demo.id);
       if (s.rev !== this.rev && !this.pending && this.loading === null) {
         await this.refresh(s.rev);
       }
@@ -103,6 +106,7 @@ class Backing {
     this.list = list;
     this.song = song;
     this.rev = rev;
+    if (this.view === 'demos') await this.readDemos();
   }
 
   toggle() {
@@ -127,7 +131,7 @@ class Backing {
   }
 
   async pick(id: string) {
-    this.tool = false;
+    this.view = 'song';
     try {
       this.song = await this.call((b) => b.songOpen(id));
       await this.poll();
@@ -162,9 +166,9 @@ class Backing {
   }
 
   /** the decoded files to Studio: the new song's id, or null when the person gave up */
-  private async send(names: string[], sounds: [Float32Array, Float32Array][]): Promise<string | null> {
+  private async send(names: string[], sounds: [Float32Array, Float32Array][], demo?: DemoSong): Promise<string | null> {
     const group = names.length > 1
-      ? { name: songName(names), files: names.map((n, i) => ({ name: n, frames: sounds[i][0].length })), pad: false }
+      ? { name: demo?.name ?? songName(names), demo: demo?.id, files: names.map((n, i) => ({ name: n, frames: sounds[i][0].length })), pad: !!demo }
       : null;
     const total = sounds.reduce((n, x) => n + x[0].length, 0);
     let sent = 0;
@@ -218,6 +222,64 @@ class Backing {
         await this.call((b) => b.songImportDone(w.token, id, error));
       } catch { /* Studio gave up waiting */ }
     }
+  }
+
+  // ---------------------------------------------------------------- the demo songs (backing/demos.py)
+  async showDemos() {
+    this.view = 'demos';
+    await this.readDemos();
+  }
+  private async readDemos() {
+    try {
+      this.demos = await this.call((b) => b.songDemos());
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+  async getDemo(id: string) {
+    try {
+      this.take(await this.call((b) => b.songDemoGet(id)));
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+  async cancelDemo() {
+    try {
+      this.take(await this.call((b) => b.songDemoCancel()));
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  /** a demo song was downloaded: its parts decoded here and kept as a song, like files opened together */
+  private async addDemo(id: string) {
+    if (this.loading !== null) return;          // after the one being opened: the next tick asks again
+    this.adding = true;
+    this.loading = 0;
+    let error = '', name = '', song = '';
+    try {
+      const demo = (await this.call((b) => b.songDemos())).find((d) => d.id === id);
+      if (!demo) throw new Error(t('py.backing_demo_none'));
+      name = demo.name;
+      const sounds: [Float32Array, Float32Array][] = [];
+      for (const n of demo.parts.keys()) {
+        const bin = atob(await this.call((b) => b.songDemoRead(id, n)));
+        sounds.push(await decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer));
+        this.loading = ((n + 1) / demo.parts.length) * 0.5;
+      }
+      song = (await this.send(demo.parts, sounds, demo)) ?? '';
+    } catch (e) {
+      error = e instanceof DOMException ? t('backing.decode_error', { name }) : errorText(e);
+    } finally {
+      this.loading = null;
+      try {
+        await this.call((b) => b.songDemoDone(id, error));
+      } catch { /* cancelled meanwhile */ }
+      this.adding = false;
+      this.rev = -1;                            // read the songs, and which demos are among them, again
+    }
+    // shown at once when that is what the person is looking at, and never over a song that plays
+    if (song && this.open && this.view === 'demos' && !this.playing) await this.pick(song);
   }
 
   async remove(ids: string[]) {

@@ -68,6 +68,7 @@
   "studio.backing.part_percussion": "Percusión",
   "studio.backing.part_organ": "Órgano",
   "studio.backing.part_strings": "Cuerdas",
+  "studio.backing.part_melody": "Melodía",
   "studio.backing.silent": "Todas las partes están quitadas: silencio.",
   "studio.backing.note_sound": "El ajuste Sonido del ordenador del pedal y su mando MASTER también actúan sobre la canción. Studio no los cambia.",
   "studio.backing.note_amp": "Un amplificador de guitarra deja apagada la canción: usa auriculares o altavoces de rango completo.",
@@ -117,5 +118,19 @@
   "studio.backing.step_python": "Preparando Python…",
   "studio.backing.step_packages": "Instalando los paquetes (tarda un rato)…",
   "studio.backing.step_model": "Descargando el modelo…",
-  "studio.backing.step_check": "Comprobando la instalación…"
+  "studio.backing.step_check": "Comprobando la instalación…",
+  "studio.py.backing_demo_none": "No existe esa canción de demostración.",
+  "studio.py.backing_demo_busy": "Espera a que termine la canción de demostración en curso o cancélala.",
+  "studio.py.backing_demo_disk": "No hay suficiente espacio libre en el disco: se necesitan {error}.",
+  "studio.py.backing_demo_download": "No se pudo descargar la canción ({error}). Inténtalo de nuevo: sigue donde se quedó.",
+  "studio.py.backing_demo_checksum": "La canción descargada no es la esperada y no se ha usado ({error}).",
+  "studio.backing.demos": "Canciones de demostración",
+  "studio.backing.demos_what": "Canciones hechas para waveod, cada una con sus partes separadas: quita la guitarra y tócala tú. No se descarga nada hasta que lo pidas.",
+  "studio.backing.demos_credit": "Piano con muestras del Salamander Grand Piano, de Alexander Holm (CC BY 3.0).",
+  "studio.backing.demo_get": "Descargar ({size})",
+  "studio.backing.demo_get_name": "Descargar {name}",
+  "studio.backing.demo_disk": "Ocupa {size} en el disco una vez añadida",
+  "studio.backing.demo_adding": "Añadiendo…",
+  "studio.backing.demo_open": "Abrir",
+  "studio.backing.demo_open_name": "Abrir {name}"
 }

@@ -39,7 +39,6 @@ class Themes {
       if (!this.palettes) this.palettes = await studio.direct((b) => b.themePalettes());
       if (!this.theme) this.set(this.fromBase(0, t('theme.new_name')));
       await this.check();
-      await this.readPedal();
     });
   }
 

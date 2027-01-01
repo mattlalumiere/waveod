@@ -9,7 +9,7 @@
 
 - [x] T001 Measure the reduced instrument set, render time and a small local model (research R2, R4, R6)
 - [x] T002 The owner's answers to C1 to C4, written in spec.md
-- [ ] T003 Merge `backing-track-tool` once the demo songs are committed
+- [x] T003 Merge `backing-track-tool` once the demo songs are committed
 
 ## Phase 2: The band (story 1)
 

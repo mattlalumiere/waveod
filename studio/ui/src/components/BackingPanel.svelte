@@ -9,6 +9,7 @@
   import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import BackingSetup from './BackingSetup.svelte';
+  import BackingDemos from './BackingDemos.svelte';
   import BandSetup from './BandSetup.svelte';
   import { backing, RATE } from '../lib/backing.svelte';
   import { maker } from '../lib/songmaker.svelte';
@@ -128,7 +129,7 @@
         <ul>
           {#each backing.list.songs as s (s.id)}
             <li class={{ on: s.id === song?.id }}>
-              <button class="pick" onclick={() => { maker.page = false; void backing.pick(s.id); }} title={s.name} aria-current={s.id === song?.id}>
+              <button class="pick" onclick={() => void backing.pick(s.id)} title={s.name} aria-current={s.id === song?.id}>
                 <span>{s.name}</span><small>{time(s.frames).slice(0, -2)} · {size(s.bytes)}</small>
               </button>
               <button class="del" onclick={() => void remove(s)} aria-label={t('backing.delete', { name: s.name })}>
@@ -142,15 +143,19 @@
           <button onclick={() => void remove(null)}>{t('backing.delete_all')}</button>
         </div>
       {:else}
-        <p class="quiet">{t('backing.no_songs')}</p>
+        <p class="quiet none-yet">{t('backing.no_songs')}</p>
       {/if}
+      <button class={['ghost', 'demos', { on: backing.view === 'demos' }]} aria-pressed={backing.view === 'demos'}
+              onclick={() => backing.view === 'demos' ? (backing.view = 'song') : void backing.showDemos()}>{t('backing.demos')}</button>
     </aside>
 
     <section>
-      {#if maker.page}
+      {#if backing.view === 'maker'}
         <BandSetup />
-      {:else if backing.tool}
+      {:else if backing.view === 'tool'}
         <BackingSetup />
+      {:else if backing.view === 'demos'}
+        <BackingDemos />
       {:else}
       <div class="wavebox">
         {#if backing.loading !== null}
@@ -217,7 +222,7 @@
                 <Icon name="split" size={15} stroke={2} /> {song.model ? t('backing.split_again') : t('backing.split')}
               </button>
             {:else}
-              <button class="ghost" onclick={() => (backing.tool = true)}>
+              <button class="ghost" onclick={() => (backing.view = 'tool')}>
                 <Icon name="split" size={15} stroke={2} /> {t('backing.split_setup')}
               </button>
             {/if}
@@ -264,8 +269,8 @@
       {t('backing.access')}
     </label>
     <span class="quiet">{t('backing.access_hint')}</span>
-    <button class="link tool" onclick={() => { backing.tool = !backing.tool || maker.page; maker.page = false; }}>{t('backing.tool')}</button>
-    <button class="link" onclick={() => (maker.page = !maker.page)}>{t('songs.title')}</button>
+    <button class="link tool" onclick={() => (backing.view = backing.view === 'tool' ? 'song' : 'tool')}>{t('backing.tool')}</button>
+    <button class="link" onclick={() => (backing.view = backing.view === 'maker' ? 'song' : 'maker')}>{t('songs.title')}</button>
   </footer>
 </div>
 
@@ -311,6 +316,9 @@
   .total { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font: 500 12px var(--f-display); color: var(--quiet); }
   .total button { font: 500 12px var(--f-display); color: var(--second); }
   .total button:hover { color: var(--error); }
+
+  .none-yet { flex: 1; }
+  .demos { flex: none; justify-content: center; margin-top: 10px; }
 
   section { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
   .wavebox { flex: none; height: 110px; border-radius: 12px; background: var(--bg); overflow: hidden; }

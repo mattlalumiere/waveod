@@ -174,8 +174,8 @@
         <span>{t('ai.trying', { name: assistant.trying.name, label: presetLabel(assistant.trying.index) })}
           {#if assistant.trying.skipped.length}<small>{t('ai.skipped', { list: assistant.trying.skipped.join(', ') })}</small>{/if}
           {#if load >= 90}<small class="heavy">{t('ai.heavy', { pct: load })}</small>{/if}</span>
-        <button class="quiet" onclick={() => assistant.undo()}>{t('ai.undo')}</button>
-        <button class="primary" onclick={() => assistant.save()}>{t(assistant.occupant(assistant.trying.index) === null ? 'ai.save' : 'ai.overwrite', { label: presetLabel(assistant.trying.index) })}</button>
+        <button class="quiet" disabled={!studio.online} onclick={() => assistant.undo()}>{t('ai.undo')}</button>
+        <button class="primary" disabled={!studio.online} onclick={() => assistant.save()}>{t(assistant.occupant(assistant.trying.index) === null ? 'ai.save' : 'ai.overwrite', { label: presetLabel(assistant.trying.index) })}</button>
       </div>
     {/if}
     {#if assistant.result && !maker.planning}

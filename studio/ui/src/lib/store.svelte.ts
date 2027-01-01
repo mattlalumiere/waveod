@@ -70,6 +70,9 @@ function showLevel(r: Rig, op: number, v: number) {
   }
 }
 
+/** the screens whose work is done on this computer; what they send to a pedal waits for one */
+const NO_PEDAL: Screen[] = ['assistant', 'themes'];
+
 class Studio {
   screen = $state<Screen>('grid');
   fxSource = $state<'pedal' | 'wvlib'>('pedal');   // Efeitos: the pedal's own library or the community's
@@ -133,8 +136,12 @@ class Studio {
   }
 
   get online() { return this.link?.phase === 'connected'; }
+  /** the screen shown is one that works with no pedal: never covered by the wait for it */
+  get needsPedal() { return !NO_PEDAL.includes(this.screen); }
   /** connected at least once in this window: the screens stay, dimmed, while the pedal is away */
   get everConnected() { return this.loadedFor > 0; }
+  /** the connection whose data are on screen, 0 while there is no pedal: changes each time one comes */
+  get loaded() { return this.online ? this.loadedFor : 0; }
 
   /** where the connection stands, asked again and again (it never waits for the pedal) */
   private async watchLink() {

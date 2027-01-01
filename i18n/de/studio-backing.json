@@ -68,6 +68,7 @@
   "studio.backing.part_percussion": "Percussion",
   "studio.backing.part_organ": "Orgel",
   "studio.backing.part_strings": "Streicher",
+  "studio.backing.part_melody": "Melodie",
   "studio.backing.silent": "Alle Spuren sind weggelassen: Stille.",
   "studio.backing.note_sound": "Die Pedal-Einstellung für den Computerton und der MASTER-Regler wirken auch auf den Song. Studio ändert sie nicht.",
   "studio.backing.note_amp": "Über einen Gitarrenverstärker klingt ein ganzer Song dumpf: Nimm Kopfhörer oder Vollbereichslautsprecher.",
@@ -117,5 +118,19 @@
   "studio.backing.step_python": "Python wird eingerichtet…",
   "studio.backing.step_packages": "Pakete werden installiert (das dauert etwas)…",
   "studio.backing.step_model": "Modell wird heruntergeladen…",
-  "studio.backing.step_check": "Installation wird geprüft…"
+  "studio.backing.step_check": "Installation wird geprüft…",
+  "studio.py.backing_demo_none": "Diesen Demosong gibt es nicht.",
+  "studio.py.backing_demo_busy": "Warte auf den Demosong, der gerade geladen wird, oder brich ihn ab.",
+  "studio.py.backing_demo_disk": "Nicht genug freier Speicherplatz: {error} nötig.",
+  "studio.py.backing_demo_download": "Der Song konnte nicht geladen werden ({error}). Versuch es erneut: Es geht dort weiter, wo es aufgehört hat.",
+  "studio.py.backing_demo_checksum": "Der geladene Song ist nicht der erwartete und wurde nicht verwendet ({error}).",
+  "studio.backing.demos": "Demosongs",
+  "studio.backing.demos_what": "Songs für waveod, jeder mit einzelnen Spuren: Lass die Gitarre weg und spiel sie selbst. Geladen wird erst, wenn du es willst.",
+  "studio.backing.demos_credit": "Klavier mit Samples des Salamander Grand Piano von Alexander Holm (CC BY 3.0).",
+  "studio.backing.demo_get": "Laden ({size})",
+  "studio.backing.demo_get_name": "{name} laden",
+  "studio.backing.demo_disk": "Belegt nach dem Hinzufügen {size} auf der Festplatte",
+  "studio.backing.demo_adding": "Wird hinzugefügt…",
+  "studio.backing.demo_open": "Öffnen",
+  "studio.backing.demo_open_name": "{name} öffnen"
 }

@@ -26,6 +26,21 @@ o botão quadrado na barra a para.
 
 ![O painel com uma música carregada](../images/14_backing_song.png)
 
+## Músicas de demonstração
+
+O Studio oferece oito músicas feitas para o waveod para tocar junto: rock lento e mais rápido, três blues, rock com
+salsa, folk e *Noite Feliz* como balada de rock. Cada uma já vem com as partes separadas, então dá para tirar a
+guitarra na hora.
+
+1. Clique em **Músicas de demonstração**, abaixo da lista de músicas.
+2. Clique em **Baixar** ao lado de uma música (8 a 14 MB). Ela entra nas suas músicas e é aberta.
+3. Clique em **Tirar** ao lado de **Guitarra** e toque você.
+
+   ![As músicas de demonstração, uma delas sendo baixada](../images/14_backing_demos.png)
+
+O tom está no nome da música e o andamento ao lado. Uma música baixada ocupa cerca de 110 a 180 MB no disco; apague-a
+como qualquer outra e baixe de novo quando quiser. Nada é baixado até você pedir.
+
 ## Estudar um trecho
 
 Arraste sobre a onda para marcar o trecho e ligue **Repetir**. Dê um clique duplo na onda para desmarcar. O trecho
@@ -69,9 +84,9 @@ Funciona no Windows e no macOS (em um Mac com Apple silicon, macOS 14 ou mais no
 ## Pedir uma música ou um loop
 
 O Studio pode fazer uma música para você tocar por cima, ou um loop: alguns compassos que se repetem sem pausa. Você
-descreve o que quer, o assistente de IA do Studio escreve um
-plano (tom, andamento, acordes, seções) e a banda do próprio Studio toca o plano com instrumentos gravados. Cada parte
-já nasce separada: não há nada para separar depois. Isto fica desligado até você ligar.
+descreve o que quer, o assistente de IA do Studio escreve um plano (tom, andamento, acordes, seções) e a banda do
+próprio Studio toca o plano com instrumentos gravados. Cada parte já nasce separada: não há nada para separar depois.
+Isto fica desligado até você ligar.
 
 1. Abra a tela **Assistente Ai** e escolha **Música** ou **Loop** no alto. Marque **Deixar o assistente fazer músicas
    e loops**. (O **Criador de músicas**, no painel da faixa de acompanhamento, tem a mesma opção.)

@@ -1,0 +1,13 @@
+{
+ "url": "https://github.com/mattlalumiere/waveod/releases/download/demo-songs-1/{id}.zip",
+ "songs": [
+  {"id": "slow-rock", "name": "Slow Rock in A minor", "bpm": 72, "seconds": 167, "parts": ["drums", "bass", "guitar", "organ", "piano"], "size": 12820616, "sha256": "1ff165d69b670a7eadea1257ca57a01c87bf17c2d730ad3e5426c694a2295e5d"},
+  {"id": "open-road-rock", "name": "Open Road Rock in A", "bpm": 126, "seconds": 136, "parts": ["drums", "bass", "guitar", "organ"], "size": 8843372, "sha256": "da877851596d6c4d1fa9e6409db2cc2bb5fa55aa9998c6a9a429db713be2bd29"},
+  {"id": "slow-blues", "name": "Slow Blues in A", "bpm": 56, "seconds": 170, "parts": ["drums", "bass", "guitar", "organ", "piano"], "size": 13159023, "sha256": "b6a98b1c584a0acf30416907c491515cef0baedd39ba4a93799a72f2f7dd475f"},
+  {"id": "shuffle-blues", "name": "Shuffle Blues in E", "bpm": 112, "seconds": 143, "parts": ["drums", "bass", "guitar", "organ", "piano"], "size": 9959472, "sha256": "ea797a36e79522a6c97866c7058174afe15f41f0190bc84b54faeedc0c61a9ea"},
+  {"id": "jump-blues", "name": "Jump Blues in G", "bpm": 176, "seconds": 125, "parts": ["drums", "bass", "guitar", "piano"], "size": 7980675, "sha256": "5e54551324db2eb9016b6b15281efd9709a78646dcce2496dd4cfffc80f3c812"},
+  {"id": "salsa-rock", "name": "Salsa Rock in A minor", "bpm": 124, "seconds": 137, "parts": ["drums", "percussion", "bass", "guitar", "organ", "piano"], "size": 13961535, "sha256": "d96ef6e164fe3c5f709e042875642a29485fb6af63ced5f7cd5b19fdb89401f9"},
+  {"id": "folk-fingerpicking", "name": "Folk Fingerpicking in G", "bpm": 104, "seconds": 136, "parts": ["drums", "bass", "guitar", "strings"], "size": 8803772, "sha256": "a4fd6cac6f95c0d2df9d2d8815669a3a4eb538f6bd19bb2ffdec1cfe189767a8"},
+  {"id": "silent-night", "name": "Silent Night, Rock Ballad", "bpm": 46, "seconds": 144, "parts": ["drums", "bass", "guitar", "piano", "strings", "melody"], "size": 13294634, "sha256": "f1f864c6d5f78cfe0f349155df3f9f1e7954ec0fca15fbd2d2032fc28992de81"}
+ ]
+}

@@ -26,6 +26,20 @@ button in the bar stops it.
 
 ![The panel with a song loaded](images/14_backing_song.png)
 
+## Demo songs
+
+Studio offers eight songs made for waveod to play along with: slow and faster rock, three blues, salsa rock, folk, and
+*Silent Night* as a rock ballad. Each comes with its parts already separate, so you can leave the guitar out at once.
+
+1. Click **Demo songs** under the list of songs.
+2. Click **Download** beside a song (8 to 14 MB). It joins your songs and opens.
+3. Click **Leave out** beside **Guitar**, and play it yourself.
+
+   ![The demo songs, one of them being downloaded](images/14_backing_demos.png)
+
+The key is in the song's name and its tempo beside it. A downloaded song takes about 110 to 180 MB on disk; delete it
+like any other and download it again when you want. Nothing is downloaded until you ask.
+
 ## Practising a passage
 
 Drag across the wave to mark the part you want, and switch **Repeat** on. Double click the wave to unmark it. The
@@ -67,9 +81,9 @@ It runs on Windows and on macOS (on a Mac with Apple silicon, macOS 14 or newer)
 
 ## Asking for a song or a loop
 
-Studio can make a song for you to play over, or a loop: a few bars that repeat without a gap. You describe it, Studio's AI Assistant writes a plan (key, tempo, chords,
-sections), and Studio's own band plays the plan on recorded instruments. Every part is separate from the start: there
-is nothing to split. This is off until you turn it on.
+Studio can make a song for you to play over, or a loop: a few bars that repeat without a gap. You describe it,
+Studio's AI Assistant writes a plan (key, tempo, chords, sections), and Studio's own band plays the plan on recorded
+instruments. Every part is separate from the start: there is nothing to split. This is off until you turn it on.
 
 1. Open the **Ai Assistant** screen and choose **Song** or **Loop** at the top. Tick **Let the assistant make songs and
    loops**. (**Song maker**, in the backing track's panel, has the same switch.)

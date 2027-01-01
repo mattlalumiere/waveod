@@ -29,7 +29,7 @@
 <div class="setup">
   <div class="head">
     <h4>{t('backing.tool')}</h4>
-    <button class="ghost" onclick={() => (backing.tool = false)}>{t('backing.back')}</button>
+    <button class="ghost" onclick={() => (backing.view = 'song')}>{t('backing.back')}</button>
   </div>
   {#if !info}
     <p>{t('backing.tool_reading')}</p>

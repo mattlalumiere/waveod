@@ -114,7 +114,7 @@
 <div class="app">
   <TopBar />
   <div class="body">
-    {#if !studio.everConnected}
+    {#if !studio.everConnected && studio.needsPedal}
       <ConnectScreen />
     {:else if ctl.showsOn(studio.screen)}
       <ControlsEditor />
@@ -155,7 +155,7 @@
   {#if studio.comparing !== null}<CompareSheet />{/if}
   {#if reamp.open}<ReampPanel />{/if}
   {#if backing.open}<BackingPanel />{/if}
-  {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
+  {#if studio.everConnected && studio.needsPedal && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if updates.open && updates.release}<UpdateSheet />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}
   {#if studio.pack}<PackImport />{/if}

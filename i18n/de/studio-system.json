@@ -447,6 +447,7 @@
   "studio.theme.drop_body": "Das Design hat Änderungen, die in keiner Datei gespeichert sind.",
   "studio.theme.drop": "Verwerfen",
   "studio.theme.on_pedal": "Auf dem Pedal",
+  "studio.theme.need_pedal": "Verbinde das Pedal, um ein Design darauf zu testen oder zu speichern.",
   "studio.theme.needs_firmware": "Designs können schon erstellt und gespeichert werden. Fürs Pedal ist eine neuere Firmware nötig.",
   "studio.theme.try": "Auf dem Pedal testen",
   "studio.theme.stop": "Test beenden",
