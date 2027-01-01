@@ -13,7 +13,8 @@ from waveod_studio.webapp import Api                                        # no
 REFUSED = """
 assistant_app assistant_cancel_sign_in assistant_connect assistant_disconnect assistant_local assistant_local_cancel
 assistant_local_progress assistant_local_remove assistant_local_server assistant_local_setup assistant_open
-assistant_set_key assistant_sign_in bench_module bench_stamp open_url pick_bench_module prefs remote_confirm_answer
+assistant_set_key assistant_sign_in bench_module bench_stamp block_status editor_file editors open_url
+pick_bench_module prefs remote_confirm_answer
 remote_confirm_state remote_device_remove remote_device_set remote_pair_answer remote_pair_cancel remote_pair_start
 remote_pair_state remote_set remote_status set_language set_prefs t3k_begin t3k_cancel t3k_fetch t3k_open t3k_show
 t3k_state

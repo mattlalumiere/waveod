@@ -29,7 +29,6 @@
     return [...by.entries()];
   });
   const usedPct = $derived(lib && lib.capacity ? (100 * lib.used) / lib.capacity : 0);
-  const good = $derived((effects.picks ?? []).filter((p) => !p.error));
   /** why a module on the pedal cannot be read here: made for another version of the interface, or broken */
   const problemOf = (x: FxModule) =>
     typeof x.abi === 'number' ? t('fx.other_abi', { abi: x.abi }) : t('fx.unreadable', { error: x.problem ?? '' });
@@ -104,10 +103,12 @@
             <div>
               <span class="menu">{mi.name}{m.category ? ` · ${m.category}` : ''}</span>
               <h2>{m.name}</h2>
+              {#if m.uid}<span class="origin">{t('fx.origin', { uid: m.uid, release: m.release ?? '' })}</span>{/if}
             </div>
             <button class="danger" onclick={() => effects.remove(m)}><Icon name="trash" size={16} stroke={2} /> {t('common.remove')}</button>
           </div>
           {#if m.problem}<p class="problem">{problemOf(m)}</p>{/if}
+          {#if effects.hidesScreen(m)}<p class="old">{t('fx.screen_old')}</p>{/if}
           <dl class="facts">
             <div><dt>{t('fx.fact_id')}</dt><dd>{m.hex}</dd></div>
             <div><dt>{t('fx.fact_module')}</dt><dd>{kb(m.size)}</dd></div>
@@ -144,8 +145,8 @@
 
 {#if effects.picks}
   <ModuleSheet picks={effects.picks} title={t('fx.confirm_title')} hint={t('fx.hint')}
-               hintError={t('fx.hint_errors')} installLabel={tn('fx.install_n', good.length)}
-               onInstall={() => effects.install()} onCancel={() => (effects.picks = null)} />
+               hintError={t('fx.hint_errors')} installLabel={(n) => tn('fx.install_n', n)}
+               onInstall={(good) => effects.install(good)} onCancel={() => (effects.picks = null)} />
 {/if}
 
 <style>
@@ -215,6 +216,7 @@
   .badge { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; background: var(--dark); color: var(--c); flex: none; }
   .menu { font: 600 15px var(--f-display); color: var(--c); }
   h2 { margin: 2px 0 0; font: 600 32px/36px var(--f-display); }
+  .origin { font-size: 14px; color: var(--second); }
   .danger {
     display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 16px;
     font: 600 15px/1 var(--f-display); color: var(--error); align-self: flex-start;
@@ -225,6 +227,7 @@
   .facts dd { margin: 2px 0 0; font: 600 17px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .warn { display: grid; flex: none; color: var(--error); }
   .problem { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: var(--error-bg); font-size: 15px; line-height: 1.45; }
+  .old { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: var(--problem-bg); font-size: 15px; line-height: 1.45; }
   .where { margin: 0 0 18px; font-size: 15px; color: var(--second); }
   .table { padding: 4px 20px 8px; border-radius: 12px; background: var(--surface); }
   table { width: 100%; border-collapse: collapse; }

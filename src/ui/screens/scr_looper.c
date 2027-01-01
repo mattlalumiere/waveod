@@ -11,8 +11,8 @@
  *   knob 1 / knob 3  record / playback level, knob 2  before / after the effects (while the looper is empty)
  *   MENU press       erase the loop (stopped)
  *   EFX              the chain tab (the loop plays on)
- * The samples sheet (the "Samples" pill on the waveform, or a turn of the MENU knob): practice loops, recordings
- * of a real guitar in the firmware (engine/practice.h), and the player's own recordings (fw/sample_store.h). With the looper empty a
+ * The samples sheet (the "Samples" pill on the waveform, or a turn of the MENU knob): the player's own
+ * recordings (fw/sample_store.h). With the looper empty a
  * card loads it and plays; with a loop, one of the three own cards saves it (twice over a filled one). The
  * footswitches close the sheet and act as always.
  * The screen, top to bottom: the state and the time (with SYNC the loop's length in beats; what the line has no room
@@ -27,7 +27,6 @@
 #include "dsp/pitch.h"
 #include "engine/audio_engine.h"
 #include "engine/looper.h"
-#include "engine/practice.h"
 #include "fw/sample_store.h"
 #include "model/globals.h"
 #include "ui/i18n.h"
@@ -64,13 +63,13 @@
 #define LH_12     14
 #define REC_SPAN  (8u * 44100u)                     /* while recording the waveform spans at least 8 s, then grows */
 #define DRAG_PX   8
-#define PICKS     (PRACTICE_COUNT + SAMPLE_SLOTS)   /* the sheet's cards: the phrases, then the recordings */
+#define PICKS     SAMPLE_SLOTS                      /* the sheet's cards: the recordings */
 #define PICK_CLOSE PICKS                            /* the cursor on Close, and taps outside */
 #define PICK_COLS 3
 #define PICK_W    ((UI_W - 2 * SHEET_PAD - (PICK_COLS - 1) * UI_GAP) / PICK_COLS)
 #define PICK_H    54
-#define PICK_SHEET (SHEET_BODY_Y + 2 * PICK_H + UI_GAP + SHEET_BOTTOM)
-_Static_assert(PRACTICE_COUNT == PICK_COLS && SAMPLE_SLOTS == PICK_COLS, "one row of each");
+#define PICK_SHEET (SHEET_BODY_Y + PICK_H + SHEET_BOTTOM)
+_Static_assert(SAMPLE_SLOTS == PICK_COLS, "one row");
 #define C_PICKED_TEXT C_BG                          /* a switch that is on: dark text on amber */
 
 enum { SW_SYNC, SW_HALF, SW_REV, SWITCHES };
@@ -226,8 +225,8 @@ static void pick_open(struct ui_ctx *ui)
     if (st.state == LOOP_REC || st.state == LOOP_DUB || st.wait || st.armed)
         return;
     for (int i = 0; i < PICKS; i++)
-        s.frames[i] = i < PRACTICE_COUNT ? practice_frames(i) : sample_frames(i - PRACTICE_COUNT);
-    s.sel = st.state == LOOP_EMPTY ? 0 : PRACTICE_COUNT;
+        s.frames[i] = sample_frames(i);
+    s.sel = 0;
     s.confirm = -1;
     sheet_open(&s.pick);
     ui->rev++;
@@ -239,7 +238,7 @@ static void seconds(uint32_t frames, char *out, unsigned size)
     lv_snprintf(out, size, "%u.%u s", (unsigned)(tenths / 10), (unsigned)(tenths % 10));
 }
 
-/* a phrase or a recording into the empty looper */
+/* a recording into the empty looper */
 static void load(int n)
 {
     if (!s.frames[n]) {
@@ -250,7 +249,7 @@ static void load(int n)
     int16_t *to = looper_load_begin(&max);
     if (!to)
         return;
-    frames = n < PRACTICE_COUNT ? practice_load(n, to, max) : sample_load(n - PRACTICE_COUNT, to, max);
+    frames = sample_load(n, to, max);
     looper_load_end(frames);
     sheet_close(&s.pick);
 }
@@ -265,7 +264,7 @@ static void keep(int n, const struct looper_status *st)
     int16_t probe;
     if (looper_read(&probe, 0, 1))              /* before anything is erased */
         return;
-    if (s.frames[PRACTICE_COUNT + n] && s.confirm != n) {
+    if (s.frames[n] && s.confirm != n) {
         s.confirm = n;
         return;
     }
@@ -296,10 +295,8 @@ static void pick(struct ui_ctx *ui, int n)
         sheet_close(&s.pick);
     else if (st.state == LOOP_EMPTY)
         load(n);
-    else if (n < PRACTICE_COUNT)
-        ui_toast(T(MSG_LOOPER_SAMPLE_ERASE_FIRST));
     else if (st.state == LOOP_PLAY || st.state == LOOP_STOPPED)
-        keep(n - PRACTICE_COUNT, &st);
+        keep(n, &st);
     ui->rev++;
 }
 
@@ -319,31 +316,26 @@ static void on_open(struct ui_ctx *ui, const struct gesture *g)
 
 static void pick_refresh(const struct looper_status *st)
 {
-    static const uint16_t phrases[PRACTICE_COUNT] = { MSG_LOOPER_SAMPLE_CHORDS, MSG_LOOPER_SAMPLE_LEAD,
-                                                      MSG_LOOPER_SAMPLE_FINGERS };
     if (!sheet_shown(&s.pick))
         return;
     int empty = st->state == LOOP_EMPTY;
     sheet_set(&s.pick, PICK_SHEET, T(empty ? MSG_LOOPER_SAMPLE_LOAD : MSG_LOOPER_SAMPLE_SAVE), T(MSG_TOP_CLOSE),
               s.sel == PICK_CLOSE);
     for (int i = 0; i < PICKS; i++) {
-        int own = i - PRACTICE_COUNT, filled = s.frames[i] != 0;
+        int filled = s.frames[i] != 0;
         char name[48], note[48];
-        if (own < 0)
-            lv_snprintf(name, sizeof name, "%s", T(phrases[i]));
-        else
-            lv_snprintf(name, sizeof name, T(MSG_LOOPER_SAMPLE_MINE), own + 1);
-        if (own >= 0 && s.confirm == own)
+        lv_snprintf(name, sizeof name, T(MSG_LOOPER_SAMPLE_MINE), i + 1);
+        if (s.confirm == i)
             lv_snprintf(note, sizeof note, "%s", T(MSG_LOOPER_SAMPLE_REPLACE));
         else if (filled)
             seconds(s.frames[i], note, sizeof note);
         else
             lv_snprintf(note, sizeof note, "%s", T(MSG_LOOPER_SAMPLE_EMPTY));
-        int usable = empty ? filled : own >= 0;
+        int usable = !empty || filled;
         theme_set_text(s.name[i], name);
         theme_set_text(s.note[i], note);
         theme_set_color(s.name[i], usable ? C_PRIMARY : C_QUIET);
-        theme_set_color(s.note[i], own >= 0 && s.confirm == own ? C_ACCENT : C_SECOND);
+        theme_set_color(s.note[i], s.confirm == i ? C_ACCENT : C_SECOND);
         sheet_card_paint(s.card[i], C_RAISED, i == s.sel);
     }
 }

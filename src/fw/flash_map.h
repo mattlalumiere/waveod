@@ -22,7 +22,6 @@
 #define FLASH_CLONE_FS_SIZE   0x36000u
 #define FLASH_FACTORY_BANK    0x440000u   /* 120 factory presets, 3 per 4 KB sector */
 #define FLASH_FACTORY_COUNT   120
-#define FLASH_PRACTICE        0x469000u   /* a practice loop (engine/practice.h) after the presets, up to the library */
 #define FLASH_LIBRARY         0x480000u   /* effect library (firmware section 1) */
 #define FLASH_LIBRARY_MAX     0x280000u
 #define FLASH_SAMPLES         0x6BE000u   /* the looper's saved recordings (fw/sample_store.h): the end of the effect

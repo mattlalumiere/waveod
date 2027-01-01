@@ -27,7 +27,7 @@ def _back(ok, name):
 
 
 def _need(p):
-    if p.info()['protocol'] < 32:
+    if p.info()['protocol'] < 34:
         raise P.PedalError(tr('py.theme_old'))
 
 
@@ -46,7 +46,7 @@ class StorageOps(Host):
         modules=dict(used, capacity (bytes), items=[dict(id, name, menu, size)]), irs=dict(total, items=[dict(slot,
         name, size)]), captures=dict(total, items=[dict(slot, name, kind)]), drums=dict(total, items=[dict(place,
         name, bpm)]), favorites=dict(total, items=[dict(key, name, menu)]), themes=dict(total, items=[dict(place,
-        name)]), can_free: IRs and captures can be deleted (protocol 32)). Only what can be listed: a module that
+        name)]), can_free: IRs and captures can be deleted (protocol 34)). Only what can be listed: a module that
         came with the update file is not one of them."""
         def go(p, prog):
             proto = p.info()['protocol']
@@ -109,7 +109,7 @@ class StorageOps(Host):
         return self._long(tr('py.task_memory_use'), go)
 
     def ir_delete(self, slot):
-        """empty user IR slot 0..19 (protocol 32), its content saved in the vault first and the slot read back"""
+        """empty user IR slot 0..19 (protocol 34), its content saved in the vault first and the slot read back"""
         slot = int(slot)
 
         def go(p):
@@ -123,7 +123,7 @@ class StorageOps(Host):
         self._call(go)
 
     def capture_delete(self, slot):
-        """empty Clone slot 0..32 (protocol 32), its capture saved in the vault first and the slot read back. A
+        """empty Clone slot 0..32 (protocol 34), its capture saved in the vault first and the slot read back. A
         factory capture has nothing of its own to delete."""
         slot = int(slot)
 
