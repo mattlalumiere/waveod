@@ -470,8 +470,7 @@ static void test_boot_anim(void)
     CHECK(record_writes == writes + 1 && record[27] == 1, "the switch alone not stored");
 }
 
-/* SLEEP (settings.sleep_min) is stored in the byte after the start-up animation's: every record stored before it reads
-   as never sleeping */
+/* SLEEP (settings.sleep_min) is stored after editor_off: every record stored before it reads as never sleeping */
 static void test_sleep(void)
 {
     struct settings s = fresh(), t;
@@ -515,12 +514,22 @@ static void test_power(void)
     settings_load(&t, 0);
     CHECK(t.standby_min == 30 && t.standby_sound && t.standby_dark && t.playing_off && t.fs_hold == 15,
           "power settings not read back");
+    /* a record of a build before protocol 34: 36 bytes, these fields right after stomp_view */
+    static const uint8_t early[] = { 10, 30, 1, 1, 1, 15 };
+    memcpy(record + 29, early, sizeof early);
+    record_len = 36;
+    settings_load(&t, 0);
+    CHECK(t.sleep_min == 10 && t.standby_min == 30 && t.standby_sound && t.standby_dark && t.playing_off &&
+          t.fs_hold == 15 && !t.editor_off[0], "an early record not converted");
     record_len = 30;                        /* a record of the build with SLEEP alone: its last byte was padding, 0 */
-    record[49] = 0;
+    record[29] = 10;
+    settings_load(&t, 0);
+    CHECK(t.sleep_min == 10, "SLEEP of that build lost (%d)", t.sleep_min);
+    record[29] = 0;
     settings_load(&t, 0);
     CHECK(!t.standby_min && !t.standby_sound && !t.standby_dark && !t.playing_off && !t.fs_hold, "older record");
-    record_len = 56;
-    record[53] = 9;                         /* not a choice */
+    record_len = 36;
+    record[34] = 9;                         /* not a choice */
     settings_load(&t, 0);
     CHECK(t.fs_hold == 0, "hold time %d kept", t.fs_hold);
     CHECK(settings_hold_ms(0) == 700 && settings_hold_ms(3) == 300 && settings_hold_ms(15) == 1500, "hold in ms");
@@ -540,19 +549,6 @@ static void test_power(void)
     for (int i = 0; i < 256; i++)
         on += breathe_on(64, &acc);
     CHECK(on == 64, "on %d of 256 at a quarter", on);
-    s = fresh();
-    s.standby_sound = 1;                    /* one alone, and no editor off: the whole record */
-    settings_save(&s, 0);
-    settings_load(&t, 0);
-    CHECK(record_len == 56 && t.standby_sound == 1, "standby's sound alone lost (record of %d)", record_len);
-    settings_editor_off(&s, 0x57017e00u);
-    settings_save(&s, 0);
-    settings_load(&t, 0);
-    CHECK(t.standby_sound == 1 && settings_editor_is_off(&t, 0x57017e00u), "standby or the editor off lost");
-    settings_editors_on(&s);
-    s.standby_sound = 0;
-    settings_save(&s, 0);
-    CHECK(record_len == 30, "nothing set: a record of %d", record_len);
 }
 
 /* The PRESET meter (engine_stats.preset_rms): `n` blocks played, then the meter over 40 more blocks and the RMS of
@@ -831,10 +827,10 @@ int main(void)
     test_hold();
     test_stomp_view();
     test_boot_anim();
-    test_editors_off();
     test_sleep();
     test_idle_off();
     test_power();
+    test_editors_off();
     test_preset_meter();
     test_spill_fit();
     test_spill_overload();

@@ -112,7 +112,7 @@ class LibraryOps(Host):
         d = man.get('description') or {}
         return dict(author=man.get('author', ''), license=man.get('license', ''),
                     description=d if isinstance(d, dict) else {'en': d},
-                    editor=dict(kinds=kinds, runs=self._editors_run()) if kinds else None)
+                    editor=dict(kinds=kinds, runs=self._package_editors()) if kinds else None)
 
     @staticmethod
     def _kinds(pk):
@@ -139,11 +139,11 @@ class LibraryOps(Host):
     def _keep_editor(self, pk):
         """the editors of a package just installed, on this computer; one an earlier release left goes when this one
         has none of its kind. A text when one was not kept: the module is on the pedal all the same."""
-        root, note = self._editors_dir(), ''
+        root, note = os.path.join(self._log_dir(), 'editors'), ''
         info = {k: pk.manifest[k] for k in FXP.INFO if k in pk.manifest}
         try:
             ED.remove(root, pk.uid, [k for k in ED.KINDS if k not in self._kinds(pk)])
-            for e in pk.editors if self._editors_run() else ():
+            for e in pk.editors if self._package_editors() else ():
                 if not ED.install(root, pk.uid, pk.release, pk.module.id, len(pk.module.params), e, info):
                     note = tr('py.fx_editor_own', name=pk.module.name, folder=ED.place(root, pk.uid, e['kind']))
         except (OSError, ED.EditorError) as e:
@@ -154,7 +154,7 @@ class LibraryOps(Host):
         """the editors packages left for modules that are not on the pedal any more"""
         for uid in uids:
             try:
-                ED.remove(self._editors_dir(), uid)
+                ED.remove(os.path.join(self._log_dir(), 'editors'), uid)
             except OSError:
                 pass                                # it stays: a block of another uid does not get it
 
@@ -194,9 +194,10 @@ class LibraryOps(Host):
         gone = []
 
         def go(p, prog):
-            lib = WL.Library(list(self._lib_now(p, prog)))
-            for m in [m for m in (lib.find(i) for i in ids) if m]:     # every copy before any removal
+            lib = self._lib_now(p, prog)
+            for m in [m for m in (lib.find(i) for i in ids) if m]:      # every copy before any removal
                 vault.save('module', m.id, m.name, WL.Library([m]).pack())
+            lib = WL.Library(list(lib))                 # the one last read stays as the pedal has it
             for i in ids:
                 m = lib.find(i)
                 was = FXP.origin(m.elf) if m else None

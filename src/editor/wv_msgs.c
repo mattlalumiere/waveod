@@ -90,7 +90,7 @@
  *                                                                     over the physical controls (input/remote.h)
  *                                                                     until the next one or 2 s without any
  *   0x1F000022..26 the favorites (protocol 17, wv_fav_msgs.c)
- *   0x1F000034..38 custom themes, user IR / Clone slot deletion (protocol 34, wv_theme_msgs.c)
+ *   0x1F000034..38 custom themes, user IR / Clone slot deletion (protocol 32, wv_theme_msgs.c)
  *   0x1F000021 screen  {u32 first row, u32 rows}                 -> {u32 first row, u32 rows, the pixels row by
  *                                                                     row, u32 0x00RRGGBB each}; at most 4 rows a
  *                                                                     message (the picture last shown)
@@ -196,9 +196,8 @@
                                                per block (modules of ABI 2, sdk/wvfx.h; the bench's long form,
                                                describe and block in parts), 32: what a block shows of itself
                                                as it runs (0x1F00002F, wv_status_msgs.c), 33: nothing new to send:
-                                               an effect's module may carry its editor (sdk/wvui_image.h), 34: custom
-                                               themes and user IR / Clone slot deletion
-                                               (wv_theme_msgs.c) */
+                                               an effect's module may carry its editor (sdk/wvui_image.h), 34: custom themes
+                                               and user IR / Clone slot deletion (wv_theme_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };

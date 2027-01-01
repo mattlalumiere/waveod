@@ -49,7 +49,7 @@ baixo:
 | **knob 2** | `Records`: `Before FX` ou `After FX`. Só enquanto o looper está vazio; senão, aparece a mensagem `Erase the loop to change where it records`. |
 | **knob 3** | Nível de `Playback`, 0 a 100. |
 | **knob MENU**: apertar | Apagar o loop, quando ele está parado. |
-| **knob MENU**: girar, ou tocar em `Samples` | Abrir as [amostras](#amostras-loops-de-ensaio-e-as-suas-gravações). |
+| **knob MENU**: girar, ou tocar em `Samples` | Abrir as [amostras](#amostras-as-suas-gravações). |
 | **EXIT** ou **‹** | Sair do looper; o loop continua tocando. |
 | **EFX** | A cadeia ([A cadeia](04-chain.md#a-tela-da-cadeia)); o loop continua tocando. **EXIT** a partir dela vai para a tela inicial. |
 | Tocar em um cartão de footswitch | O mesmo que pisar nesse footswitch. |
@@ -67,7 +67,7 @@ amarelo enquanto `Half speed` está ligado.
 
 Os níveis, `Records` e `Sync` continuam guardados quando você sai da tela, e também depois que a pedaleira reinicia.
 
-### Amostras: loops de ensaio e as suas gravações
+### Amostras: as suas gravações
 
 ![O painel de amostras](../images/10_looper_samples.png)
 
@@ -75,13 +75,8 @@ Para mexer num preset sem tocar o tempo todo, abra as amostras: toque em `Sample
 de onda, ou gire o knob MENU. Gire para mover o cursor e aperte para escolher, ou toque num cartão. **EXIT** ou `Close`
 fecha o painel, e qualquer footswitch também, que então faz o que sempre faz.
 
-**Com o looper vazio**, um cartão carrega um loop e o toca antes dos efeitos, então o que você muda na cadeia é o que
-você ouve:
-
-- `Chords I-IV-V`, `Lead` e `Fingerstyle`: uma progressão limpa de sol, dó e ré (8,5 s), uma melodia de notas soltas
-  (5,4 s) e baixo e melodia tocados juntos (6,6 s). São gravações de guitarras de verdade, direto dos captadores e sem
-  amplificador, então soam magras até você ligar os efeitos.
-- `Mine 1` a `Mine 3`: as suas gravações.
+**Com o looper vazio**, um cartão (`Mine 1` a `Mine 3`) carrega aquela gravação e a toca antes dos efeitos, então o que
+você muda na cadeia é o que você ouve.
 
 **Para guardar uma gravação sua**, grave um loop com `Records` em `Before FX`, abra as amostras e escolha um dos
 cartões `Mine`. Um cartão que já tem uma gravação pede `Again to replace`: escolha-o de novo. Uma gravação guarda até

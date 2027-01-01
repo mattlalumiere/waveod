@@ -117,22 +117,6 @@ not asked again until it connects anew: each try holds the pedal for its timeout
 - Effect: reads the pedal; protocol 32.
 - Returns `BlockStatus | null`.
 
-### `editors()`
-
-the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
-the manifest's fields}]}. Nothing of them runs here.
-
-- Effect: computer.
-- Returns `{ folder: string; list: EditorInfo[] }`.
-
-### `editor_file(name)`
-
-an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}
-
-- Effect: computer.
-- Returns `EditorFile`.
-- Raises `py.editor_file`.
-
 ## Edited preset
 
 ### `rig()`
@@ -522,6 +506,22 @@ fate, package)] or None when cancelled. fate: what installing it does to the ped
 - Effect: computer.
 - Returns `ModulePick[] | null`.
 - Raises `py.fx_package`, `py.fx_twice`, `py.no_window`.
+
+### `editors()`
+
+the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
+the manifest's fields}]}. Nothing of them runs here.
+
+- Effect: computer.
+- Returns `{ folder: string; list: EditorInfo[] }`.
+
+### `editor_file(name)`
+
+an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}
+
+- Effect: computer.
+- Returns `EditorFile`.
+- Raises `py.editor_file`.
 
 ### `wvlib_list(q='', menu='')`
 

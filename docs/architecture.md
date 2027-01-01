@@ -123,6 +123,8 @@ Protocol 24 is for editing the sound from the Studio:
   own editor: {slot, the block's id, the rig's loads, n, n bytes}, at most 256 (`editor/wv_status_msgs.c`).
 - Protocol 33: no new message. The firmware shows the editor a block's module carries
   ([blocks.md](blocks.md#a-module-with-its-own-editor)); a lower number plays the module without it.
+- Protocol 34: custom themes (`0x1F000034`-`0x1F000037`) and a user IR or Clone slot deleted (`0x1F000038`,
+  `editor/wv_theme_msgs.c`).
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
@@ -669,8 +671,7 @@ previous overdub covers what a block reads and writes in either direction. Recor
 starts the overdub layer (before, that first overdub went into the layer without being heard or undoable).
 
 Loops can also be put in from outside, mono and PRE, while the looper is empty (`looper_load_begin` / `_end`):
-the practice loops (`engine/practice.c`: recordings in `assets/practice`, ADPCM at 17.64 kHz, which `tools/mkfw.py`
-puts after the application's images and after the factory presets, at 0x469000) and the saved recordings (`fw/sample_store.c`: IMA ADPCM with a three-sample
+the saved recordings (`fw/sample_store.c`: IMA ADPCM with a three-sample
 look-ahead encoder, 0x16000 bytes a slot, header written last). A save is refused when the effect library's total
 size reaches the recordings' area.
 

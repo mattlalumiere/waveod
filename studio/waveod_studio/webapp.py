@@ -471,25 +471,23 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         """the language of the messages from here on (the page's: docs/i18n.md)"""
         I18N.set_language(str(code))
 
-    # ------------------------------------------------------------------ blocks' own editors kept on this computer
-    @staticmethod
-    def _editors_dir():
-        return os.path.join(LOG_DIR, 'editors')
+    def _log_dir(self):
+        return LOG_DIR
 
-    @staticmethod
-    def _editors_run():
+    def _package_editors(self):
         return package_editors()
 
+    # ------------------------------------------------------------------ blocks' own editors kept on this computer
     def editors(self):
         """the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
         the manifest's fields}]}. Nothing of them runs here."""
-        root = self._editors_dir()
+        root = os.path.join(LOG_DIR, 'editors')
         return dict(folder=root, list=[e for e in ED.listing(root) if package_editors() or not e.get('uid')])
 
     def editor_file(self, name):
         """an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}"""
         try:
-            return ED.read(self._editors_dir(), name)
+            return ED.read(os.path.join(LOG_DIR, 'editors'), name)
         except ED.EditorError as e:
             raise RuntimeError(tr('py.editor_file', error=str(e))) from None
 
@@ -878,7 +876,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
 
     def _editor_of(self, uid, release, block, params):
         """a module's editors that came in its package, for a pack to take along (pack.export)"""
-        return ED.packaged(self._editors_dir(), uid, release, block, params)
+        return ED.packaged(os.path.join(LOG_DIR, 'editors'), uid, release, block, params)
 
     def _pack_editors(self, pk, items, choices):
         """the items of a plan with what becomes of each module's editor, `editor`: None (the pack has none for this
@@ -893,7 +891,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             kinds = self._kinds(p) if p else {}
             it['editor'] = None
             if kinds:
-                here = any(ED.state(self._editors_dir(), p.uid, k) != 'free' for k in ED.KINDS)
+                here = any(ED.state(os.path.join(LOG_DIR, 'editors'), p.uid, k) != 'free' for k in ED.KINDS)
                 keep = it['action'] in ('install', 'replace') or \
                     it['action'] == 'installed' and not here and choices.get(it['key']) == 'editor'
                 it['editor'] = dict(kinds=kinds, runs=package_editors(), here=here, keep=keep and package_editors(), error='')

@@ -90,7 +90,7 @@ void *looper_borrow(uint32_t *bytes);
 void looper_return(void);
 
 /*
- * A loop put in from outside (a practice phrase or a saved recording, engine/practice.h), mono and before the
+ * A loop put in from outside (a saved recording, fw/sample_store.h), mono and before the
  * effects. Only while the looper is empty: looper_load_begin lends the loop's memory (null when it is not),
  * the caller writes up to *max frames at its start, looper_load_end(frames, play) makes them the loop and plays
  * it (frames 0: nothing, the looper stays empty).

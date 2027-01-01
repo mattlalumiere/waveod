@@ -363,8 +363,8 @@ def main():
     sound_editing(p)
     preset_meter(p, w)
     levels(p, w)
-    block_status(p, w)
     assistant_patch(p, vault)
+    block_status(p, w)
     print('%d failed' % failed)
     return 1 if failed else 0
 
@@ -1113,10 +1113,10 @@ def fx_loop(p):
 
 
 def custom_themes(p, w):
-    """protocol 34 (src/editor/wv_theme_msgs.c): custom themes stored, shown and removed; the Theme setting takes
+    """protocol 32 (src/editor/wv_theme_msgs.c): custom themes stored, shown and removed; the Theme setting takes
     one; user IR and Clone slots emptied"""
-    if p.info()['protocol'] < 34:
-        check(False, 'protocol 34: custom themes')
+    if p.info()['protocol'] < 32:
+        check(False, 'protocol 32: custom themes')
         return
     colours = {g: [0x101010 * (1 + i % 12) for i in range(n)] for g, n in themes.GROUPS}
     colours['roles'][0] = 0x400080                              # the background
@@ -1164,7 +1164,7 @@ def custom_themes(p, w):
 
 def studio_themes(p, w):
     """the Studio's theme operations and its deletes with a copy first (webapp.Api), on the firmware"""
-    if p.info()['protocol'] < 34:
+    if p.info()['protocol'] < 32:
         return
     from waveod_studio import vault, webapp
     folder = tempfile.mkdtemp()
