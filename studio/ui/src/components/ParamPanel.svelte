@@ -2,7 +2,10 @@
   import Icon from './Icon.svelte';
   import Knob from './Knob.svelte';
   import MicEditor from './MicEditor.svelte';
+  import BlockEditor from './BlockEditor.svelte';
   import { menuInfo, UNTRANSLATED_TYPES } from '../lib/menus';
+  import { editorWord, editorsFor } from '../lib/editors';
+  import { effects } from '../lib/fx.svelte';
   import { meters } from '../lib/meters.svelte';
   import { paramKey, sceneDiff } from '../lib/scenes';
   import { studio } from '../lib/store.svelte';
@@ -22,6 +25,11 @@
   const blockScenes = $derived(blk ? diff.blocks.get(blk.slot) ?? null : null);
   let micOpen = $state(false);
   $effect(() => { if (!hasMic) micOpen = false; });
+  /** the block's own editors: the Studio's and the pedal's (lib/editors.ts) */
+  const owns = $derived(editorsFor(blk, studio.ownEditors, blk ? effects.uidOf(blk.id >>> 0) : undefined));
+  const own = $derived(owns.web ?? owns.pedal);
+  let ownOpen = $state(false);
+  $effect(() => { void blk?.slot; if (!own) ownOpen = false; });
 
   // the routing joints (src/fw/preset_format.h enum route_joint): 0..100 each
   // (the third row's are the same six, from 6 on: lib/route.ts RP)
@@ -132,6 +140,11 @@
           <Icon name="mic" size={16} stroke={1.9} /> {t('params.mic')}
         </button>
       {/if}
+      {#if own}
+        <button class="pill" onclick={() => (ownOpen = true)} title={t('blocked.open_title')}>
+          <Icon name="sliders" size={16} stroke={1.9} /> {editorWord(own)}
+        </button>
+      {/if}
       <button class={['pill switch', { on: blk.on }]} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
         <Icon name="power" size={16} stroke={2.2} /> {blk.on ? t('params.on') : t('params.off')}
       </button>
@@ -219,6 +232,7 @@
 </section>
 
 {#if micOpen && hasMic}<MicEditor onclose={() => (micOpen = false)} />{/if}
+{#if ownOpen && own}{#key blk?.slot}<BlockEditor editors={owns} onclose={() => (ownOpen = false)} />{/key}{/if}
 
 <style>
   /* the selected thing's controls: a sunk panel under the chain, its knobs in cards */

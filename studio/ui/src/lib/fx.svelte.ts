@@ -4,7 +4,13 @@
 import { errorText } from './api';
 import { num, t } from './i18n.svelte';
 import { studio } from './store.svelte';
-import type { FxLibrary, FxModule, ModulePick } from './types';
+import type { FxFate, FxLibrary, FxModule, ModulePick } from './types';
+
+/** what is installed only after the user says so (waveod_studio/wvfxpkg.py: ASKS) */
+const ASKS: FxFate[] = ['rebuilt', 'back', 'other', 'unknown', 'unnamed'];
+
+/** the first editor protocol whose firmware shows the screen a module carries (docs/blocks.md) */
+const SCREEN_PROTOCOL = 33;
 
 class Effects {
   lib = $state<FxLibrary | null>(null);
@@ -56,15 +62,38 @@ class Effects {
     return id === undefined ? null : this.lib?.modules.find((m) => m.id === id) ?? null;
   }
 
-  async install() {
-    const good = (this.picks ?? []).filter((p) => !p.error);
+  /** what installing a pick does; without the backend's word (the library was not read), as the ids say */
+  fate(p: ModulePick): FxFate {
+    return p.fate || (this.installed(p.id) ? 'replace' : 'new');
+  }
+  asks(p: ModulePick) {
+    return !p.error && ASKS.includes(this.fate(p));
+  }
+
+  /** the module has a screen for the pedal that this pedal's firmware is too old to show */
+  hidesScreen(m: { screen?: boolean }) {
+    return !!m.screen && (studio.hello?.protocol ?? SCREEN_PROTOCOL) < SCREEN_PROTOCOL;
+  }
+
+  /** whose the pedal's module `id` is: its uid, '' when it does not say, undefined when the library of this
+   *  connection was not read (the chain screen does not read it for this) */
+  uidOf(id: number): string | undefined {
+    if (!this.lib || this.readFor !== (studio.link?.connections ?? 0)) return undefined;
+    return this.lib.modules.find((m) => m.id === id)?.uid;
+  }
+
+  /** the picks the user left in: written, with their packages' editors kept on this computer */
+  async install(good: ModulePick[]) {
     const paths = good.map((p) => p.path).filter((p): p is string => !!p);
     if (!paths.length) return;
     this.picks = null;
     try {
-      this.take(await studio.callLong(t('fx.writing'), (b) => b.installModules(paths)));
+      const lib = await studio.callLong(t('fx.writing'), (b) => b.installModules(paths));
+      this.take(lib);
+      studio.reloadEditors();
       this.picked = good[good.length - 1].id ?? this.picked;
-      studio.say(t('fx.installed', { names: good.map((p) => p.name).join(', ') }));
+      if (lib.notes?.length) studio.say(lib.notes.join(' '), 'error');
+      else studio.say(t('fx.installed', { names: good.map((p) => p.name).join(', ') }));
     } catch (e) {
       studio.say(errorText(e), 'error');
     }
@@ -79,6 +108,7 @@ class Effects {
     if (id !== 'go') return;
     try {
       this.take(await studio.callLong(t('fx.writing'), (b) => b.removeModules([m.id])));
+      studio.reloadEditors();
       studio.say(t('fx.removed', { name: m.name }));
     } catch (e) {
       studio.say(errorText(e), 'error');
