@@ -592,21 +592,19 @@ function keyed(py: PyApi, key: string): PyApi {
   });
 }
 
-export async function connectBackend(): Promise<Backend> {
-  const py = await waitForPywebview(4000);
-  if (py) {
-    const key = await waitForKey(15000);
-    if (key === null) throw new Error('the window gave this page no key');
-    return new PyBackend(keyed(py, key));
-  }
 export const inMobileApp = /[?&](computer|mobile)\b/.test(location.search);
 
 export async function connectBackend(): Promise<Backend> {
   // inside the mobile app's frame (phone/Studio.svelte) the parent page hands over the paired computer
   const framed = location.search.includes('computer')
     ? (window.parent as unknown as { studioApi?: PyApi }).studioApi : undefined;
-  const py = framed ?? await waitForPywebview(4000);
-  if (py) return new PyBackend(py);
+  if (framed) return new PyBackend(framed);
+  const py = await waitForPywebview(4000);
+  if (py) {
+    const key = await waitForKey(15000);
+    if (key === null) throw new Error('the window gave this page no key');
+    return new PyBackend(keyed(py, key));
+  }
   const { DemoBackend } = await import('./demo');
   return new DemoBackend();
 }
