@@ -1,7 +1,10 @@
 # Practice loops
 
-Real electric guitar, recorded straight from the pickups, for the looper's `Samples` (`src/engine/practice.h` has the
-file format; `tools/mkfw.py` puts them in the update file).
+Real electric guitar, recorded straight from the pickups. The firmware does not carry them: they are kept for waveod
+Studio to load, which it does not do yet.
+
+Each file is a header, "WVLP", u8 1, u8 which, u16 0, u32 samples, u32 CRC-32 of the data, then IMA ADPCM (4 bits a
+sample, `src/fw/sample_store.h`) at 17.64 kHz. A loop ends where it starts.
 
 They come from **Guitar-TECHS: An Electric Guitar Dataset Covering Techniques, Musical Excerpts, Chords and Scales
 Using a Diverse Array of Hardware**, by Hegel Pedroza, Termeh Taheri, Wallace Abreu, Ryan M. Corey and Iran R. Roman

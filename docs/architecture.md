@@ -118,6 +118,13 @@ Protocol 24 is for editing the sound from the Studio:
   `0x1F000016` no longer always fit in one answer. The request takes a second word, where to start (a chain position,
   a parameter), and the answer ends with one byte, where to go on from (0 = that is all). An older Studio asks without
   the word, gets the first part and does not read the byte.
+- Protocol 32: `0x1F00002F` {slot, size} answers with what the block in the slot shows of itself as it runs (its
+  `status`, [blocks.md](blocks.md#the-pedals-editors-in-waveod-studio)), for the Studio to give the block's
+  own editor: {slot, the block's id, the rig's loads, n, n bytes}, at most 256 (`editor/wv_status_msgs.c`).
+- Protocol 33: no new message. The firmware shows the editor a block's module carries
+  ([blocks.md](blocks.md#a-module-with-its-own-editor)); a lower number plays the module without it.
+- Protocol 34: custom themes (`0x1F000034`-`0x1F000037`) and a user IR or Clone slot deleted (`0x1F000038`,
+  `editor/wv_theme_msgs.c`).
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
@@ -640,7 +647,7 @@ When the drum machine screen (7) is open, the normal LEDs stay on.
 
 `engine/looper.c` follows the original's looper (state at 0x20242D20; FUN_0002B2A4, FUN_0002B98C state machine,
 FUN_0002C13C record, FUN_0002C014 play, FUN_0002C2EC overdub, FUN_0002B318 level trigger): 16-bit samples in a
-0x786000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
+0x778000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
 last overdub when undo is on; record gain = level x 32768 / 300, playback = level x 300 / 32768 / 1e4; PRE
 records the mono guitar before the chain and plays into it, POST records the stereo output after the preset
 level and plays before the global EQ. The state machine runs at the start of every audio block and takes the
@@ -664,8 +671,7 @@ previous overdub covers what a block reads and writes in either direction. Recor
 starts the overdub layer (before, that first overdub went into the layer without being heard or undoable).
 
 Loops can also be put in from outside, mono and PRE, while the looper is empty (`looper_load_begin` / `_end`):
-the practice loops (`engine/practice.c`: recordings in `assets/practice`, ADPCM at 17.64 kHz, which `tools/mkfw.py`
-puts after the application's images and after the factory presets, at 0x469000) and the saved recordings (`fw/sample_store.c`: IMA ADPCM with a three-sample
+the saved recordings (`fw/sample_store.c`: IMA ADPCM with a three-sample
 look-ahead encoder, 0x16000 bytes a slot, header written last). A save is refused when the effect library's total
 size reaches the recordings' area.
 
