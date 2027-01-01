@@ -9,6 +9,7 @@
 #include "platform/platform.h"
 #include "platform/safety.h"
 #include "platform/time.h"
+#include <stddef.h>
 #include <string.h>
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
@@ -41,6 +42,7 @@ struct stored {
     uint8_t boot_anim_off;                  /* added, in the byte that padded the record: 0 (older records) = the
                                                start-up animation plays */
     uint8_t stomp_view;                     /* added: 0 (older records) = the cards */
+    uint32_t editor_off[SETTINGS_EDITORS_OFF];  /* added: 0 (older records) = none */
     uint8_t sleep_min;                      /* added: 0 (older records) = the pedal never sleeps */
     uint8_t standby_min;                    /* added: 0 (older records) = no standby */
     uint8_t standby_sound;                  /* added: 0 (older records) = standby mutes */
@@ -48,6 +50,10 @@ struct stored {
     uint8_t playing_off;                    /* added: 0 (older records) = playing keeps it awake */
     uint8_t fs_hold;                        /* added: 0 (older records) = 0.7 s */
 };
+#define STORED_PLAIN 30                     /* the record when editor_off and all after it are 0 */
+_Static_assert(offsetof(struct stored, stomp_view) + 1 <= STORED_PLAIN &&
+               STORED_PLAIN <= offsetof(struct stored, editor_off), "all before editor_off");
+_Static_assert(sizeof(struct stored) <= SETTINGS_RECORD_MAX, "the settings' record holds them");
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
 #define SPILL_DEFAULT 3
@@ -108,6 +114,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->master_hold = s->master_hold <= 101 ? s->master_hold : 0;
     o->boot_anim_off = s->boot_anim_off != 0;
     o->stomp_view = s->stomp_view;
+    memcpy(o->editor_off, s->editor_off, sizeof o->editor_off);
     o->sleep_min = s->sleep_min <= SETTINGS_SLEEP_MAX ? s->sleep_min : 0;
     o->standby_min = s->standby_min <= SETTINGS_SLEEP_MAX ? s->standby_min : 0;
     o->standby_sound = s->standby_sound != 0;
@@ -151,6 +158,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->master_hold = o.master_hold <= 101 ? o.master_hold : 0;
     s->boot_anim_off = o.boot_anim_off == 1;
     s->stomp_view = o.stomp_view < SETTINGS_STOMP_VIEWS ? o.stomp_view : 0;
+    memcpy(s->editor_off, o.editor_off, sizeof s->editor_off);
     s->sleep_min = o.sleep_min <= SETTINGS_SLEEP_MAX ? o.sleep_min : 0;
     s->standby_min = o.standby_min <= SETTINGS_SLEEP_MAX ? o.standby_min : 0;
     s->standby_sound = o.standby_sound == 1;
@@ -159,6 +167,33 @@ void settings_load(struct settings *s, const struct preset_source *src)
     for (int i = 0; i < SETTINGS_HOLD_CHOICES; i++)
         if (o.fs_hold == settings_hold_tenths[i])
             s->fs_hold = o.fs_hold;
+}
+
+int settings_editor_is_off(const struct settings *s, uint32_t id)
+{
+    for (int i = 0; i < SETTINGS_EDITORS_OFF; i++)
+        if (id && s->editor_off[i] == id)
+            return 1;
+    return 0;
+}
+
+void settings_editor_off(struct settings *s, uint32_t id)
+{
+    if (!id || settings_editor_is_off(s, id))
+        return;
+    memmove(s->editor_off + 1, s->editor_off, sizeof s->editor_off - sizeof s->editor_off[0]);
+    s->editor_off[0] = id;                      /* the oldest goes when the list is full */
+    settings_touch();
+}
+
+void settings_editors_on(struct settings *s)
+{
+    for (int i = 0; i < SETTINGS_EDITORS_OFF; i++)
+        if (s->editor_off[i]) {
+            memset(s->editor_off, 0, sizeof s->editor_off);
+            settings_touch();
+            return;
+        }
 }
 
 void settings_apply(const struct settings *s)
@@ -184,6 +219,16 @@ void settings_start_clock(const struct settings *s)
     settings_apply(s);
 }
 
+/* the record's length: the part after STORED_PLAIN is stored only when something in it is set */
+static unsigned stored_len(const struct stored *o)
+{
+    const uint8_t *b = (const uint8_t *)o;
+    for (unsigned i = STORED_PLAIN; i < sizeof *o; i++)
+        if (b[i])
+            return sizeof *o;
+    return STORED_PLAIN;
+}
+
 int settings_save(const struct settings *s, struct preset_source *src)
 {
     struct stored now, before;
@@ -205,10 +250,11 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->sleep_min == defaults.sleep_min && s->standby_min == defaults.standby_min &&
         s->standby_sound == defaults.standby_sound && s->standby_dark == defaults.standby_dark &&
         s->playing_off == defaults.playing_off && s->fs_hold == defaults.fs_hold &&
-        memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
+        memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0 &&
+        memcmp(s->editor_off, defaults.editor_off, sizeof s->editor_off) == 0)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
-    int err = settings_record_write(src, &now, sizeof now);
+    int err = settings_record_write(src, &now, stored_len(&now));
     engine_flash_end(flash);
     return err;
 }

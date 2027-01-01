@@ -25,6 +25,7 @@ from waveod_studio import backup as B
 from waveod_studio import bench as BN
 from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
+from waveod_studio import editors as ED
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
 from waveod_studio import level as LV
@@ -50,6 +51,7 @@ from waveod_studio.api.sounds import SoundOps
 from waveod_studio.api.storage import StorageOps
 from waveod_studio.api.themes import ThemeOps
 from waveod_studio.api.views import module_view
+from waveod_studio.door import door, key_script
 from waveod_studio.i18n import tr
 from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
@@ -265,6 +267,12 @@ def preset_view(index, origin, data):
         controls=pr.chunk(WP.CONTROLS) is not None)
 
 
+def package_editors():
+    """whether an editor that came in an effect package runs here: its frame was not measured on macOS
+    (docs/wvfx_package.md)"""
+    return sys.platform != 'darwin'
+
+
 def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
@@ -383,12 +391,13 @@ def file_name(text):
 
 
 def pack_choices(choices):
-    """the pack import dialog's choices from the page: {key: slot (int) | 'skip' | 'install' | 'replace' | 'keep'}"""
+    """the pack import dialog's choices from the page: {key: slot (int) | 'skip' | 'install' | 'replace' | 'keep' |
+    'editor'}; 'editor': only the editor of a module the pedal has is kept, on this computer"""
     out = {}
     for k, v in dict(choices or {}).items():
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             out[str(k)] = int(v)
-        elif v in ('skip', 'install', 'replace', 'keep'):
+        elif v in ('skip', 'install', 'replace', 'keep', 'editor'):
             out[str(k)] = v
     return out
 
@@ -409,6 +418,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         self._dirs = {}                             # the folder of the last file of each kind
         self._lib_cache = None                      # ((total, crc), wvlib.Library): the library last read
         self._pack_cache = None                     # ((path, mtime), pack, survey): the pack import dialog's
+        self._picked = {}                           # path -> (ELF, package or None): the files pick_modules() read
         self._wvlib = {}                            # slug -> the .elf last previewed (the 4 most recent)
         self._updating = False                      # a firmware update has the port: the watcher keeps off
         self._sticky = ''                           # why the pedal is away (lost, rebooting: a key), until it is back
@@ -418,6 +428,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         self._closing = False
         self._attempts = 0
         self._connections = 0                       # bumped on every connection: the page reads everything again
+        self._status_off = (0, 0)                   # (connection, block_status calls that failed in a row there)
         self._link = None
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
@@ -459,6 +470,28 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
     def set_language(self, code):
         """the language of the messages from here on (the page's: docs/i18n.md)"""
         I18N.set_language(str(code))
+
+    # ------------------------------------------------------------------ blocks' own editors kept on this computer
+    @staticmethod
+    def _editors_dir():
+        return os.path.join(LOG_DIR, 'editors')
+
+    @staticmethod
+    def _editors_run():
+        return package_editors()
+
+    def editors(self):
+        """the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
+        the manifest's fields}]}. Nothing of them runs here."""
+        root = self._editors_dir()
+        return dict(folder=root, list=[e for e in ED.listing(root) if package_editors() or not e.get('uid')])
+
+    def editor_file(self, name):
+        """an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}"""
+        try:
+            return ED.read(self._editors_dir(), name)
+        except ED.EditorError as e:
+            raise RuntimeError(tr('py.editor_file', error=str(e))) from None
 
     # ------------------------------------------------------------------ the connection
     # The page asks status() (never blocked by a call to the pedal) and shows the phase:
@@ -633,6 +666,32 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         finally:
             self._lock.release()
 
+    def block_status(self, slot, size):
+        """what the block in `slot` shows of itself as it runs (protocol.block_status; `data` as a list of the
+        bytes), or None: no pedal, one older than protocol 32, or the pedal is busy. The block's editor asks many
+        times a second while it shows: the call waits a turn of the pedal's for its own (the page's other calls
+        each take about one: without the wait a busy page would leave the editor's trace a quarter of a second
+        between answers), no longer. A pedal that says protocol 32 and does not answer (three times in a row) is
+        not asked again until it connects anew: each try holds the pedal for its timeout."""
+        if self._pedal is None or self._updating or (self._info or {}).get('protocol', 0) < P.STATUS_PROTOCOL:
+            return None
+        if self._status_off == (self._connections, 3) or not self._lock.acquire(timeout=0.04):
+            return None
+        try:
+            pedal = self._pedal
+            if pedal is None:
+                return None
+            s = pedal.block_status(int(slot), int(size), timeout=0.2)
+            s['data'] = list(s['data'])
+            self._status_off = (self._connections, 0)
+            return s
+        except Exception:                           # noqa: BLE001 - the link's own watch tells when it is gone
+            n = self._status_off[1] if self._status_off[0] == self._connections else 0
+            self._status_off = (self._connections, min(3, n + 1))
+            return None
+        finally:
+            self._lock.release()
+
     def levels(self):
         """what each block does to the level (protocol.levels), or None: no pedal, one older than protocol 29, or
         another call has it (the levels view asks a few times a second, like the meters: never queued)"""
@@ -752,7 +811,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
     def export_preset(self, index):
         """a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
         it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
-        missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
+        editors (modules that take their editor along), missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         name = WP.Preset.decode(data).name.strip()
@@ -763,14 +822,15 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         if path.lower().endswith('.wvp'):
             with open(path, 'wb') as f:
                 f.write(data)
-            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, missing=[])
+            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, editors=0, missing=[])
         if not path.lower().endswith(PK.EXT):
             path += PK.EXT
         label = tr('py.task_pack_export')
-        m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label)),
+        m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label), self._editor_of),
                        unit=tr('py.unit_items'))
         return dict(file=os.path.basename(path), pack=True, clones=sum(1 for c in m['clones'] if c.get('file')),
                     irs=sum(1 for c in m['irs'] if c.get('file')), modules=sum(1 for c in m['modules'] if c.get('file')),
+                    editors=sum(1 for c in m['modules'] if c.get('package')),
                     missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
 
     def pick_preset(self):
@@ -816,6 +876,31 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             self._progress = dict(label=label, done=done_kb, total=total_kb, unit='KB')
         return lambda: self._lib_now(p, prog)
 
+    def _editor_of(self, uid, release, block, params):
+        """a module's editors that came in its package, for a pack to take along (pack.export)"""
+        return ED.packaged(self._editors_dir(), uid, release, block, params)
+
+    def _pack_editors(self, pk, items, choices):
+        """the items of a plan with what becomes of each module's editor, `editor`: None (the pack has none for this
+        Studio), else dict(kinds {kind: abi}, runs (not on macOS), here (this computer has one of that uid), keep, error). It goes
+        with a module that is installed. For one the pedal has already, only when asked, and never over the one that
+        is here: whoever made the pack need not be who made the effect."""
+        errors = {m['id']: m.get('package_error') for m in pk.manifest['modules']}
+        for it in items:
+            if it['type'] != 'module':
+                continue
+            p = pk.packages.get(it['src'])
+            kinds = self._kinds(p) if p else {}
+            it['editor'] = None
+            if kinds:
+                here = any(ED.state(self._editors_dir(), p.uid, k) != 'free' for k in ED.KINDS)
+                keep = it['action'] in ('install', 'replace') or \
+                    it['action'] == 'installed' and not here and choices.get(it['key']) == 'editor'
+                it['editor'] = dict(kinds=kinds, runs=package_editors(), here=here, keep=keep and package_editors(), error='')
+            elif errors.get(it['src']):
+                it['editor'] = dict(kinds={}, runs=False, here=False, keep=False, error=errors[it['src']])
+        return items
+
     def pack_plan(self, index, path, choices=None, fresh=False):
         """what importing a pack at `index` would do, nothing written: dict(file, name, label (where it was made),
         created, firmware, items (pack.plan), ready)"""
@@ -823,14 +908,16 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             pk, t = self._pack_state(path, bool(fresh))
         except (OSError, PK.PackError) as e:
             raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
-        items = PK.plan(pk, t, pack_choices(choices))
+        ch = pack_choices(choices)
+        items = self._pack_editors(pk, PK.plan(pk, t, ch), ch)
         m = pk.manifest
         return dict(file=os.path.basename(path), name=pk.name, label=m['preset'].get('label', ''),
                     created=m.get('created', ''), firmware=m.get('firmware', ''), items=items, ready=PK.ready(items))
 
     def import_pack(self, index, path, choices=None):
         """a pack into the pedal (pack.apply): its modules, captures and IRs where pack_plan put them, then the
-        preset at `index`. The items as written."""
+        preset at `index`; last, the editors of its modules, on this computer. dict(items (as written), notes: [text]
+        about an editor that was not kept)"""
         i, ch = int(index), pack_choices(choices)
         try:
             pk = PK.read(path)
@@ -849,7 +936,11 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
             items = self._long(label, go, unit=tr('py.unit_items'))
         except PK.PackError as e:
             raise RuntimeError(str(e)) from None
-        return dict(items=items)
+        self._drop_editors([it['old']['uid'] for it in items if it['type'] == 'module' and it['action'] == 'replace' and
+                            it['old'] and it['old']['uid'] and it['old']['uid'] != it['uid']])
+        self._pack_editors(pk, items, ch)
+        notes = [self._keep_editor(pk.packages[it['src']]) for it in items if it.get('editor') and it['editor']['keep']]
+        return dict(items=items, notes=[n for n in notes if n])
 
     def _native(self, path):
         """(the record's fields, native.survey) of an original editor's .prst, against the pedal's catalogs"""
@@ -1660,10 +1751,14 @@ def main(argv=None):
     LOCAL_SERVER.stop_on_signals()
     api._ai_resume()
     api._song_resume()
-    window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=api, width=1440,
+    # the page reaches Api through a door that asks for this run's key (door.py), and the key goes to the page itself:
+    # a block's editor that is a page's code runs in a frame of its own, which gets neither
+    way, key = door(api)
+    window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=way, width=1440,
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
     window.events.closed += api._close
+    window.events.loaded += lambda *_: window.evaluate_js(key_script(key))
     # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. Its HTTP cache is emptied
     # so that a new build's page shows (fresh_page); the page's preferences are the backend's (prefs.json)
     storage = os.path.join(LOG_DIR, 'webview')

@@ -343,7 +343,7 @@ static void test_hold(void)
     settings_load(&t, 0);
     CHECK(t.master_hold == 1 && t.master_out == MASTER_SEND, "the hold at 0 read back as %d", t.master_hold);
     int hold_at = 26;                       /* after the 26 bytes of the first builds (a pad byte follows) */
-    CHECK(record[hold_at] == 1 && record_len == 36, "the hold not at byte 26 of %d", record_len);
+    CHECK(record[hold_at] == 1 && record_len == 30, "the hold not at byte 26 of %d", record_len);
     record_len = 26;                        /* a record of the first builds of the volumes */
     settings_load(&t, 0);
     CHECK(t.master_hold == 0 && t.master_out == MASTER_SEND, "an older record held at %d", t.master_hold);
@@ -415,6 +415,36 @@ static void test_hold(void)
     CHECK(io_volume_knob(&s, 0.01f) == 1, "held at 0: not taken over at the bottom");
 }
 
+/* The blocks whose module's editor stopped the pedal (settings.editor_off): stored past the record's other bytes, and
+   only when there is one, so the record of a pedal without one is the older firmwares' */
+static void test_editors_off(void)
+{
+    struct settings s = fresh(), t;
+    settings_editor_off(&s, 0);
+    CHECK(settings_save(&s, 0) == 0 && record_len < 0 && !settings_editor_is_off(&s, 0), "block 0 taken for one");
+    s.stomp_view = 2;
+    settings_editor_off(&s, 0x57017e00u);
+    settings_editor_off(&s, 0x57017e01u);
+    settings_editor_off(&s, 0x57017e00u);       /* once is enough */
+    settings_save(&s, 0);
+    settings_load(&t, 0);
+    CHECK(record_len > 30 && t.stomp_view == 2 && t.editor_off[2] == 0, "a record of %d", record_len);
+    CHECK(settings_editor_is_off(&t, 0x57017e00u) && settings_editor_is_off(&t, 0x57017e01u) &&
+          !settings_editor_is_off(&t, 0x57017e02u), "the two not read back");
+    int writes = record_writes;
+    settings_save(&t, 0);
+    CHECK(record_writes == writes, "the same stored again");
+    for (uint32_t i = 2; i < 2 + SETTINGS_EDITORS_OFF - 1; i++)
+        settings_editor_off(&t, 0x57017e00u + i);
+    CHECK(!settings_editor_is_off(&t, 0x57017e00u) && settings_editor_is_off(&t, 0x57017e01u),
+          "a full list drops another than the oldest");
+    settings_editors_on(&t);
+    settings_save(&t, 0);
+    CHECK(record_len == 30, "all on again: a record of %d", record_len);
+    settings_load(&t, 0);
+    CHECK(!settings_editor_is_off(&t, 0x57017e01u) && t.stomp_view == 2, "one still off, or more lost");
+}
+
 /* The start-up animation's switch (settings.boot_anim_off) is stored in the byte that padded the record: every record
    stored before it reads as the animation on, and the record is no longer */
 static void test_boot_anim(void)
@@ -426,7 +456,7 @@ static void test_boot_anim(void)
     settings_save(&s, 0);
     settings_load(&t, 0);
     CHECK(t.boot_anim_off == 1, "the switch not read back");
-    CHECK(record_len == 36 && record[27] == 1, "the switch not at byte 27 of %d", record_len);
+    CHECK(record_len == 30 && record[27] == 1, "the switch not at byte 27 of %d", record_len);
     record[27] = 0;                         /* a record of the builds before it: the pad byte */
     settings_load(&t, 0);
     CHECK(t.boot_anim_off == 0, "an older record read as the animation off");
@@ -451,12 +481,12 @@ static void test_sleep(void)
     settings_save(&s, 0);                   /* the only difference from the defaults: written */
     settings_load(&t, 0);
     CHECK(t.sleep_min == 10, "the time not read back (%d)", t.sleep_min);
-    CHECK(record_len == 36 && record[29] == 10, "the time not at byte 29 of %d", record_len);
+    CHECK(record_len == 56 && record[48] == 10, "the time not at byte 48 of %d", record_len);
     record_len = 28;                        /* a record of the builds before it */
     settings_load(&t, 0);
     CHECK(t.sleep_min == 0, "an older record read as sleeping (%d)", t.sleep_min);
-    record_len = 36;
-    record[29] = SETTINGS_SLEEP_MAX + 1;
+    record_len = 56;
+    record[48] = SETTINGS_SLEEP_MAX + 1;
     settings_load(&t, 0);
     CHECK(t.sleep_min == 0, "a byte out of range kept (%d)", t.sleep_min);
 }
@@ -486,11 +516,11 @@ static void test_power(void)
     CHECK(t.standby_min == 30 && t.standby_sound && t.standby_dark && t.playing_off && t.fs_hold == 15,
           "power settings not read back");
     record_len = 30;                        /* a record of the build with SLEEP alone: its last byte was padding, 0 */
-    record[30] = 0;
+    record[49] = 0;
     settings_load(&t, 0);
     CHECK(!t.standby_min && !t.standby_sound && !t.standby_dark && !t.playing_off && !t.fs_hold, "older record");
-    record_len = 36;
-    record[34] = 9;                         /* not a choice */
+    record_len = 56;
+    record[53] = 9;                         /* not a choice */
     settings_load(&t, 0);
     CHECK(t.fs_hold == 0, "hold time %d kept", t.fs_hold);
     CHECK(settings_hold_ms(0) == 700 && settings_hold_ms(3) == 300 && settings_hold_ms(15) == 1500, "hold in ms");
@@ -510,6 +540,19 @@ static void test_power(void)
     for (int i = 0; i < 256; i++)
         on += breathe_on(64, &acc);
     CHECK(on == 64, "on %d of 256 at a quarter", on);
+    s = fresh();
+    s.standby_sound = 1;                    /* one alone, and no editor off: the whole record */
+    settings_save(&s, 0);
+    settings_load(&t, 0);
+    CHECK(record_len == 56 && t.standby_sound == 1, "standby's sound alone lost (record of %d)", record_len);
+    settings_editor_off(&s, 0x57017e00u);
+    settings_save(&s, 0);
+    settings_load(&t, 0);
+    CHECK(t.standby_sound == 1 && settings_editor_is_off(&t, 0x57017e00u), "standby or the editor off lost");
+    settings_editors_on(&s);
+    s.standby_sound = 0;
+    settings_save(&s, 0);
+    CHECK(record_len == 30, "nothing set: a record of %d", record_len);
 }
 
 /* The PRESET meter (engine_stats.preset_rms): `n` blocks played, then the meter over 40 more blocks and the RMS of
@@ -586,7 +629,7 @@ static void test_stomp_view(void)
         s.scene_view = 2;                   /* its neighbour among the views: kept apart */
         s.master_hold = 51;                 /* the byte before */
         settings_save(&s, 0);
-        CHECK(record_len == 36 && record[AT] == v, "view %d stored as %d (record of %d)", v, record[AT], record_len);
+        CHECK(record_len == 30 && record[AT] == v, "view %d stored as %d (record of %d)", v, record[AT], record_len);
         settings_load(&t, 0);
         CHECK(t.stomp_view == v && t.scene_view == 2 && t.master_hold == 51, "view %d read back as %d (scenes %d, "
               "hold %d)", v, t.stomp_view, t.scene_view, t.master_hold);
@@ -788,6 +831,7 @@ int main(void)
     test_hold();
     test_stomp_view();
     test_boot_anim();
+    test_editors_off();
     test_sleep();
     test_idle_off();
     test_power();

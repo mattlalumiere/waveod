@@ -1,5 +1,5 @@
 # Author: Matt Lalumiere
-"""A custom theme's record as the pedal keeps it (src/fw/wv_theme.h, protocol 32): the built-in theme it starts
+"""A custom theme's record as the pedal keeps it (src/fw/wv_theme.h, protocol 34): the built-in theme it starts
 from, a name and one RGB colour per place of the palette. The pedal only stores and shows these; waveod Studio is
 where they are made."""
 import json
