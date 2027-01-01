@@ -56,6 +56,8 @@ export type MsgKey =
   | 'py.file_nam_any'
   | 'py.file_clone'
   | 'py.file_module'
+  | 'py.file_fx_package'
+  | 'py.file_module_elf'
   | 'py.file_bench_any'
   | 'py.file_bench_elf'
   | 'py.file_bench_c'
@@ -147,6 +149,7 @@ export type MsgKey =
   | 'py.flash_status_short'
   | 'py.clocks_short'
   | 'py.levels_short'
+  | 'py.status_short'
   | 'py.meters_short'
   | 'py.lock_test_short'
   | 'py.get_failed'
@@ -294,6 +297,11 @@ export type MsgKey =
   | 'py.lib_reloc'
   | 'py.lib_not_block'
   | 'py.lib_abi'
+  | 'py.editor_file'
+  | 'py.fx_package'
+  | 'py.fx_twice'
+  | 'py.fx_editor_own'
+  | 'py.fx_editor_lost'
   | 'py.lib_fw_old'
   | 'py.lib_params'
   | 'py.lib_bad_id'
@@ -399,6 +407,7 @@ export type MsgKey =
   | 'py.pack_member_size'
   | 'py.pack_member_crc'
   | 'py.pack_module_bad'
+  | 'py.pack_package_other'
   | 'py.pack_manifest'
   | 'py.native_too_big'
   | 'py.native_not_prst'
@@ -818,6 +827,20 @@ export type MsgKey =
   | 'fx.pick_info'
   | 'fx.replaces'
   | 'fx.new'
+  | 'fx.update'
+  | 'fx.same'
+  | 'fx.ask_rebuilt'
+  | 'fx.ask_back'
+  | 'fx.ask_other'
+  | 'fx.ask_unknown'
+  | 'fx.ask_unnamed'
+  | 'fx.ask_ok'
+  | 'fx.by_licence'
+  | 'fx.with_editor'
+  | 'fx.editor_newer'
+  | 'fx.editor_macos'
+  | 'fx.screen_old'
+  | 'fx.origin'
   | 'fx.hint'
   | 'fx.hint_errors'
   | 'fx.install_n_one'
@@ -1657,6 +1680,27 @@ export type MsgKey =
   | 'params.block_fill'
   | 'params.block_fill_title'
   | 'params.scene_off_title'
+  | 'blocked.open_title'
+  | 'blocked.echoes'
+  | 'blocked.room'
+  | 'blocked.synth'
+  | 'blocked.comp'
+  | 'blocked.gate'
+  | 'blocked.steps'
+  | 'blocked.sliders'
+  | 'blocked.size_title'
+  | 'blocked.close'
+  | 'blocked.menu_prev'
+  | 'blocked.menu_next'
+  | 'blocked.menu_push'
+  | 'blocked.unsupported'
+  | 'blocked.failed'
+  | 'blocked.hung'
+  | 'blocked.view_title'
+  | 'blocked.view_studio'
+  | 'blocked.view_pedal'
+  | 'blocked.local'
+  | 'blocked.local_title'
   | 'connect.starting'
   | 'connect.searching'
   | 'connect.busy'
@@ -1719,6 +1763,8 @@ export type MsgKey =
   | 'store.pack_n_irs_other'
   | 'store.pack_n_modules_one'
   | 'store.pack_n_modules_other'
+  | 'store.pack_n_editors_one'
+  | 'store.pack_n_editors_other'
   | 'store.exported_pack'
   | 'store.pack_preset_only'
   | 'store.export_missing'
@@ -1747,6 +1793,9 @@ export type MsgKey =
   | 'pack.firmware'
   | 'pack.installed'
   | 'pack.keep'
+  | 'pack.keep_other'
+  | 'pack.keep_editor'
+  | 'pack.editor_bad'
   | 'pack.install'
   | 'pack.missing'
   | 'pack.no_room'
@@ -2219,6 +2268,7 @@ export type MsgKey =
   | 'upd.downloading'
   | 'upd.download_failed'
   | 'upd.studio_how'
+  | 'upd.studio_how_linux'
   | 'upd.pending'
   | 'global.keeps'
   | 'perf.bench_file'
@@ -2585,6 +2635,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_nam_any": "NAM or Clone capture",
     "py.file_clone": "Clone capture",
     "py.file_module": "waveod effect module",
+    "py.file_fx_package": "Effect package",
+    "py.file_module_elf": "waveod module",
     "py.file_bench_any": "Module or block source",
     "py.file_bench_elf": "Module",
     "py.file_bench_c": "Block source",
@@ -2676,6 +2728,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.flash_status_short": "short answer to the flash status request (protocol 13?)",
     "py.clocks_short": "short answer to the clocks request (protocol 20?)",
     "py.levels_short": "short answer to the levels request (protocol 29?)",
+    "py.status_short": "short answer to the block status request (protocol 32?)",
     "py.meters_short": "short answer to the meters request (protocol 21?)",
     "py.lock_test_short": "short answer to the lock test",
     "py.get_failed": "the pedal did not return preset {n}",
@@ -2688,7 +2741,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.put_failed": "preset {n} not written: {error}",
     "py.erase_failed": "preset {n} not deleted: {error}",
     "py.theme_failed": "theme not stored: {error}",
-    "py.theme_old": "this needs a newer firmware on the pedal (protocol 32)",
+    "py.theme_old": "this needs a newer firmware on the pedal (protocol 34)",
     "py.theme_gone": "that theme is not on the pedal any more",
     "py.slot_empty": "slot {n} is empty",
     "py.vault_slot_taken": "slot {n} holds something else now: free it, then put {name} back",
@@ -2823,6 +2876,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lib_reloc": "pointer at {addr} without a relocation",
     "py.lib_not_block": "not a waveod block (no \"WVFX\" header)",
     "py.lib_abi": "descriptor of another version (abi {abi})",
+    "py.editor_file": "The editor's file: {error}",
+    "py.fx_package": "The package cannot be used: {error}",
+    "py.fx_twice": "The same block as {file}, chosen along with it: install one of the two.",
+    "py.fx_editor_own": "{name}: its editor was not kept. {folder} has an editor that was made or changed on this computer, and it stays as it is.",
+    "py.fx_editor_lost": "{name} is on the pedal, but its editor could not be kept on this computer: {error}",
     "py.lib_fw_old": "{name} needs a newer waveod on the pedal (protocol {need}, this one has {have}): update the firmware first",
     "py.lib_params": "the block uses more parameters or knob words than its version allows (abi {abi}: up to {max})",
     "py.lib_bad_id": "id {id} is not a waveod id for menu {menu}",
@@ -2928,6 +2986,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} has the wrong size ({size} bytes)",
     "py.pack_member_crc": "{name} is damaged (its CRC does not match)",
     "py.pack_module_bad": "the module “{name}” is not usable: {error}",
+    "py.pack_package_other": "the effect package beside it holds another module",
     "py.pack_manifest": "the pack's manifest is damaged ({error})",
     "py.native_too_big": "too big for a preset file of the original editor (more than {kb} KB)",
     "py.native_not_prst": "not a preset file of the original editor ({error})",
@@ -3326,7 +3385,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.install": "Install modules…",
     "fx.loading": "Reading the pedal's effects…",
     "fx.empty_title": "No modules installed",
-    "fx.empty_text": "Modules are waveod effects built separately (.elf files made with tools/wvfx.py). Once installed, they show up on the pedal and in the chain, in each category, after the original effects.",
+    "fx.empty_text": "Modules are waveod effects built separately (.wvfx packages or .elf files, made with tools/wvfx.py). Once installed, they show up on the pedal and in the chain, in each category, after the original effects.",
     "fx.list_aria": "Installed modules",
     "fx.fact_id": "Id",
     "fx.fact_module": "Module",
@@ -3347,6 +3406,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.pick_info": "{menu} · {knobs} knobs · {size} · {file}",
     "fx.replaces": "replaces the installed one",
     "fx.new": "new",
+    "fx.update": "update from {old}",
+    "fx.same": "already installed",
+    "fx.ask_rebuilt": "Release {release} is already installed, but the module in this file is not the same one.",
+    "fx.ask_back": "The pedal has a later release, {old}. This goes back to {release}.",
+    "fx.ask_other": "Replaces another effect: {name} ({uid}). They have the same id, so presets that use {name} will play this one.",
+    "fx.ask_unknown": "Replaces {name}, which does not say where it came from. If it is another effect, presets that use it will play this one.",
+    "fx.ask_unnamed": "This file does not say where it came from. It replaces {name} ({uid}), and presets that use it will play this one.",
+    "fx.ask_ok": "Install anyway",
+    "fx.by_licence": "{author} · licence {license}",
+    "fx.with_editor": "Comes with an editor for waveod Studio.",
+    "fx.editor_newer": "Its editor needs a newer waveod Studio.",
+    "fx.editor_macos": "Its editor does not run on macOS yet: the block has its knobs.",
+    "fx.screen_old": "Brings its own screen for the pedal, but the pedal's firmware is too old to show it. The effect plays all the same: update waveod on the pedal to have the screen.",
+    "fx.origin": "From {uid}, release {release}",
     "fx.hint": "Writes to the pedal's flash; the sound drops out for a moment while it writes. A module with the same id replaces the installed one.",
     "fx.hint_errors": "The files with errors are left out.",
     "fx.install_n_one": "Install {n} module",
@@ -3595,7 +3668,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.empty_title": "Nothing with this filter",
     "wvlib.empty_text": "Try another menu or clear the search.",
     "wvlib.offline_title": "wvlib did not answer",
-    "wvlib.offline_text": "Check the connection and try again. The Studio keeps working; the Effects tab still installs an .elf from disk.",
+    "wvlib.offline_text": "Check the connection and try again. The Studio keeps working; the Effects tab still installs a file from disk.",
     "wvlib.by": "by",
     "wvlib.downloads": "Downloads",
     "wvlib.rating": "Rating",
@@ -4186,6 +4259,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.block_fill": "Same in every scene",
     "params.block_fill_title": "On or off as in scene {n}, in every scene",
     "params.scene_off_title": "A value per scene (KNOBS IN SCENE)",
+    "blocked.open_title": "The block's editor, as on the pedal",
+    "blocked.echoes": "Echoes",
+    "blocked.room": "Room",
+    "blocked.synth": "Synth",
+    "blocked.comp": "Comp",
+    "blocked.gate": "Gate",
+    "blocked.steps": "Steps",
+    "blocked.sliders": "Sliders",
+    "blocked.size_title": "Size of the editor",
+    "blocked.close": "Close",
+    "blocked.menu_prev": "Turn MENU left",
+    "blocked.menu_next": "Turn MENU right",
+    "blocked.menu_push": "Push MENU",
+    "blocked.unsupported": "This Studio does not run this editor.",
+    "blocked.failed": "The editor stopped: {error}",
+    "blocked.hung": "The editor stopped answering, so the Studio closed it. The block still has its knobs.",
+    "blocked.view_title": "The Studio's editor, or the pedal's own",
+    "blocked.view_studio": "Studio",
+    "blocked.view_pedal": "Pedal",
+    "blocked.local": "Local",
+    "blocked.local_title": "From this computer's editors folder",
     "connect.starting": "Looking for the pedal…",
     "connect.searching": "Waiting for the pedal",
     "connect.busy": "The pedal's port is in use",
@@ -4248,6 +4342,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} effect module",
     "store.pack_n_modules_other": "{n} effect modules",
+    "store.pack_n_editors_one": "{n} editor",
+    "store.pack_n_editors_other": "{n} editors",
     "store.exported_pack": "{label} saved to {file} with {what}",
     "store.pack_preset_only": "nothing else: it plays only the firmware's effects",
     "store.export_missing": "Left out (missing on this pedal too): {list}.",
@@ -4276,6 +4372,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.firmware": "Part of the firmware",
     "pack.installed": "Already installed",
     "pack.keep": "Another version is installed and stays",
+    "pack.keep_other": "Another effect with the same id is installed and stays: {name} ({uid}). This preset will play it.",
+    "pack.keep_editor": "Keep its editor here",
+    "pack.editor_bad": "Its editor cannot be used: {error}",
     "pack.install": "Will be installed",
     "pack.missing": "Neither in the pack nor on this pedal: the block shows as missing",
     "pack.no_room": "No room left in the effect library",
@@ -4748,6 +4847,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "upd.downloading": "Downloading the firmware from GitHub…",
     "upd.download_failed": "Download failed",
     "upd.studio_how": "Your browser is downloading the new Studio: close this one, extract the zip and open the new one.",
+    "upd.studio_how_linux": "Your browser is downloading the new Studio: close this one, make the AppImage executable and open it.",
     "upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes.",
     "global.keeps": "The pedal keeps settings two seconds after the last change.",
     "perf.bench_file": "A file goes only to the RAM and is read from the disk again at every measurement; a block's .c source is built by the SDK first (src/sdk/wvfx.h). With <b>Watch</b>, each time the file is saved it is measured again: edit, save, compare.",
@@ -5113,6 +5213,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_nam_any": "Captura NAM ou do Clone",
     "py.file_clone": "Captura do Clone",
     "py.file_module": "Módulo de efeito do waveod",
+    "py.file_fx_package": "Pacote de efeito",
+    "py.file_module_elf": "Módulo do waveod",
     "py.file_bench_any": "Módulo ou fonte de um bloco",
     "py.file_bench_elf": "Módulo",
     "py.file_bench_c": "Fonte de um bloco",
@@ -5204,6 +5306,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.flash_status_short": "resposta curta ao pedido do estado da flash (protocolo 13?)",
     "py.clocks_short": "resposta curta ao pedido dos clocks (protocolo 20?)",
     "py.levels_short": "resposta curta ao pedido dos níveis (protocolo 29?)",
+    "py.status_short": "resposta curta ao pedido do status do bloco (protocolo 32?)",
     "py.meters_short": "resposta curta ao pedido dos medidores (protocolo 21?)",
     "py.lock_test_short": "resposta curta ao teste da trava",
     "py.get_failed": "o pedal não devolveu o preset {n}",
@@ -5216,7 +5319,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.put_failed": "preset {n} não gravado: {error}",
     "py.erase_failed": "preset {n} não apagado: {error}",
     "py.theme_failed": "tema não salvo: {error}",
-    "py.theme_old": "isso precisa de um firmware mais novo no pedal (protocolo 32)",
+    "py.theme_old": "isso precisa de um firmware mais novo no pedal (protocolo 34)",
     "py.theme_gone": "esse tema não está mais no pedal",
     "py.slot_empty": "o slot {n} está vazio",
     "py.vault_slot_taken": "o slot {n} tem outra coisa agora: libere-o e devolva {name}",
@@ -5351,6 +5454,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lib_reloc": "ponteiro em {addr} sem relocação",
     "py.lib_not_block": "não é um bloco do waveod (sem o cabeçalho \"WVFX\")",
     "py.lib_abi": "descritor de outra versão (abi {abi})",
+    "py.editor_file": "O arquivo do editor: {error}",
+    "py.fx_package": "Não dá para usar o pacote: {error}",
+    "py.fx_twice": "É o mesmo bloco de {file}, escolhido junto: instale um dos dois.",
+    "py.fx_editor_own": "{name}: o editor não foi guardado. {folder} tem um editor feito ou alterado neste computador, e ele fica como está.",
+    "py.fx_editor_lost": "{name} está no pedal, mas não foi possível guardar o editor neste computador: {error}",
     "py.lib_fw_old": "{name} precisa de um waveod mais novo no pedal (protocolo {need}, este tem o {have}): atualize o firmware antes",
     "py.lib_params": "o bloco usa mais parâmetros ou palavras de knob do que a versão dele permite (abi {abi}: até {max})",
     "py.lib_bad_id": "id {id} não é um id do waveod para o menu {menu}",
@@ -5456,6 +5564,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} tem o tamanho errado ({size} bytes)",
     "py.pack_member_crc": "{name} está danificado (o CRC não confere)",
     "py.pack_module_bad": "o módulo “{name}” não serve: {error}",
+    "py.pack_package_other": "o pacote de efeito que o acompanha tem outro módulo",
     "py.pack_manifest": "o manifesto do pacote está danificado ({error})",
     "py.native_too_big": "grande demais para um arquivo de preset do editor original (mais de {kb} KB)",
     "py.native_not_prst": "não é um arquivo de preset do editor original ({error})",
@@ -5854,7 +5963,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.install": "Instalar módulos…",
     "fx.loading": "Lendo os efeitos do pedal…",
     "fx.empty_title": "Nenhum módulo instalado",
-    "fx.empty_text": "Módulos são efeitos do waveod compilados à parte (arquivos .elf feitos com tools/wvfx.py). Instalados, eles aparecem no pedal e na cadeia, em cada categoria, depois dos efeitos originais.",
+    "fx.empty_text": "Módulos são efeitos do waveod compilados à parte (pacotes .wvfx ou arquivos .elf, feitos com tools/wvfx.py). Instalados, eles aparecem no pedal e na cadeia, em cada categoria, depois dos efeitos originais.",
     "fx.list_aria": "Módulos instalados",
     "fx.fact_id": "Id",
     "fx.fact_module": "Módulo",
@@ -5875,6 +5984,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.pick_info": "{menu} · {knobs} knobs · {size} · {file}",
     "fx.replaces": "substitui o instalado",
     "fx.new": "novo",
+    "fx.update": "atualização da {old}",
+    "fx.same": "já instalado",
+    "fx.ask_rebuilt": "A versão {release} já está instalada, mas o módulo deste arquivo não é igual ao dela.",
+    "fx.ask_back": "O pedal tem uma versão mais nova, a {old}. Isto volta para a {release}.",
+    "fx.ask_other": "Substitui outro efeito: {name} ({uid}). Os dois têm o mesmo id, então os presets que usam {name} vão tocar este.",
+    "fx.ask_unknown": "Substitui {name}, que não diz de onde veio. Se for outro efeito, os presets que o usam vão tocar este.",
+    "fx.ask_unnamed": "Este arquivo não diz de onde veio. Ele substitui {name} ({uid}), e os presets que o usam vão tocar este.",
+    "fx.ask_ok": "Instalar mesmo assim",
+    "fx.by_licence": "{author} · licença {license}",
+    "fx.with_editor": "Vem com um editor para o waveod Studio.",
+    "fx.editor_newer": "O editor dele precisa de um waveod Studio mais novo.",
+    "fx.editor_macos": "O editor dele ainda não roda no macOS: o bloco fica com os knobs.",
+    "fx.screen_old": "Traz uma tela própria para o pedal, mas o firmware dele é antigo demais para mostrá-la. O efeito toca do mesmo jeito: atualize o waveod no pedal para ter a tela.",
+    "fx.origin": "De {uid}, versão {release}",
     "fx.hint": "Grava na flash do pedal; o som some por instantes enquanto grava. Um módulo com o mesmo id substitui o instalado.",
     "fx.hint_errors": "Os arquivos com erro ficam de fora.",
     "fx.install_n_one": "Instalar {n} módulo",
@@ -6123,7 +6246,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.empty_title": "Nada com esse filtro",
     "wvlib.empty_text": "Tente outro menu ou limpe a busca.",
     "wvlib.offline_title": "O wvlib não respondeu",
-    "wvlib.offline_text": "Confira a conexão e tente de novo. O Studio continua funcionando; a aba Efeitos ainda instala um .elf escolhido do disco.",
+    "wvlib.offline_text": "Confira a conexão e tente de novo. O Studio continua funcionando; a aba Efeitos ainda instala um arquivo do disco.",
     "wvlib.by": "por",
     "wvlib.downloads": "Downloads",
     "wvlib.rating": "Nota",
@@ -6714,6 +6837,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.block_fill": "Igual em todas",
     "params.block_fill_title": "Ligado ou desligado como na cena {n}, em todas as cenas",
     "params.scene_off_title": "Um valor por cena (KNOBS NA CENA)",
+    "blocked.open_title": "O editor do bloco, como no pedal",
+    "blocked.echoes": "Ecos",
+    "blocked.room": "Sala",
+    "blocked.synth": "Synth",
+    "blocked.comp": "Comp",
+    "blocked.gate": "Gate",
+    "blocked.steps": "Passos",
+    "blocked.sliders": "Sliders",
+    "blocked.size_title": "Tamanho do editor",
+    "blocked.close": "Fechar",
+    "blocked.menu_prev": "Girar MENU para a esquerda",
+    "blocked.menu_next": "Girar MENU para a direita",
+    "blocked.menu_push": "Apertar MENU",
+    "blocked.unsupported": "Este Studio não roda este editor.",
+    "blocked.failed": "O editor parou: {error}",
+    "blocked.hung": "O editor parou de responder e o Studio o fechou. O bloco continua com os knobs.",
+    "blocked.view_title": "O editor do Studio, ou o do próprio pedal",
+    "blocked.view_studio": "Studio",
+    "blocked.view_pedal": "Pedal",
+    "blocked.local": "Local",
+    "blocked.local_title": "Da pasta de editores deste computador",
     "connect.starting": "Procurando o pedal…",
     "connect.searching": "Esperando o pedal",
     "connect.busy": "A porta do pedal está em uso",
@@ -6776,6 +6920,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} módulo de efeito",
     "store.pack_n_modules_other": "{n} módulos de efeito",
+    "store.pack_n_editors_one": "{n} editor",
+    "store.pack_n_editors_other": "{n} editores",
     "store.exported_pack": "{label} salvo em {file} com {what}",
     "store.pack_preset_only": "nada além dele: só usa efeitos do firmware",
     "store.export_missing": "Ficaram de fora (também ausentes neste pedal): {list}.",
@@ -6804,6 +6950,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.firmware": "Faz parte do firmware",
     "pack.installed": "Já instalado",
     "pack.keep": "Outra versão está instalada e fica",
+    "pack.keep_other": "Outro efeito com o mesmo id está instalado e fica: {name} ({uid}). Este preset vai tocar ele.",
+    "pack.keep_editor": "Guardar o editor aqui",
+    "pack.editor_bad": "O editor dele não pode ser usado: {error}",
     "pack.install": "Será instalado",
     "pack.missing": "Nem no pacote nem neste pedal: o bloco fica ausente",
     "pack.no_room": "Não há espaço na biblioteca de efeitos",
@@ -7276,6 +7425,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "upd.downloading": "Baixando o firmware do GitHub…",
     "upd.download_failed": "O download falhou",
     "upd.studio_how": "O navegador está baixando o Studio novo: feche este, extraia o zip e abra o novo.",
+    "upd.studio_how_linux": "O navegador está baixando o Studio novo: feche este, torne o AppImage executável e abra-o.",
     "upd.pending": "A {version} saiu, mas o GitHub ainda está preparando os arquivos dela. Tente de novo em alguns minutos.",
     "global.keeps": "O pedal guarda os ajustes dois segundos depois da última mudança.",
     "perf.bench_file": "Um arquivo vai só para a memória RAM e é lido do disco de novo a cada medição; a fonte .c de um bloco é compilada pelo SDK antes (src/sdk/wvfx.h). Com <b>Vigiar</b>, cada vez que o arquivo é salvo ele é medido de novo: edite, salve, compare.",
@@ -7641,6 +7791,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_nam_any": "Captura NAM o de Clone",
     "py.file_clone": "Captura de Clone",
     "py.file_module": "Módulo de efecto de waveod",
+    "py.file_fx_package": "Paquete de efecto",
+    "py.file_module_elf": "Módulo de waveod",
     "py.file_bench_any": "Módulo o fuente de un bloque",
     "py.file_bench_elf": "Módulo",
     "py.file_bench_c": "Fuente de un bloque",
@@ -7732,6 +7884,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.flash_status_short": "respuesta corta a la solicitud del estado de la flash (¿protocolo 13?)",
     "py.clocks_short": "respuesta corta a la solicitud de los relojes (¿protocolo 20?)",
     "py.levels_short": "respuesta corta a la petición de los niveles (¿protocolo 29?)",
+    "py.status_short": "respuesta corta a la petición del estado del bloque (¿protocolo 32?)",
     "py.meters_short": "respuesta corta a la petición de los medidores (¿protocolo 21?)",
     "py.lock_test_short": "respuesta corta a la prueba del bloqueo",
     "py.get_failed": "el pedal no devolvió el preset {n}",
@@ -7744,7 +7897,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.put_failed": "preset {n} no escrito: {error}",
     "py.erase_failed": "preset {n} no borrado: {error}",
     "py.theme_failed": "tema no guardado: {error}",
-    "py.theme_old": "esto necesita un firmware más nuevo en el pedal (protocolo 32)",
+    "py.theme_old": "esto necesita un firmware más nuevo en el pedal (protocolo 34)",
     "py.theme_gone": "ese tema ya no está en el pedal",
     "py.slot_empty": "la ranura {n} está vacía",
     "py.vault_slot_taken": "la ranura {n} tiene otra cosa ahora: libérala y devuelve {name}",
@@ -7879,6 +8032,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lib_reloc": "puntero en {addr} sin reubicación",
     "py.lib_not_block": "no es un bloque de waveod (sin el encabezado \"WVFX\")",
     "py.lib_abi": "descriptor de otra versión (abi {abi})",
+    "py.editor_file": "El archivo del editor: {error}",
+    "py.fx_package": "No se puede usar el paquete: {error}",
+    "py.fx_twice": "Es el mismo bloque que {file}, elegido a la vez: instala uno de los dos.",
+    "py.fx_editor_own": "{name}: su editor no se guardó. {folder} tiene un editor hecho o modificado en este ordenador, y se queda como está.",
+    "py.fx_editor_lost": "{name} está en el pedal, pero no se pudo guardar su editor en este ordenador: {error}",
     "py.lib_fw_old": "{name} necesita un waveod más nuevo en el pedal (protocolo {need}, este tiene el {have}): actualiza antes el firmware",
     "py.lib_params": "el bloque usa más parámetros o palabras de knob de los que permite su versión (abi {abi}: hasta {max})",
     "py.lib_bad_id": "el id {id} no es un id de waveod para el menú {menu}",
@@ -7984,6 +8142,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} tiene el tamaño incorrecto ({size} bytes)",
     "py.pack_member_crc": "{name} está dañado (su CRC no coincide)",
     "py.pack_module_bad": "el módulo “{name}” no sirve: {error}",
+    "py.pack_package_other": "el paquete de efecto que lo acompaña tiene otro módulo",
     "py.pack_manifest": "el manifiesto del paquete está dañado ({error})",
     "py.native_too_big": "demasiado grande para un archivo de preset del editor original (más de {kb} KB)",
     "py.native_not_prst": "no es un archivo de preset del editor original ({error})",
@@ -8382,7 +8541,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.install": "Instalar módulos…",
     "fx.loading": "Leyendo los efectos del pedal…",
     "fx.empty_title": "Ningún módulo instalado",
-    "fx.empty_text": "Los módulos son efectos de waveod compilados por separado (archivos .elf hechos con tools/wvfx.py). Una vez instalados, aparecen en el pedal y en la cadena, en cada categoría, después de los efectos originales.",
+    "fx.empty_text": "Los módulos son efectos de waveod compilados por separado (paquetes .wvfx o archivos .elf, hechos con tools/wvfx.py). Una vez instalados, aparecen en el pedal y en la cadena, en cada categoría, después de los efectos originales.",
     "fx.list_aria": "Módulos instalados",
     "fx.fact_id": "Id",
     "fx.fact_module": "Módulo",
@@ -8403,6 +8562,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.pick_info": "{menu} · {knobs} perillas · {size} · {file}",
     "fx.replaces": "reemplaza al instalado",
     "fx.new": "nuevo",
+    "fx.update": "actualización de la {old}",
+    "fx.same": "ya instalado",
+    "fx.ask_rebuilt": "La versión {release} ya está instalada, pero el módulo de este archivo no es el mismo.",
+    "fx.ask_back": "El pedal tiene una versión posterior, la {old}. Esto vuelve a la {release}.",
+    "fx.ask_other": "Reemplaza otro efecto: {name} ({uid}). Los dos tienen el mismo id, así que los presets que usan {name} tocarán este.",
+    "fx.ask_unknown": "Reemplaza {name}, que no dice de dónde vino. Si es otro efecto, los presets que lo usan tocarán este.",
+    "fx.ask_unnamed": "Este archivo no dice de dónde vino. Reemplaza {name} ({uid}), y los presets que lo usan tocarán este.",
+    "fx.ask_ok": "Instalar de todos modos",
+    "fx.by_licence": "{author} · licencia {license}",
+    "fx.with_editor": "Viene con un editor para waveod Studio.",
+    "fx.editor_newer": "Su editor necesita un waveod Studio más nuevo.",
+    "fx.editor_macos": "Su editor aún no funciona en macOS: el bloque tiene sus knobs.",
+    "fx.screen_old": "Trae una pantalla propia para el pedal, pero el firmware del pedal es demasiado antiguo para mostrarla. El efecto suena igual: actualiza waveod en el pedal para tener la pantalla.",
+    "fx.origin": "De {uid}, versión {release}",
     "fx.hint": "Escribe en la flash del pedal; el sonido se corta un momento mientras escribe. Un módulo con el mismo id reemplaza al instalado.",
     "fx.hint_errors": "Los archivos con errores quedan fuera.",
     "fx.install_n_one": "Instalar {n} módulo",
@@ -8651,7 +8824,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.empty_title": "Nada con este filtro",
     "wvlib.empty_text": "Prueba otro menú o borra la búsqueda.",
     "wvlib.offline_title": "wvlib no respondió",
-    "wvlib.offline_text": "Comprueba la conexión e inténtalo de nuevo. El Studio sigue funcionando; la pestaña Efectos aún instala un .elf elegido del disco.",
+    "wvlib.offline_text": "Comprueba la conexión e inténtalo de nuevo. El Studio sigue funcionando; la pestaña Efectos aún instala un archivo del disco.",
     "wvlib.by": "por",
     "wvlib.downloads": "Descargas",
     "wvlib.rating": "Nota",
@@ -9242,6 +9415,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.block_fill": "Igual en todas",
     "params.block_fill_title": "Encendido o apagado como en la escena {n}, en todas las escenas",
     "params.scene_off_title": "Un valor por escena (KNOBS EN ESCENA)",
+    "blocked.open_title": "El editor del bloque, como en el pedal",
+    "blocked.echoes": "Ecos",
+    "blocked.room": "Sala",
+    "blocked.synth": "Synth",
+    "blocked.comp": "Comp",
+    "blocked.gate": "Gate",
+    "blocked.steps": "Pasos",
+    "blocked.sliders": "Faders",
+    "blocked.size_title": "Tamaño del editor",
+    "blocked.close": "Cerrar",
+    "blocked.menu_prev": "Girar MENU a la izquierda",
+    "blocked.menu_next": "Girar MENU a la derecha",
+    "blocked.menu_push": "Pulsar MENU",
+    "blocked.unsupported": "Este Studio no ejecuta este editor.",
+    "blocked.failed": "El editor se detuvo: {error}",
+    "blocked.hung": "El editor dejó de responder y el Studio lo cerró. El bloque conserva sus knobs.",
+    "blocked.view_title": "El editor del Studio, o el del propio pedal",
+    "blocked.view_studio": "Studio",
+    "blocked.view_pedal": "Pedal",
+    "blocked.local": "Local",
+    "blocked.local_title": "De la carpeta de editores de este ordenador",
     "connect.starting": "Buscando el pedal…",
     "connect.searching": "Esperando el pedal",
     "connect.busy": "El puerto del pedal está en uso",
@@ -9304,6 +9498,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_n_irs_other": "{n} IR",
     "store.pack_n_modules_one": "{n} módulo de efecto",
     "store.pack_n_modules_other": "{n} módulos de efecto",
+    "store.pack_n_editors_one": "{n} editor",
+    "store.pack_n_editors_other": "{n} editores",
     "store.exported_pack": "{label} guardado en {file} con {what}",
     "store.pack_preset_only": "nada más: solo usa efectos del firmware",
     "store.export_missing": "Quedaron fuera (también faltan en este pedal): {list}.",
@@ -9332,6 +9528,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.firmware": "Forma parte del firmware",
     "pack.installed": "Ya instalado",
     "pack.keep": "Hay otra versión instalada y se queda",
+    "pack.keep_other": "Hay otro efecto instalado con el mismo id y se queda: {name} ({uid}). Este preset tocará ese.",
+    "pack.keep_editor": "Guardar su editor aquí",
+    "pack.editor_bad": "Su editor no se puede usar: {error}",
     "pack.install": "Se instalará",
     "pack.missing": "Ni en el paquete ni en este pedal: el bloque queda ausente",
     "pack.no_room": "No queda espacio en la biblioteca de efectos",
@@ -9804,6 +10003,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "upd.downloading": "Descargando el firmware de GitHub…",
     "upd.download_failed": "La descarga falló",
     "upd.studio_how": "El navegador está descargando el Studio nuevo: cierra este, extrae el zip y abre el nuevo.",
+    "upd.studio_how_linux": "El navegador está descargando el Studio nuevo: cierra este, haz ejecutable el AppImage y ábrelo.",
     "upd.pending": "Ya salió {version}, pero GitHub todavía está preparando sus archivos. Inténtalo de nuevo en unos minutos.",
     "global.keeps": "El pedal guarda los ajustes dos segundos después del último cambio.",
     "perf.bench_file": "Un archivo va solo a la RAM y se vuelve a leer del disco en cada medición; la fuente .c de un bloque la compila antes el SDK (src/sdk/wvfx.h). Con <b>Vigilar</b>, cada vez que se guarda el archivo se vuelve a medir: edita, guarda, compara.",
@@ -10169,6 +10369,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_nam_any": "NAM oder Clone Capture",
     "py.file_clone": "Clone Capture",
     "py.file_module": "Effektmodul für waveod",
+    "py.file_fx_package": "Effektpaket",
+    "py.file_module_elf": "waveod Modul",
     "py.file_bench_any": "Modul oder Blockquelle",
     "py.file_bench_elf": "Modul",
     "py.file_bench_c": "Blockquelle",
@@ -10260,6 +10462,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.flash_status_short": "kurze Antwort auf die Flash-Status-Anfrage (Protokoll 13?)",
     "py.clocks_short": "kurze Antwort auf die Takt-Anfrage (Protokoll 20?)",
     "py.levels_short": "kurze Antwort auf die Anfrage der Pegel (Protokoll 29?)",
+    "py.status_short": "kurze Antwort auf die Anfrage des Blockstatus (Protokoll 32?)",
     "py.meters_short": "kurze Antwort auf die Anfrage der Pegelanzeigen (Protokoll 21?)",
     "py.lock_test_short": "kurze Antwort auf den Sperrtest",
     "py.get_failed": "das Pedal hat Preset {n} nicht geliefert",
@@ -10272,7 +10475,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.put_failed": "Preset {n} nicht geschrieben: {error}",
     "py.erase_failed": "Preset {n} nicht gelöscht: {error}",
     "py.theme_failed": "Design nicht gespeichert: {error}",
-    "py.theme_old": "dafür braucht das Pedal eine neuere Firmware (Protokoll 32)",
+    "py.theme_old": "dafür braucht das Pedal eine neuere Firmware (Protokoll 34)",
     "py.theme_gone": "dieses Design ist nicht mehr auf dem Pedal",
     "py.slot_empty": "Slot {n} ist leer",
     "py.vault_slot_taken": "Slot {n} enthält jetzt etwas anderes: erst leeren, dann {name} zurücklegen",
@@ -10407,6 +10610,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lib_reloc": "Zeiger bei {addr} ohne Relocation",
     "py.lib_not_block": "kein waveod-Block (kein \"WVFX\"-Header)",
     "py.lib_abi": "Deskriptor einer anderen Version (abi {abi})",
+    "py.editor_file": "Die Datei des Editors: {error}",
+    "py.fx_package": "Das Paket lässt sich nicht verwenden: {error}",
+    "py.fx_twice": "Derselbe Block wie {file}, zusammen ausgewählt: installiere einen von beiden.",
+    "py.fx_editor_own": "{name}: Der Editor wurde nicht gespeichert. In {folder} liegt ein Editor, der auf diesem Computer erstellt oder geändert wurde; er bleibt, wie er ist.",
+    "py.fx_editor_lost": "{name} ist auf dem Pedal, aber der Editor konnte auf diesem Computer nicht gespeichert werden: {error}",
     "py.lib_fw_old": "{name} braucht ein neueres waveod auf dem Pedal (Protokoll {need}, dieses hat {have}): zuerst die Firmware aktualisieren",
     "py.lib_params": "der Block nutzt mehr Parameter oder Knob-Wörter, als seine Version erlaubt (abi {abi}: bis zu {max})",
     "py.lib_bad_id": "Id {id} ist keine waveod-Id für Menü {menu}",
@@ -10512,6 +10720,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} hat die falsche Größe ({size} Bytes)",
     "py.pack_member_crc": "{name} ist beschädigt (CRC stimmt nicht)",
     "py.pack_module_bad": "das Modul „{name}“ ist unbrauchbar: {error}",
+    "py.pack_package_other": "das beiliegende Effektpaket enthält ein anderes Modul",
     "py.pack_manifest": "das Manifest des Pakets ist beschädigt ({error})",
     "py.native_too_big": "zu groß für eine Preset-Datei des Original-Editors (mehr als {kb} KB)",
     "py.native_not_prst": "keine Preset-Datei des Original-Editors ({error})",
@@ -10910,7 +11119,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.install": "Module installieren…",
     "fx.loading": "Effekte des Pedals werden gelesen…",
     "fx.empty_title": "Keine Module installiert",
-    "fx.empty_text": "Module sind separat gebaute waveod-Effekte (.elf-Dateien, erstellt mit tools/wvfx.py). Nach der Installation erscheinen sie am Pedal und in der Kette, in jeder Kategorie nach den Originaleffekten.",
+    "fx.empty_text": "Module sind separat gebaute waveod-Effekte (.wvfx-Pakete oder .elf-Dateien, erstellt mit tools/wvfx.py). Nach der Installation erscheinen sie am Pedal und in der Kette, in jeder Kategorie nach den Originaleffekten.",
     "fx.list_aria": "Installierte Module",
     "fx.fact_id": "Id",
     "fx.fact_module": "Modul",
@@ -10931,6 +11140,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.pick_info": "{menu} · {knobs} Regler · {size} · {file}",
     "fx.replaces": "ersetzt das installierte",
     "fx.new": "neu",
+    "fx.update": "aktualisiert {old}",
+    "fx.same": "schon installiert",
+    "fx.ask_rebuilt": "Version {release} ist schon installiert, aber das Modul in dieser Datei ist ein anderes.",
+    "fx.ask_back": "Das Pedal hat eine neuere Version, {old}. Damit geht es zurück auf {release}.",
+    "fx.ask_other": "Ersetzt einen anderen Effekt: {name} ({uid}). Beide haben dieselbe Id, also spielen Presets mit {name} dann diesen.",
+    "fx.ask_unknown": "Ersetzt {name}, dessen Herkunft unbekannt ist. Falls es ein anderer Effekt ist, spielen Presets damit dann diesen.",
+    "fx.ask_unnamed": "Diese Datei sagt nicht, woher sie kommt. Sie ersetzt {name} ({uid}), und Presets damit spielen dann diesen.",
+    "fx.ask_ok": "Trotzdem installieren",
+    "fx.by_licence": "{author} · Lizenz {license}",
+    "fx.with_editor": "Enthält einen Editor für waveod Studio.",
+    "fx.editor_newer": "Der Editor braucht ein neueres waveod Studio.",
+    "fx.editor_macos": "Der Editor läuft noch nicht unter macOS: Der Block hat seine Regler.",
+    "fx.screen_old": "Bringt eine eigene Ansicht für das Pedal mit, aber dessen Firmware ist zu alt, um sie zu zeigen. Der Effekt klingt genauso: waveod auf dem Pedal aktualisieren, um die Ansicht zu bekommen.",
+    "fx.origin": "Von {uid}, Version {release}",
     "fx.hint": "Schreibt in den Flash des Pedals; der Ton setzt während des Schreibens kurz aus. Ein Modul mit derselben Id ersetzt das installierte.",
     "fx.hint_errors": "Dateien mit Fehlern werden ausgelassen.",
     "fx.install_n_one": "{n} Modul installieren",
@@ -11179,7 +11402,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.empty_title": "Nichts mit diesem Filter",
     "wvlib.empty_text": "Wähle ein anderes Menü oder lösche die Suche.",
     "wvlib.offline_title": "wvlib antwortet nicht",
-    "wvlib.offline_text": "Prüfe die Verbindung und versuche es erneut. Das Studio läuft weiter; der Reiter Effekte installiert weiterhin eine .elf von der Festplatte.",
+    "wvlib.offline_text": "Prüfe die Verbindung und versuche es erneut. Das Studio läuft weiter; der Reiter Effekte installiert weiterhin eine Datei von der Festplatte.",
     "wvlib.by": "von",
     "wvlib.downloads": "Downloads",
     "wvlib.rating": "Bewertung",
@@ -11770,6 +11993,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.block_fill": "In allen gleich",
     "params.block_fill_title": "An oder aus wie in Szene {n}, in allen Szenen",
     "params.scene_off_title": "Ein Wert pro Szene (REGLER IN SZENE)",
+    "blocked.open_title": "Der Editor des Blocks, wie am Pedal",
+    "blocked.echoes": "Echos",
+    "blocked.room": "Raum",
+    "blocked.synth": "Synth",
+    "blocked.comp": "Comp",
+    "blocked.gate": "Gate",
+    "blocked.steps": "Schritte",
+    "blocked.sliders": "Regler",
+    "blocked.size_title": "Größe des Editors",
+    "blocked.close": "Schließen",
+    "blocked.menu_prev": "MENU nach links drehen",
+    "blocked.menu_next": "MENU nach rechts drehen",
+    "blocked.menu_push": "MENU drücken",
+    "blocked.unsupported": "Dieses Studio kann diesen Editor nicht ausführen.",
+    "blocked.failed": "Der Editor wurde angehalten: {error}",
+    "blocked.hung": "Der Editor hat nicht mehr geantwortet, deshalb hat das Studio ihn geschlossen. Der Block hat weiterhin seine Regler.",
+    "blocked.view_title": "Der Editor des Studios oder der des Pedals",
+    "blocked.view_studio": "Studio",
+    "blocked.view_pedal": "Pedal",
+    "blocked.local": "Lokal",
+    "blocked.local_title": "Aus dem Editor-Ordner dieses Computers",
     "connect.starting": "Suche das Pedal…",
     "connect.searching": "Warte auf das Pedal",
     "connect.busy": "Der Port des Pedals ist belegt",
@@ -11832,6 +12076,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} Effektmodul",
     "store.pack_n_modules_other": "{n} Effektmodulen",
+    "store.pack_n_editors_one": "{n} Editor",
+    "store.pack_n_editors_other": "{n} Editoren",
     "store.exported_pack": "{label} in {file} gespeichert, mit {what}",
     "store.pack_preset_only": "sonst nichts: es nutzt nur Effekte der Firmware",
     "store.export_missing": "Nicht dabei (fehlen auch auf diesem Pedal): {list}.",
@@ -11860,6 +12106,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.firmware": "Teil der Firmware",
     "pack.installed": "Schon installiert",
     "pack.keep": "Eine andere Version ist installiert und bleibt",
+    "pack.keep_other": "Ein anderer Effekt mit derselben Id ist installiert und bleibt: {name} ({uid}). Dieses Preset spielt dann diesen.",
+    "pack.keep_editor": "Editor hier speichern",
+    "pack.editor_bad": "Der Editor lässt sich nicht verwenden: {error}",
     "pack.install": "Wird installiert",
     "pack.missing": "Weder im Paket noch auf diesem Pedal: der Block fehlt",
     "pack.no_room": "Kein Platz mehr in der Effektbibliothek",
@@ -12332,6 +12581,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "upd.downloading": "Firmware wird von GitHub heruntergeladen…",
     "upd.download_failed": "Download fehlgeschlagen",
     "upd.studio_how": "Dein Browser lädt das neue Studio herunter: schließe dieses, entpacke das ZIP und öffne das neue.",
+    "upd.studio_how_linux": "Dein Browser lädt das neue Studio herunter: schließe dieses, mache das AppImage ausführbar und öffne es.",
     "upd.pending": "{version} ist da, aber GitHub bereitet die Dateien noch vor. Versuche es in ein paar Minuten noch einmal.",
     "global.keeps": "Das Pedal speichert Einstellungen zwei Sekunden nach der letzten Änderung.",
     "perf.bench_file": "Eine Datei kommt nur in den RAM und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
@@ -12697,6 +12947,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_nam_any": "Cattura NAM o Clone",
     "py.file_clone": "Cattura Clone",
     "py.file_module": "Modulo effetto waveod",
+    "py.file_fx_package": "Pacchetto effetto",
+    "py.file_module_elf": "Modulo waveod",
     "py.file_bench_any": "Modulo o sorgente di un blocco",
     "py.file_bench_elf": "Modulo",
     "py.file_bench_c": "Sorgente di un blocco",
@@ -12788,6 +13040,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.flash_status_short": "risposta troppo corta alla richiesta dello stato della flash (protocollo 13?)",
     "py.clocks_short": "risposta troppo corta alla richiesta dei clock (protocollo 20?)",
     "py.levels_short": "risposta breve alla richiesta dei livelli (protocollo 29?)",
+    "py.status_short": "risposta breve alla richiesta dello stato del blocco (protocollo 32?)",
     "py.meters_short": "risposta breve alla richiesta degli indicatori (protocollo 21?)",
     "py.lock_test_short": "risposta troppo corta al test del blocco",
     "py.get_failed": "il pedale non ha restituito il preset {n}",
@@ -12800,7 +13053,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.put_failed": "preset {n} non scritto: {error}",
     "py.erase_failed": "preset {n} non eliminato: {error}",
     "py.theme_failed": "tema non salvato: {error}",
-    "py.theme_old": "serve un firmware più recente sul pedale (protocollo 32)",
+    "py.theme_old": "serve un firmware più recente sul pedale (protocollo 34)",
     "py.theme_gone": "quel tema non è più sul pedale",
     "py.slot_empty": "lo slot {n} è vuoto",
     "py.vault_slot_taken": "lo slot {n} ora contiene altro: liberalo, poi rimetti {name}",
@@ -12935,6 +13188,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lib_reloc": "puntatore a {addr} senza rilocazione",
     "py.lib_not_block": "non è un blocco waveod (manca l'intestazione \"WVFX\")",
     "py.lib_abi": "descrittore di un'altra versione (abi {abi})",
+    "py.editor_file": "Il file dell'editor: {error}",
+    "py.fx_package": "Il pacchetto non si può usare: {error}",
+    "py.fx_twice": "È lo stesso blocco di {file}, scelto insieme: installa uno dei due.",
+    "py.fx_editor_own": "{name}: il suo editor non è stato salvato. {folder} contiene un editor creato o modificato su questo computer, e resta com'è.",
+    "py.fx_editor_lost": "{name} è sul pedale, ma non è stato possibile salvare il suo editor su questo computer: {error}",
     "py.lib_fw_old": "{name} richiede un waveod più recente sul pedale (protocollo {need}, questo ha il {have}): aggiorna prima il firmware",
     "py.lib_params": "il blocco usa più parametri o parole di knob di quanti ne permetta la sua versione (abi {abi}: fino a {max})",
     "py.lib_bad_id": "l'id {id} non è un id waveod per il menu {menu}",
@@ -13040,6 +13298,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} ha la dimensione sbagliata ({size} byte)",
     "py.pack_member_crc": "{name} è danneggiato (il CRC non corrisponde)",
     "py.pack_module_bad": "il modulo “{name}” non è utilizzabile: {error}",
+    "py.pack_package_other": "il pacchetto effetto allegato contiene un altro modulo",
     "py.pack_manifest": "il manifesto del pacchetto è danneggiato ({error})",
     "py.native_too_big": "troppo grande per un file di preset dell'editor originale (più di {kb} KB)",
     "py.native_not_prst": "non è un file di preset dell'editor originale ({error})",
@@ -13438,7 +13697,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.install": "Installa moduli…",
     "fx.loading": "Lettura degli effetti del pedale…",
     "fx.empty_title": "Nessun modulo installato",
-    "fx.empty_text": "I moduli sono effetti waveod compilati a parte (file .elf creati con tools/wvfx.py). Una volta installati, compaiono sul pedale e nella catena, in ogni categoria, dopo gli effetti originali.",
+    "fx.empty_text": "I moduli sono effetti waveod compilati a parte (pacchetti .wvfx o file .elf, creati con tools/wvfx.py). Una volta installati, compaiono sul pedale e nella catena, in ogni categoria, dopo gli effetti originali.",
     "fx.list_aria": "Moduli installati",
     "fx.fact_id": "Id",
     "fx.fact_module": "Modulo",
@@ -13459,6 +13718,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.pick_info": "{menu} · {knobs} manopole · {size} · {file}",
     "fx.replaces": "sostituisce quello installato",
     "fx.new": "nuovo",
+    "fx.update": "aggiornamento della {old}",
+    "fx.same": "già installato",
+    "fx.ask_rebuilt": "La versione {release} è già installata, ma il modulo di questo file non è lo stesso.",
+    "fx.ask_back": "Il pedale ha una versione successiva, la {old}. Così si torna alla {release}.",
+    "fx.ask_other": "Sostituisce un altro effetto: {name} ({uid}). Hanno lo stesso id, quindi i preset che usano {name} suoneranno questo.",
+    "fx.ask_unknown": "Sostituisce {name}, che non dice da dove viene. Se è un altro effetto, i preset che lo usano suoneranno questo.",
+    "fx.ask_unnamed": "Questo file non dice da dove viene. Sostituisce {name} ({uid}), e i preset che lo usano suoneranno questo.",
+    "fx.ask_ok": "Installa comunque",
+    "fx.by_licence": "{author} · licenza {license}",
+    "fx.with_editor": "Ha un editor per waveod Studio.",
+    "fx.editor_newer": "Il suo editor richiede un waveod Studio più recente.",
+    "fx.editor_macos": "Il suo editor non funziona ancora su macOS: il blocco ha le sue manopole.",
+    "fx.screen_old": "Ha una schermata propria per il pedale, ma il firmware del pedale è troppo vecchio per mostrarla. L'effetto suona allo stesso modo: aggiorna waveod sul pedale per avere la schermata.",
+    "fx.origin": "Da {uid}, versione {release}",
     "fx.hint": "Scrive nella flash del pedale; il suono si interrompe per un attimo durante la scrittura. Un modulo con lo stesso id sostituisce quello installato.",
     "fx.hint_errors": "I file con errori vengono esclusi.",
     "fx.install_n_one": "Installa {n} modulo",
@@ -13707,7 +13980,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.empty_title": "Niente con questo filtro",
     "wvlib.empty_text": "Prova un altro menu o cancella la ricerca.",
     "wvlib.offline_title": "wvlib non ha risposto",
-    "wvlib.offline_text": "Controlla la connessione e riprova. Lo Studio continua a funzionare; la scheda Effetti installa ancora un .elf scelto dal disco.",
+    "wvlib.offline_text": "Controlla la connessione e riprova. Lo Studio continua a funzionare; la scheda Effetti installa ancora un file dal disco.",
     "wvlib.by": "di",
     "wvlib.downloads": "Download",
     "wvlib.rating": "Voto",
@@ -14298,6 +14571,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.block_fill": "Uguale in tutte",
     "params.block_fill_title": "Acceso o spento come nella scena {n}, in tutte le scene",
     "params.scene_off_title": "Un valore per scena (MANOPOLE IN SCENA)",
+    "blocked.open_title": "L'editor del blocco, come sul pedale",
+    "blocked.echoes": "Echi",
+    "blocked.room": "Sala",
+    "blocked.synth": "Synth",
+    "blocked.comp": "Comp",
+    "blocked.gate": "Gate",
+    "blocked.steps": "Passi",
+    "blocked.sliders": "Cursori",
+    "blocked.size_title": "Dimensione dell'editor",
+    "blocked.close": "Chiudi",
+    "blocked.menu_prev": "Gira MENU a sinistra",
+    "blocked.menu_next": "Gira MENU a destra",
+    "blocked.menu_push": "Premi MENU",
+    "blocked.unsupported": "Questo Studio non esegue questo editor.",
+    "blocked.failed": "L'editor si è fermato: {error}",
+    "blocked.hung": "L'editor non rispondeva più e lo Studio lo ha chiuso. Il blocco ha ancora le sue manopole.",
+    "blocked.view_title": "L'editor dello Studio, o quello del pedale",
+    "blocked.view_studio": "Studio",
+    "blocked.view_pedal": "Pedale",
+    "blocked.local": "Locale",
+    "blocked.local_title": "Dalla cartella degli editor di questo computer",
     "connect.starting": "Ricerca del pedale…",
     "connect.searching": "In attesa del pedale",
     "connect.busy": "La porta del pedale è in uso",
@@ -14360,6 +14654,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_n_irs_other": "{n} IR",
     "store.pack_n_modules_one": "{n} modulo effetto",
     "store.pack_n_modules_other": "{n} moduli effetto",
+    "store.pack_n_editors_one": "{n} editor",
+    "store.pack_n_editors_other": "{n} editor",
     "store.exported_pack": "{label} salvato in {file} con {what}",
     "store.pack_preset_only": "nient'altro: usa solo effetti del firmware",
     "store.export_missing": "Esclusi (mancano anche su questo pedale): {list}.",
@@ -14388,6 +14684,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.firmware": "Fa parte del firmware",
     "pack.installed": "Già installato",
     "pack.keep": "C'è un'altra versione installata e resta",
+    "pack.keep_other": "Un altro effetto con lo stesso id è installato e resta: {name} ({uid}). Questo preset suonerà quello.",
+    "pack.keep_editor": "Salva qui il suo editor",
+    "pack.editor_bad": "Il suo editor non si può usare: {error}",
     "pack.install": "Sarà installato",
     "pack.missing": "Né nel pacchetto né su questo pedale: il blocco risulta mancante",
     "pack.no_room": "Non c'è più spazio nella libreria effetti",
@@ -14860,6 +15159,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "upd.downloading": "Download del firmware da GitHub…",
     "upd.download_failed": "Download non riuscito",
     "upd.studio_how": "Il browser sta scaricando il nuovo Studio: chiudi questo, estrai lo zip e apri quello nuovo.",
+    "upd.studio_how_linux": "Il browser sta scaricando il nuovo Studio: chiudi questo, rendi eseguibile l'AppImage e aprilo.",
     "upd.pending": "{version} è uscita, ma GitHub sta ancora preparando i suoi file. Riprova tra qualche minuto.",
     "global.keeps": "Il pedale memorizza le impostazioni due secondi dopo l'ultima modifica.",
     "perf.bench_file": "Un file va solo nella RAM e viene riletto dal disco a ogni misura; il sorgente .c di un blocco viene prima compilato dall'SDK (src/sdk/wvfx.h). Con <b>Osserva</b>, ogni volta che il file viene salvato è misurato di nuovo: modifica, salva, confronta.",

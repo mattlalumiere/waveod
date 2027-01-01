@@ -10,7 +10,7 @@ from waveod_studio.api.base import Host
 from waveod_studio.api.files import file_types
 from waveod_studio.i18n import tr
 
-PROTOCOL = 32
+PROTOCOL = 34
 FILE_MAX = 100_000
 
 
