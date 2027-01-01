@@ -28,7 +28,6 @@ SUBJECTS = {
         **_plain(READ, 'meters', protocol=21),
         **_plain(READ, 'levels', protocol=29),
         **_plain(READ, 'block_status', protocol=32),
-        **_plain(LOCAL, 'editors', 'editor_file'),
     },
     'Edited preset': {
         **_plain(READ, 'rig', 'block', 'catalog'),
@@ -76,7 +75,7 @@ SUBJECTS = {
     },
     'Effect library': {
         **_plain(READ, 'library', protocol=5),
-        **_plain(LOCAL, 'pick_modules'),
+        **_plain(LOCAL, 'pick_modules', 'editors', 'editor_file'),
         **_plain(NET, 'wvlib_list', 'wvlib_preview'),
         'install_modules': (WRITE, SHEET, 5, 'Rewrites the library; a module with the same id is replaced. No copy.'),
         'wvlib_install': (WRITE, SHEET, 5, 'As install_modules, downloading the effect.'),

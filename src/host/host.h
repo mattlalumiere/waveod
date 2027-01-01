@@ -9,7 +9,6 @@
 
 /* flash */
 int host_flash_load_firmware(const char *path);
-void host_flash_practice(void);                 /* the practice loops where tools/mkfw.py puts them */
 uint8_t *host_flash_image(void);                /* the whole 8 MB image (created erased when needed) */
 extern uint32_t host_flash_erases, host_flash_programs;
 /* the firmware update's calls (flash_update_erase / flash_update_program): what flash_lock_state answers (they

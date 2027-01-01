@@ -48,7 +48,7 @@ The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons
 | **Knob 2** | `Records`: `Before FX` or `After FX`. Only while the looper is empty; otherwise the message `Erase the loop to change where it records`. |
 | **Knob 3** | `Playback` level, 0 to 100. |
 | **MENU knob**: push | Erase the loop, when it is stopped. |
-| **MENU knob**: turn, or tap `Samples` | Open the [samples](#samples-practice-loops-and-your-own-recordings). |
+| **MENU knob**: turn, or tap `Samples` | Open the [samples](#samples-your-own-recordings). |
 | **EXIT** or **‹** | Leave the looper; the loop keeps playing. |
 | **EFX** | The chain ([The chain](04-chain.md#the-chain-screen)); the loop keeps playing. **EXIT** from there goes to the home screen. |
 | Tap a footswitch card | The same as stepping on that footswitch. |
@@ -65,7 +65,7 @@ magenta while `Reverse` is on and **BANK +** yellow while `Half speed` is on.
 
 The levels, `Records` and `Sync` are kept when you leave the screen, and after the pedal restarts.
 
-### Samples: practice loops and your own recordings
+### Samples: your own recordings
 
 ![The samples sheet](images/10_looper_samples.png)
 
@@ -73,13 +73,8 @@ To work on a preset without playing all the time, open the samples: tap `Samples
 or turn the MENU knob. Turn it to move the cursor and push to pick, or tap a card. **EXIT** or `Close` shuts the
 sheet, and so does any footswitch, which then does what it always does.
 
-**With the looper empty**, a card loads a loop and plays it, before the effects, so what you change in the chain is
-what you hear:
-
-- `Chords I-IV-V`, `Lead` and `Fingerstyle`: a clean G, C, D progression (8.5 s), a single-note melody (5.4 s) and
-  bass and melody played together (6.6 s). They are recordings of real electric guitars, straight from the pickups with no
-  amp, so they sound thin until your effects are on.
-- `Mine 1` to `Mine 3`: your own recordings.
+**With the looper empty**, a card (`Mine 1` to `Mine 3`) loads that recording and plays it, before the effects, so what
+you change in the chain is what you hear.
 
 **To keep a recording of yours**, record a loop with `Records` at `Before FX`, open the samples and pick one of the
 `Mine` cards. A card that already holds one asks `Again to replace`: pick it a second time. A recording holds up to

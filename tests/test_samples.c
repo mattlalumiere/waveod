@@ -1,6 +1,5 @@
-/* The practice phrases, loops put in from outside and the saved recordings. */
+/* Loops put in from outside and the saved recordings. */
 #include "engine/looper.h"
-#include "engine/practice.h"
 #include "fw/flash_map.h"
 #include "fw/sample_store.h"
 #include "host/host.h"
@@ -16,33 +15,11 @@
 
 static int16_t phrase[ROOM], back[ROOM];
 
-static void test_phrases(void)
+/* `n` frames of a 220 Hz tone at a guitar's level */
+static void tone(int16_t *out, uint32_t n)
 {
-    static uint8_t bank[FLASH_LIBRARY - FLASH_PRACTICE];
-    uint8_t *img = host_flash_image();
-    CHECK(practice_frames(PRACTICE_COUNT) == 0 && practice_load(-1, phrase, ROOM) == 0, "no such loop");
-    for (int w = 0; w < PRACTICE_COUNT; w++) {
-        uint32_t n = practice_load(w, phrase, ROOM);
-        CHECK(n > 4 * 44100 && n < 10 * 44100 && n == practice_frames(w), "loop %d: %u frames", w, (unsigned)n);
-        CHECK(practice_load(w, back, n) == 0, "no room");
-        int peak = 0, step = 0;
-        double sum = 0;
-        for (uint32_t i = 0; i < n; i++) {
-            int a = abs(phrase[i]), d = i ? abs(phrase[i] - phrase[i - 1]) : 0;
-            peak = a > peak ? a : peak;
-            step = d > step ? d : step;
-            sum += phrase[i];
-        }
-        CHECK(peak > PRACTICE_PEAK * 9 / 10 && peak < PRACTICE_PEAK * 21 / 20, "loop %d peak %d", w, peak);
-        CHECK(abs(phrase[0] - phrase[n - 1]) <= step, "loop %d jumps where it repeats", w);
-        CHECK(fabs(sum / n) < 20, "loop %d offset %f", w, sum / n);
-    }
-    memcpy(bank, img + FLASH_PRACTICE, sizeof bank);
-    img[FLASH_PRACTICE + 5000] ^= 4;
-    CHECK(practice_frames(PRACTICE_CHORDS) == 0, "a damaged loop is not played");
-    memset(img + FLASH_PRACTICE, 0xff, sizeof bank);
-    CHECK(practice_load(PRACTICE_CHORDS, phrase, ROOM) == 0 && practice_frames(PRACTICE_LEAD), "one missing");
-    memcpy(img + FLASH_PRACTICE, bank, sizeof bank);
+    for (uint32_t i = 0; i < n; i++)
+        out[i] = (int16_t)(3300.0 * sin(2.0 * 3.14159265358979 * 220.0 * i / 44100.0));
 }
 
 static void pass(float *io)
@@ -60,7 +37,8 @@ static void test_load(void)
     uint32_t max = 0;
     int16_t *to = looper_load_begin(&max);
     CHECK(to && max >= ROOM, "the looper takes a phrase (%u)", (unsigned)max);
-    uint32_t n = practice_load(PRACTICE_LEAD, to, max);
+    uint32_t n = 5 * 44100;
+    tone(to, n);
     memcpy(phrase, to, n * sizeof *to);
     looper_load_end(n);
     struct looper_status st;
@@ -105,7 +83,7 @@ static void test_store_samples(void)
     memset(area, 0xff, FLASH_SAMPLES_SIZE);
     CHECK(sample_frames(0) == 0 && sample_load(0, back, ROOM) == 0, "empty");
 
-    practice_load(PRACTICE_CHORDS, phrase, ROOM);
+    tone(phrase, SAMPLE_FRAMES_MAX);
     source = phrase;
     CHECK(sample_save(SAMPLE_SLOTS, from_source, 100) == -1 && sample_save(0, from_source, 0) == -1 &&
               sample_save(0, from_source, SAMPLE_FRAMES_MAX + 1) == -1, "bad arguments");
@@ -133,17 +111,9 @@ static void test_store_samples(void)
     memcpy(area, kept, sizeof kept);
 }
 
-void test_practice(void)
+void test_samples(void)
 {
-    static uint8_t was[FLASH_WV_LIBRARY - FLASH_APP], bank[FLASH_LIBRARY - FLASH_PRACTICE];
-    uint8_t *img = host_flash_image();
-    memcpy(was, img + FLASH_APP, sizeof was);
-    memcpy(bank, img + FLASH_PRACTICE, sizeof bank);
-    host_flash_practice();
-    test_phrases();
     test_load();
     test_store_samples();
-    memcpy(img + FLASH_APP, was, sizeof was);
-    memcpy(img + FLASH_PRACTICE, bank, sizeof bank);
     looper_init();
 }

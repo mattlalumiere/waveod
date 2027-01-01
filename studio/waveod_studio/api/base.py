@@ -20,10 +20,10 @@ class Host:
         """a file dialog; the path (many: the paths) or None"""
         raise NotImplementedError
 
-    def _editors_dir(self):
-        """the folder of the blocks' own editors kept on this computer (editors.py)"""
+    def _log_dir(self):
+        """the folder of the Studio's files"""
         raise NotImplementedError
 
-    def _editors_run(self):
-        """whether an editor that came in an effect package runs on this system"""
+    def _package_editors(self):
+        """whether an editor that came in an effect package runs here (webapp.package_editors)"""
         raise NotImplementedError
