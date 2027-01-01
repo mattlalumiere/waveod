@@ -39,6 +39,7 @@ from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio.api.assistant import AssistantOps
 from waveod_studio.api.backing import BackingOps
+from waveod_studio.api.songmaker import SongMakerOps
 from waveod_studio.api.local_model import LocalModelOps
 from waveod_studio.assistant.local import SERVER as LOCAL_SERVER
 from waveod_studio.api.drums import DrumOps
@@ -394,7 +395,7 @@ def pack_choices(choices):
 
 
 class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, ThemeOps, AssistantOps,
-          LocalModelOps, BackingOps):
+          LocalModelOps, SongMakerOps, BackingOps):
     """What the page may call (docs/studio_api.md). Public methods, the inherited ones included, are exposed to
     JavaScript; they return plain data or raise with a message for the user. The subjects are in api/; here are the
     connection and the operations not moved there yet."""
@@ -427,6 +428,7 @@ class Api(DrumOps, FavoriteOps, LibraryOps, MediaOps, SoundOps, StorageOps, Them
         self._level_done = threading.Event()
         self._sound_lock = threading.RLock()        # one of re-amping, a song, a measurement sends sound at a time
         self._backing_init(os.path.join(LOG_DIR, 'backing'))
+        self._maker_init(os.path.join(LOG_DIR, 'backing'))
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
         self._erased = None                         # (index, the preset's bytes): the last preset deleted (undo_erase)
         self._release = None                        # the latest release update_check found (updates.latest)

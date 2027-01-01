@@ -8,7 +8,7 @@ import sys
 import threading
 
 from waveod_studio import catalog as C
-from waveod_studio.assistant import bridge, sounds
+from waveod_studio.assistant import bridge, songs, sounds
 
 TOOLS = [
     dict(name='get_catalog', description='Every effect model, parameter and range the pedal has. Read it before '
@@ -21,6 +21,15 @@ TOOLS = [
          'drive, EQ, modulation, delay and reverb the style needs. They appear in waveod Studio, where the person '
          'tries them and saves the one they choose. You cannot write to the pedal.', inputSchema=sounds.SCHEMA),
 ]
+
+
+# offered only while the person has the song maker on (specs/013-song-maker)
+SONG = dict(name='propose_song', description='Offer the plan of one original backing song for the person to play guitar '
+            'along with. Studio shows it, they can change it, and Studio\'s own band plays it with a separate track '
+            'for each part.\n\n' + songs.told(songs.RULES), inputSchema=songs.SCHEMA)
+LOOP = dict(name='propose_loop', description='Offer the plan of one loop, a few bars that repeat without a gap, such as '
+            'a drum loop or a groove of the whole band. Studio shows it, the person can change it, and Studio\'s own '
+            'band plays it.\n\n' + songs.told(songs.LOOP_RULES), inputSchema=songs.LOOP)
 
 
 CLIENT = dict(id=os.getpid(), name='')      # who started this server, for Studio's service status
@@ -42,6 +51,13 @@ def beat(stop):
             return
 
 
+def tools():
+    try:
+        return TOOLS + [SONG, LOOP] if ask('song_maker', timeout=5) is True else TOOLS
+    except (ConnectionError, RuntimeError):         # Studio closed, or one that has no songs
+        return TOOLS
+
+
 def tool(name, args):
     if name == 'get_catalog':
         try:
@@ -52,6 +68,8 @@ def tool(name, args):
         return json.dumps(ask('preset'), ensure_ascii=False)
     if name == 'propose_patches':
         return ask('propose', args)
+    if name in ('propose_song', 'propose_loop'):
+        return ask(name, args)
     raise RuntimeError('no such tool: %s' % name)
 
 
@@ -66,7 +84,7 @@ def answer(msg):
         result = dict(protocolVersion=params.get('protocolVersion', '2025-06-18'), capabilities=dict(tools={}),
                       serverInfo=dict(name='waveod-studio', version='1'))
     elif method == 'tools/list':
-        result = dict(tools=TOOLS)
+        result = dict(tools=tools())
     elif method == 'ping':
         result = {}
     elif method == 'tools/call':

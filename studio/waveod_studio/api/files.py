@@ -15,6 +15,7 @@ FILES = dict(
     bench=(('py.file_bench_any', '*.elf;*.c'), ('py.file_bench_elf', '*.elf'), ('py.file_bench_c', '*.c')),
     dump=(('py.file_dump', '*.bin'),),
     ir=(('py.file_ir', '*.wav'),),
+    wav=(('py.file_wav', '*.wav'),),
     midi=(('py.file_midi', '*.mid;*.midi'), ('py.file_all', '*.*')),
     favorites=(('py.file_favorites', '*.wvfav'),),
     theme=(('py.file_theme', '*.wvtheme'),),

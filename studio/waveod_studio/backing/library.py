@@ -31,7 +31,7 @@ BINS = 800                                  # the waveform's overview
 GAIN_DB = (-40.0, 0.0)                      # the song's level
 START_DB = -12.0
 PART_DB = (-40.0, 6.0)
-PART_KEYS = ('drums', 'bass', 'vocals', 'guitar', 'piano', 'other')
+PART_KEYS = ('drums', 'bass', 'vocals', 'guitar', 'piano', 'other', 'percussion', 'organ', 'strings')
 ID = re.compile(r'^[0-9a-f]{16}$')
 TMP = '.tmp-'
 STEP = 1 << 20                              # bytes handled at a time
@@ -120,7 +120,8 @@ class Library:
             a, b = (int(v) for v in d.get('region') or (0, frames))
             if not (0 <= a <= b - RATE and b <= frames):
                 a, b = 0, frames
-            return dict(version=1, name=str(d['name'])[:NAME_MAX], frames=frames,
+            made = dict(plan=d['plan']) if isinstance(d.get('plan'), dict) else {}      # by the song maker
+            return dict(made, version=1, name=str(d['name'])[:NAME_MAX], frames=frames,
                         gain_db=clamp(d.get('gain_db', START_DB), GAIN_DB), region=[a, b],
                         repeat=bool(d.get('repeat', False)), parts=parts, model=str(d.get('model', '')),
                         clipped=bool(d.get('clipped', False)))

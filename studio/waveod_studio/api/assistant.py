@@ -16,6 +16,7 @@ from waveod_studio.assistant import local as LM
 from waveod_studio.assistant import looks as L
 from waveod_studio.assistant import oauth
 from waveod_studio.assistant import providers as PR
+from waveod_studio.assistant import songs as SG
 from waveod_studio.assistant import sounds as S
 from waveod_studio.i18n import tr
 
@@ -125,8 +126,13 @@ class AssistantOps(Host):
             raise PR.ProviderError(tr('py.ai_empty'))
         secret = self._ai_secret(provider)
         language = LANGUAGES.get(i18n.language(), 'English')
+        picks = provider == 'local'                         # a small model chooses progressions, the others write chords
         if kind == 'themes':
             system, schema, cat = L.PROMPT % dict(language=language), L.SCHEMA, None
+        elif kind in SG.ASKED:
+            self._maker_needed()
+            prompt, schema, read = SG.ASKED[kind][picks]
+            system, cat = SG.told(prompt, language), None
         else:
             cat, schema = self.sound_catalog(), S.SCHEMA
             system = S.PROMPT % dict(language=language) + '\nPEDAL: waveod %s\nCATALOG:\n%s' % (
@@ -143,20 +149,29 @@ class AssistantOps(Host):
             try:
                 if kind == 'themes':
                     return L.validate(S.parse(text))
+                if kind in SG.ASKED:
+                    got = read(S.parse(text), request, i18n.language() == 'de', attempt == 2, i18n.language())
+                    return dict(note=got['note'], **self._plan_view(got['plan']))
                 got = S.validate(S.parse(text), cat)
                 if attempt == 1 and S.incomplete(got):      # asked once for whole rigs; then the model's word stands
                     raise S.Invalid(S.incomplete(got) + ' (keep it so only if the player asked for that)')
                 return got
-            except (L.Invalid, S.Invalid) as e:
+            except (L.Invalid, S.Invalid, SG.Invalid) as e:
                 if attempt == 2:
-                    raise PR.ProviderError(tr('py.ai_invalid', error=str(e)[:300])) from None
+                    raise PR.ProviderError(tr('py.song_invalid' if kind in SG.ASKED else 'py.ai_invalid',
+                                              error=str(e)[:300])) from None
                 ask = '%s\n\nYour previous answer was rejected: %s. Answer again, following the rules exactly.' % (
                     request, e)
 
     # ------------------------------------------------------------------ the same, watched
     def assistant_start(self, kind, provider, model, request):
-        """begin assistant_patches ('patches') or assistant_themes ('themes') in the background; assistant_progress()"""
-        kind = 'themes' if kind == 'themes' else 'patches'
+        """begin assistant_patches ('patches') or assistant_themes ('themes') in the background, or the plan of a song
+        ('song') or of a loop ('loop'), both only while song_maker() is on (the result is dict(note, plan, seconds, bytes), as song_plan_check()
+        gives it); assistant_progress()"""
+        if kind in SG.ASKED:
+            self._maker_needed()
+        else:
+            kind = 'themes' if kind == 'themes' else 'patches'
         watch = LM.Watch()
         job = dict(id=(self._ai_job or {}).get('id', 0) + 1, kind=kind, state='running', error='', result=None,
                    where='local' if provider == 'local' else 'online', provider=str(provider), model=str(model),
@@ -334,7 +349,8 @@ class AssistantOps(Host):
                 self._ai_bridge = None
 
     def assistant_offered(self, since=0):
-        """the sounds the assistant app offered after offer number `since`: dict(serial, note, options), or None"""
+        """the sounds the assistant app offered after offer number `since`: dict(serial, note, options), or None. A song
+        or loop it offered (only while song_maker() is on) has no options and also plan, seconds and bytes"""
         o = self._ai_offer
         return o if o and o['serial'] > int(since) else None
 
@@ -351,4 +367,13 @@ class AssistantOps(Host):
             self._ai_serial += 1
             self._ai_offer = dict(checked, serial=self._ai_serial)
             return 'Shown in waveod Studio, on the Assistant screen. The person chooses there.'
+        if method == 'song_maker':
+            return self._maker_on()
+        if method in ('propose_song', 'propose_loop'):
+            self._maker_needed()
+            got = (SG.written if method == 'propose_song' else SG.loop_written)(params)
+            self._ai_serial += 1
+            self._ai_offer = dict(self._plan_view(got['plan']), note=got['note'], options=[], serial=self._ai_serial)
+            return 'The plan is shown in waveod Studio, on the Assistant screen. The person can change it there and ' \
+                   'has the band play it.'
         raise ValueError('no such method')

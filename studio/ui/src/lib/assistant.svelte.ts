@@ -5,7 +5,7 @@
 import { errorText } from './api';
 import { t } from './i18n.svelte';
 import { presetLabel, studio } from './store.svelte';
-import type { AiAppId, AiHow, AiJob, AiLocal, AiLocalModel, AiLooks, AiMode, AiService, AiOption, AiProvider, AiSounds, AiStatus, AiWay } from './types';
+import type { AiAppId, AiHow, AiJob, AiKind, AiSong, AiLocal, AiLocalModel, AiLooks, AiMode, AiService, AiOption, AiProvider, AiSounds, AiStatus, AiWay } from './types';
 
 const POLL_MS = 2000;
 export const APP_NAMES: Record<AiAppId, string> = { code: 'Claude Code', desktop: 'Claude Desktop' };
@@ -37,6 +37,8 @@ class Assistant {
   local = $state<AiLocal | null>(null);
   private watching = false;
   private serial = 0;
+  /** what takes a song the person's app offered (lib/songmaker.svelte.ts) */
+  offered: ((song: AiSong) => void) | null = null;
   private polling = false;
 
   get busy() { return this.job?.state === 'running'; }
@@ -108,7 +110,9 @@ class Assistant {
       if (this.way === 'app' && this.status?.app) {
         await this.readService();
         const o = await studio.direct((b) => b.aiOffered(this.serial)).catch(() => null);
-        if (o) { this.serial = o.serial; this.result = o; this.fresh(); this.madeBy = { where: 'app', provider: this.provider, model: '' }; }
+        if (o) this.serial = o.serial;
+        if (o && 'plan' in o) this.offered?.(o);
+        else if (o) { this.result = o; this.fresh(); this.madeBy = { where: 'app', provider: this.provider, model: '' }; }
       }
       setTimeout(tick, POLL_MS);
     };
@@ -278,7 +282,7 @@ class Assistant {
   }
 
   /** ask for patches or themes, following it until it ends; the answer, or null */
-  async run(kind: 'patches' | 'themes', request: string): Promise<AiSounds | AiLooks | null> {
+  async run(kind: AiKind, request: string): Promise<AiSounds | AiLooks | AiSong | null> {
     if (this.busy || !request.trim() || !this.model) return null;
     if (!(await this.consent())) return null;
     this.problem = '';

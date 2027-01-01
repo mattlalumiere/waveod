@@ -9,7 +9,9 @@
   import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import BackingSetup from './BackingSetup.svelte';
+  import BandSetup from './BandSetup.svelte';
   import { backing, RATE } from '../lib/backing.svelte';
+  import { maker } from '../lib/songmaker.svelte';
   import { studio } from '../lib/store.svelte';
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { SongEntry, SongPart } from '../lib/types';
@@ -25,7 +27,7 @@
   const model = $derived(ready.find((m) => m.id === chosen)?.id ?? ready[0]?.id ?? '');
   const job = $derived(st?.split && st.split.id === song?.id ? st.split : null);
   const splitting = $derived(job?.state === 'running');
-  const splittable = $derived(!!song && (!song.parts.length || !!song.model));
+  const splittable = $derived(!!song && !song.plan && (!song.parts.length || !!song.model));
   const partsOf = (keys: string[]) => keys.map((k) => t(`backing.part_${k}` as MsgKey)).join(', ');
   const silent = $derived(!!song?.parts.length && song.parts.every((p) => p.out || (soloed && !p.solo)));
   let input = $state<HTMLInputElement>();
@@ -126,7 +128,7 @@
         <ul>
           {#each backing.list.songs as s (s.id)}
             <li class={{ on: s.id === song?.id }}>
-              <button class="pick" onclick={() => void backing.pick(s.id)} title={s.name} aria-current={s.id === song?.id}>
+              <button class="pick" onclick={() => { maker.page = false; void backing.pick(s.id); }} title={s.name} aria-current={s.id === song?.id}>
                 <span>{s.name}</span><small>{time(s.frames).slice(0, -2)} · {size(s.bytes)}</small>
               </button>
               <button class="del" onclick={() => void remove(s)} aria-label={t('backing.delete', { name: s.name })}>
@@ -145,7 +147,9 @@
     </aside>
 
     <section>
-      {#if backing.tool}
+      {#if maker.page}
+        <BandSetup />
+      {:else if backing.tool}
         <BackingSetup />
       {:else}
       <div class="wavebox">
@@ -243,6 +247,12 @@
           {#if silent}<p class="quiet">{t('backing.silent')}</p>{/if}
         </div>
       {/if}
+      {#if song?.plan}
+        <p class="quiet">{#if song.plan.parts.includes('piano')}{t('songs.piano_credit')}{/if}
+          {#if maker.on}<button class="link" onclick={() => void maker.reopen(song.plan!)}>{t('songs.see_plan')}</button>{/if}
+          {#if song.plan.kind === 'loop'}<button class="link" onclick={() => void maker.save(song.id)}>{t('songs.save_wav')}</button>{/if}</p>
+        {#if maker.problem}<p class="warn" role="alert">{maker.problem}</p>{/if}
+      {/if}
       <p class="note">{t('backing.note_sound')} {t('backing.note_amp')}</p>
       {/if}
     </section>
@@ -254,7 +264,8 @@
       {t('backing.access')}
     </label>
     <span class="quiet">{t('backing.access_hint')}</span>
-    <button class="link tool" onclick={() => (backing.tool = !backing.tool)}>{t('backing.tool')}</button>
+    <button class="link tool" onclick={() => { backing.tool = !backing.tool || maker.page; maker.page = false; }}>{t('backing.tool')}</button>
+    <button class="link" onclick={() => (maker.page = !maker.page)}>{t('songs.title')}</button>
   </footer>
 </div>
 

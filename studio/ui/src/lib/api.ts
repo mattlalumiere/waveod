@@ -7,8 +7,7 @@ import type {
   BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem,
-  Song, SongGroup, SeparatorInfo, SongList, SongSettings, SongState, PartChange,
-} from './types';
+  Song, SongGroup, SeparatorInfo, SongList, SongSettings, SongState, PartChange, AiKind, AiOffer, BandInfo, PlanView, SongPlan } from './types';
 
 export interface Backend {
   // the page's own preferences (kept between runs) and its language, for the backend's messages
@@ -19,7 +18,7 @@ export interface Backend {
   aiCancelSignIn(): Promise<void>;
   aiDisconnect(provider: AiProvider): Promise<AiStatus>;
   aiModels(provider: AiProvider): Promise<{ models: { id: string; name: string }[]; default: string }>;
-  aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob>;
+  aiStart(kind: AiKind, provider: AiProvider, model: string, request: string): Promise<AiJob>;
   aiProgress(): Promise<AiJob | null>;
   aiCancel(): Promise<AiJob | null>;
   aiLocalServer(server: string, port: number, key: string | null): Promise<AiLocal>;
@@ -33,7 +32,7 @@ export interface Backend {
   aiApp(on: boolean): Promise<AiStatus>;
   aiService(): Promise<AiService>;
   aiConnect(app: AiAppId, on: boolean): Promise<AiService>;
-  aiOffered(since: number): Promise<(AiSounds & { serial: number }) | null>;
+  aiOffered(since: number): Promise<AiOffer | null>;
   aiOpen(page: 'keys' | 'usage' | 'server', provider: string): Promise<void>;
   themePalettes(): Promise<ThemePalettes>;
   themeProblems(theme: PedalTheme): Promise<ThemeProblem[]>;
@@ -204,6 +203,16 @@ export interface Backend {
   separatorCancel(): Promise<SeparatorInfo>;
   separatorRemove(): Promise<SeparatorInfo>;
   separatorTerms(model: string): Promise<void>;
+  // the song maker (specs/013-song-maker)
+  songMaker(on?: boolean): Promise<boolean>;
+  bandInfo(): Promise<BandInfo>;
+  bandInstall(accept: string): Promise<BandInfo>;
+  bandCancel(): Promise<BandInfo>;
+  bandRemove(): Promise<BandInfo>;
+  songPlanCheck(plan: SongPlan, tonic?: string): Promise<PlanView>;
+  songMake(plan: SongPlan): Promise<SongState>;
+  songMakeCancel(): Promise<SongState>;
+  songExport(id: string): Promise<string | null>;
   // preset volume levelling (level.py): measured with the re-amp loop, then written
   levelPlan(count: number): Promise<LevelPlan>;
   levelMeasure(indices: number[], discard: boolean): Promise<LevelResult>;
@@ -228,7 +237,7 @@ interface PyApi {
   assistant_disconnect(provider: AiProvider): Promise<AiStatus>;
   assistant_models(provider: AiProvider): Promise<{ models: { id: string; name: string }[]; default: string }>;
   assistant_patches(provider: AiProvider, model: string, request: string): Promise<AiSounds>;
-  assistant_start(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob>;
+  assistant_start(kind: AiKind, provider: AiProvider, model: string, request: string): Promise<AiJob>;
   assistant_progress(): Promise<AiJob | null>;
   assistant_cancel(): Promise<AiJob | null>;
   assistant_local_server(server: string, port: number, key: string | null): Promise<AiLocal>;
@@ -237,7 +246,7 @@ interface PyApi {
   assistant_app(on: boolean): Promise<AiStatus>;
   assistant_service(): Promise<AiService>;
   assistant_connect(app: AiAppId, on: boolean): Promise<AiService>;
-  assistant_offered(since: number): Promise<(AiSounds & { serial: number }) | null>;
+  assistant_offered(since: number): Promise<AiOffer | null>;
   assistant_open(page: 'keys' | 'usage' | 'server', provider: string): Promise<null>;
   theme_palettes(): Promise<ThemePalettes>;
   theme_problems(theme: PedalTheme): Promise<ThemeProblem[]>;
@@ -377,6 +386,15 @@ interface PyApi {
   separator_cancel(): Promise<SeparatorInfo>;
   separator_remove(keep_songs: boolean): Promise<SeparatorInfo>;
   separator_terms(model: string): Promise<null>;
+  song_maker(on: boolean | null): Promise<boolean>;
+  band_info(): Promise<BandInfo>;
+  band_install(accept: string): Promise<BandInfo>;
+  band_cancel(): Promise<BandInfo>;
+  band_remove(): Promise<BandInfo>;
+  song_plan_check(plan: SongPlan, tonic: string | null): Promise<PlanView>;
+  song_make(plan: SongPlan): Promise<SongState>;
+  song_make_cancel(): Promise<SongState>;
+  song_export(id: string): Promise<string | null>;
   reamp_state(): Promise<ReampState>;
   reamp_info(): Promise<ReampInfo>;
   reamp_begin(name: string, frames: number): Promise<null>;
@@ -418,7 +436,7 @@ class PyBackend implements Backend {
   async aiCancelSignIn() { await this.api.assistant_cancel_sign_in(); }
   aiDisconnect(provider: AiProvider) { return this.api.assistant_disconnect(provider); }
   aiModels(provider: AiProvider) { return this.api.assistant_models(provider); }
-  aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string) { return this.api.assistant_start(kind, provider, model, request); }
+  aiStart(kind: AiKind, provider: AiProvider, model: string, request: string) { return this.api.assistant_start(kind, provider, model, request); }
   aiProgress() { return this.api.assistant_progress(); }
   aiCancel() { return this.api.assistant_cancel(); }
   aiLocalServer(server: string, port: number, key: string | null) { return this.api.assistant_local_server(server, port, key); }
@@ -576,6 +594,15 @@ class PyBackend implements Backend {
   separatorCancel() { return this.api.separator_cancel(); }
   separatorRemove() { return this.api.separator_remove(true); }
   async separatorTerms(model: string) { await this.api.separator_terms(model); }
+  songMaker(on?: boolean) { return this.api.song_maker(on ?? null); }
+  bandInfo() { return this.api.band_info(); }
+  bandInstall(accept: string) { return this.api.band_install(accept); }
+  bandCancel() { return this.api.band_cancel(); }
+  bandRemove() { return this.api.band_remove(); }
+  songPlanCheck(plan: SongPlan, tonic?: string) { return this.api.song_plan_check(plan, tonic ?? null); }
+  songMake(plan: SongPlan) { return this.api.song_make(plan); }
+  songMakeCancel() { return this.api.song_make_cancel(); }
+  songExport(id: string) { return this.api.song_export(id); }
   reampState() { return this.api.reamp_state(); }
   reampInfo() { return this.api.reamp_info(); }
   async reampBegin(name: string, frames: number) { await this.api.reamp_begin(name, frames); }

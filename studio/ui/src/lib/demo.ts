@@ -16,8 +16,7 @@ import type {
   BackupInfo, Block, CatalogItem, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   Song, SongGroup, SeparatorInfo, SplitJob, SongList, SongSettings, SongState, PartChange,
-  Favorite, Release, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol,
-} from './types';
+  Favorite, Release, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol, AiKind, AiOffer, AiSong, BandInfo, MakeJob, PlanView, SongPlan } from './types';
 import data from './demo.json';
 import palettes from '../../../waveod_studio/themes_builtin.json';
 
@@ -150,7 +149,7 @@ function demoSong(id: string, name: string, frames: number, parts: { key: string
     const v = 0.15 + 0.6 * Math.abs(Math.sin(i / 37 + name.length) * Math.cos(i / 11)) * Math.min(1, i / 20, (799 - i) / 40);
     return [-v, v];
   });
-  return { id, name, frames, rate: 44100, gain_db: -12, region: [0, frames], repeat: false, model: '', overview,
+  return { id, name, frames, rate: 44100, gain_db: -12, region: [0, frames], repeat: false, model: '', overview, plan: null,
            parts: parts.map((p) => ({ ...p, out: false, gain_db: 0, solo: false })),
            bytes: frames * 4 * (parts.length + 1) };
 }
@@ -267,7 +266,7 @@ export class DemoBackend implements Backend {
   async aiModels(_provider: AiProvider) { return { models: [{ id: 'demo', name: 'Demo model' }], default: 'demo' }; }
   private aiJob: AiJob | null = null;
   private aiTicks = 0;
-  async aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob> {
+  async aiStart(kind: AiKind, provider: AiProvider, model: string, request: string): Promise<AiJob> {
     this.aiConsent = true;
     this.aiTicks = 0;
     this.aiJob = { id: (this.aiJob?.id ?? 0) + 1, kind, state: 'running', stage: 'connecting', attempt: 1, chars: 0,
@@ -284,7 +283,7 @@ export class DemoBackend implements Backend {
       job.chars = Math.max(0, n - 2) * 320;
       if (n >= 10) {
         job.state = 'done';
-        job.result = job.kind === 'themes' ? await this.demoThemes() : this.demoPatches();
+        job.result = job.kind === 'song' || job.kind === 'loop' ? this.demoPlan(job.kind) : job.kind === 'themes' ? await this.demoThemes() : this.demoPatches();
       }
     }
     return job ? { ...job } : null;
@@ -327,7 +326,7 @@ export class DemoBackend implements Backend {
     if (on) this.aiAdded.add(app); else this.aiAdded.delete(app);
     return this.aiService();
   }
-  async aiOffered(_since: number) { return null; }
+  async aiOffered(_since: number): Promise<AiOffer | null> { return null; }
   async aiOpen(_page: 'keys' | 'usage', _provider: AiProvider) { /* no browser in the demonstration */ }
   async memory(): Promise<MemoryInfo> {
     await delay(60);
@@ -1733,7 +1732,7 @@ export class DemoBackend implements Backend {
     const b = this.bt, pos = b.id ? this.btPos() : 0;
     const peak = b.status === 'playing' ? 0.35 + 0.2 * Math.abs(Math.sin(performance.now() / 260)) : 0;
     return { available: true, id: b.id, status: b.status, playing: b.status === 'playing', pos, peak, reason: '',
-             rev: b.rev, access: b.access, wanted: null, split: this.btSplit() };
+             rev: b.rev, access: b.access, wanted: null, split: this.btSplit(), ...(this.sm.on ? { make: this.smMake() } : {}) };
   }
   async songPlay(on: boolean) {
     this.btSong();
@@ -1831,6 +1830,78 @@ export class DemoBackend implements Backend {
   }
   async songSplitCancel() {
     if (this.sep.split) this.sep.split.state = 'cancelled';
+    return this.songState();
+  }
+
+  // the song maker, made up: a fixed plan; installing and making take a few seconds and do nothing
+  private sm = { on: new URLSearchParams(location.search).get('songs') === 'on', installed: false, job: null as null | { at: number },
+                 make: null as null | (MakeJob & { at: number; plan: SongPlan }) };
+  async songMaker(on?: boolean) {
+    if (on !== undefined) this.sm.on = on;
+    return this.sm.on;
+  }
+  async bandInfo(): Promise<BandInfo> {
+    const m = this.sm, ran = m.job ? (performance.now() - m.job.at) / 4000 : 0;
+    if (ran >= 1) m.installed = true;
+    const from = (title: string, author: string, licence: string) => ({ title, author, licence, url: `https://github.com/${title}` });
+    return { reason: '', min_macos: 12, installed: m.installed, present: m.installed || !!m.job, free: 12e9,
+             source: 'https://github.com/mattlalumiere/waveod', download: m.installed ? 0 : 244e6, disk: 383e6, accept: 'demo',
+             credits: [from('Big Rusty Drums', 'Karoryfer Samples', 'CC0 1.0'), from('Black And Green Guitars', 'Karoryfer Samples', 'CC0 1.0'),
+                       from('Shinyguitar', 'Karoryfer Samples', 'CC0 1.0'), from('Pastabass', 'Karoryfer Samples', 'CC0 1.0'),
+                       from('Meatbass', 'Karoryfer Samples', 'CC0 1.0'), from('Salamander Grand Piano V3', 'Alexander Holm', 'CC BY 3.0'),
+                       from('Versilian Community Sample Library', 'Versilian Studios', 'CC0 1.0'),
+                       from('VSCO 2 Community Edition', 'Versilian Studios', 'CC0 1.0')],
+             job: m.job && { step: ran < 0.4 ? 'packages' : 'instruments', done: Math.min(1, Math.max(0, ran - 0.4) / 0.6) * 183e6,
+                             total: ran < 0.4 ? 0 : 183e6, state: ran >= 1 ? 'done' : 'running', error: '' } };
+  }
+  async bandInstall() { this.sm.job = { at: performance.now() }; return this.bandInfo(); }
+  async bandCancel() { this.sm.job = null; return this.bandInfo(); }
+  async bandRemove() { Object.assign(this.sm, { installed: false, job: null }); return this.bandInfo(); }
+  private demoPlan(kind: 'song' | 'loop'): AiSong {
+    if (kind === 'loop') {
+      return { ...this.smView({ version: 1, kind, title: 'Corner Shop Groove', style: 'rock', tonic: 'E', mode: 'minor', bpm: 110,
+        parts: ['drums', 'bass', 'guitar'], seed: 0, order: ['loop'], sections: [{ name: 'loop', energy: 'medium', bars: ['Em', 'G', 'D', 'A'] }] }),
+        note: 'Demonstration: one fixed plan.' };
+    }
+    const blues = ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7 D7', 'A7 E7'];
+    const plan: SongPlan = { version: 1, kind, title: 'Late Bus Home', style: 'slow_blues', tonic: 'A', mode: 'major', bpm: 70,
+      parts: ['drums', 'bass', 'guitar', 'organ', 'piano'], seed: 0, order: ['intro', 'verse', 'verse', 'chorus', 'verse'],
+      sections: [{ name: 'intro', energy: 'low', bars: ['A7 D7', 'A7 E7'] }, { name: 'verse', energy: 'low', bars: blues },
+                 { name: 'chorus', energy: 'high', bars: blues }] };
+    return { ...this.smView(plan), note: 'Demonstration: one fixed plan.' };
+  }
+  private smView(plan: SongPlan): PlanView {
+    const bars = plan.order.reduce((n, name) => n + (plan.sections.find((s) => s.name === name)?.bars.length ?? 0), 0);
+    const exact = (bars * (plan.style === 'ballad' ? 2 : 4) * 60) / plan.bpm, loop = plan.kind === 'loop';
+    return { plan, seconds: loop ? Math.round(exact * 10) / 10 : Math.round(exact), bytes: Math.round((plan.parts.length + 1) * (exact + (loop ? 0 : 10)) * 176400) };
+  }
+  async songPlanCheck(plan: SongPlan, tonic?: string): Promise<PlanView> {
+    const notes = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const by = tonic ? notes.indexOf(tonic) - notes.indexOf(plan.tonic) : 0;
+    const move = (chord: string) => chord.replace(/[A-G][b#]?/g, (n) => notes[(notes.indexOf(n) + by + 12) % 12] ?? n);
+    return this.smView({ ...plan, tonic: tonic ?? plan.tonic, sections: plan.sections.map((s) => ({ ...s, bars: s.bars.map(move) })) });
+  }
+  private smMake(): MakeJob | null {
+    const j = this.sm.make;
+    if (!j) return null;
+    if (j.state === 'running') {
+      j.progress = Math.min(1, (performance.now() - j.at) / 5000);
+      j.part = j.plan.parts[Math.floor(j.progress * (j.plan.parts.length + 1))] ?? '';
+      if (j.progress === 1) {
+        const song = demoSong(`made${++this.bt.rev}`, j.title, Math.round(this.smView(j.plan).seconds * 44100), j.plan.parts.map((key) => ({ key, name: '' })));
+        this.bt.songs.push({ ...song, plan: j.plan, repeat: j.plan.kind === 'loop' });
+        Object.assign(j, { state: 'done', id: song.id });
+      }
+    }
+    return { title: j.title, kind: j.kind, progress: j.progress, part: j.part, state: j.state, error: j.error, id: j.id };
+  }
+  async songMake(plan: SongPlan) {
+    this.sm.make = { title: plan.title, kind: plan.kind, progress: 0, part: '', state: 'running', error: '', id: '', at: performance.now(), plan };
+    return this.songState();
+  }
+  async songExport(id: string) { return `${this.bt.songs.find((s) => s.id === id)?.name ?? 'loop'}.wav`; }
+  async songMakeCancel() {
+    if (this.sm.make?.state === 'running') this.sm.make.state = 'cancelled';
     return this.songState();
   }
 

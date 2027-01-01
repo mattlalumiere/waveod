@@ -1,0 +1,105 @@
+{
+ "uv": {
+  "version": "0.14.0",
+  "assets": {
+   "darwin-arm64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
+    "size": 14761448,
+    "sha256": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+   },
+   "darwin-x64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz",
+    "size": 17705571,
+    "sha256": "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45"
+   },
+   "win32-x64": {
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+    "size": 15809813,
+    "sha256": "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f"
+   }
+  }
+ },
+ "python": "3.12.16",
+ "engines": {
+  "band": {
+   "name": "waveod band",
+   "platforms": {
+    "darwin-arm64": {
+     "lock": "band-darwin-arm64.txt",
+     "min_macos": 12,
+     "download": 61439176,
+     "disk": 200000000
+    },
+    "darwin-x64": {
+     "lock": "band-darwin-x64.txt",
+     "min_macos": 11,
+     "download": 68626448,
+     "disk": 200000000
+    },
+    "win32-x64": {
+     "lock": "band-win32-x64.txt",
+     "min_macos": 0,
+     "download": 86838438,
+     "disk": 200000000
+    }
+   }
+  }
+ },
+ "instruments": {
+  "version": 1,
+  "url": "https://github.com/mattlalumiere/waveod/releases/download/band-1/waveod-band-1.zip",
+  "size": 183195442,
+  "sha256": "52e9641a6856d980417ab816fb2b03a2aaf848d7c7d8f7591bbee5d6cd8caeb4",
+  "disk": 183034230
+ },
+ "credits": [
+  {
+   "title": "Big Rusty Drums",
+   "author": "Karoryfer Samples",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums"
+  },
+  {
+   "title": "Black And Green Guitars",
+   "author": "Karoryfer Samples",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
+  },
+  {
+   "title": "Shinyguitar",
+   "author": "Karoryfer Samples",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.shinyguitar"
+  },
+  {
+   "title": "Pastabass",
+   "author": "Karoryfer Samples",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.pastabass"
+  },
+  {
+   "title": "Meatbass",
+   "author": "Karoryfer Samples",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.meatbass"
+  },
+  {
+   "title": "Salamander Grand Piano V3",
+   "author": "Alexander Holm",
+   "licence": "CC BY 3.0",
+   "url": "https://github.com/sfzinstruments/SalamanderGrandPiano"
+  },
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sgossner/VCSL"
+  },
+  {
+   "title": "VSCO 2 Community Edition",
+   "author": "Versilian Studios",
+   "licence": "CC0 1.0",
+   "url": "https://github.com/sgossner/VSCO-2-CE"
+  }
+ ]
+}

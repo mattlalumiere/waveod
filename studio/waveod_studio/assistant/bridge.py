@@ -48,7 +48,7 @@ class Bridge:
                     name = str(client.get('name') or '')[:60]
                     with lock:
                         seen[str(client.get('id'))] = (name, time.time())
-                        if method != 'hello':
+                        if method not in ('hello', 'song_maker'):       # what the server itself asks
                             used[0] = dict(client=name, action=str(method), at=int(time.time()))
                     try:
                         r = dict(result=True if method == 'hello' else handle(method, q.get('params') or {}))

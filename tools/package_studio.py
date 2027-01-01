@@ -334,6 +334,9 @@ def main():
          '--add-data', '%s%swaveod_studio/assistant' % (os.path.join(PKG, 'assistant', 'local.json'), sep),
          '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'separate.json'), sep),
          '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'worker.py'), sep),
+         '--add-data', '%s%swaveod_studio/backing' % (os.path.join(PKG, 'backing', 'band.json'), sep),
+         *(a for f in sorted(os.listdir(os.path.join(PKG, 'backing', 'band'))) if f.endswith('.py')      # run by its own Python
+           for a in ('--add-data', '%s%swaveod_studio/backing/band' % (os.path.join(PKG, 'backing', 'band', f), sep))),
          '--add-data', '%s%swaveod_studio/backing/locks' % (os.path.join(PKG, 'backing', 'locks'), sep),
          '--add-binary', '%s%s.' % (clonefit, sep),
          '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams

@@ -6,9 +6,9 @@
 <script lang="ts">
   import { assistant } from '../lib/assistant.svelte';
   import { t } from '../lib/i18n.svelte';
-  import type { AiJob } from '../lib/types';
+  import type { AiJob, AiKind } from '../lib/types';
 
-  let { kind }: { kind: 'patches' | 'themes' } = $props();
+  let { kind }: { kind: AiKind } = $props();
 
   const job = $derived(assistant.job?.kind === kind ? assistant.job : null);
   const STEPS = { local: ['start', 'read', 'write', 'check'], online: ['send', 'wait', 'check'] } as const;
@@ -18,6 +18,8 @@
     online: { connecting: 0, loading: 0, waiting: 1, reading: 1, writing: 1, checking: 2 },
   };
   const at = $derived(job ? AT[job.where][job.stage] : -1);
+  const text = (s: (typeof steps)[number]) => (kind !== 'song' && kind !== 'loop' || s !== 'read' && s !== 'check' ? `ai.step_${s}` as const
+    : s === 'check' && kind === 'loop' ? 'songs.step_check_loop' : `songs.step_${s}` as const);
   const clock = $derived(job ? `${Math.floor(job.seconds / 60)}:${String(job.seconds % 60).padStart(2, '0')}` : '');
 </script>
 
@@ -27,7 +29,7 @@
       <ol>
         {#each steps as s, i (s)}
           <li class={i < at ? 'done' : i > at ? 'todo' : job.state === 'running' ? 'now' : 'stopped'}
-              aria-current={i === at ? 'step' : undefined}>{t(`ai.step_${s}`)}</li>
+              aria-current={i === at ? 'step' : undefined}>{t(text(s))}</li>
         {/each}
       </ol>
       {#if job.state === 'running'}

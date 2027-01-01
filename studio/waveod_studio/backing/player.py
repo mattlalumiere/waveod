@@ -3,7 +3,8 @@ looper, the output EQ and the drums (src/engine/audio_engine.c); playbacks 3 and
 pedal's own device (audio.py) and sends nothing but sound: no setting of the pedal is read or changed.
 
 The callback mixes the song live from the mapped WAV files: every part at its level (the original file instead
-when nothing is changed, which is exact), the passage repeated with a short fade where it starts over, the song's
+when nothing is changed, which is exact), the passage repeated with a short fade where it starts over
+(none in a loop the band made: it follows itself), the song's
 level, and one limiter for the whole mix so that the balance between parts does not change (research.md R5, R6).
 Changes of level are ramped over one block: no click.
 """
@@ -41,6 +42,7 @@ class Player:
         self._pos = 0
         self._region = (0, 0)
         self._repeat = False
+        self._loop = False              # it is made to follow itself: no fade where it starts over
         self._master = 1.0              # the song's level, linear
         self._want = []                 # each part's gain, linear (0: left out, or another is solo)
         self._applied = []              # as last sent out
@@ -92,6 +94,7 @@ class Player:
             self._master = db_gain(song['gain_db'])
             self._region = tuple(song['region'])
             self._repeat = song['repeat']
+            self._loop = (song.get('plan') or {}).get('kind') == 'loop'
             a, b = self._region
             if not a <= self._pos < b:
                 self._pos = a
@@ -269,7 +272,10 @@ class Player:
         return mix if mix is not None else [0] * (2 * sum(k for _, k in segs))
 
     def _faded(self, mix, segs, a, b):
-        """fades at the passage's ends: where it repeats, and where the song starts and ends"""
+        """fades at the passage's ends: where it repeats, and where the song starts and ends. None in a loop that
+        goes round whole"""
+        if self._loop and self._repeat and (a, b) == (0, self.frames):
+            return
         at = 0
         for p, k in segs:
             if p < a + FADE or p + k > b - FADE:

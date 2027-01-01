@@ -32,6 +32,38 @@ SPARE = 200 << 20                       # bytes kept free beyond the parts a spl
 SETUP_KEY, SPLIT_KEY = 'py.backing_setup_', 'py.backing_split_'     # + the code of what went wrong
 
 
+def run_worker(command, work, heard, started, key, codes=('memory', 'disk')):
+    """an add-on's worker run to its end in the folder `work`. heard(dict) gets every line it says, started() the
+    process and then None. RuntimeError in the person's language (key + one of `codes`, or 'failed') when it did not
+    write every part"""
+    env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0)
+    said = {}
+    with open(os.path.join(work, 'worker.log'), 'wb') as log:
+        p = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=log, env=env, cwd=work, creationflags=flags)
+        try:
+            started(p)
+            for line in p.stdout:
+                try:
+                    said = json.loads(line)
+                    heard(said)
+                except (ValueError, TypeError):
+                    pass                            # something a library printed
+            p.wait()
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+            p.stdout.close()
+            started(None)
+    said = said if isinstance(said, dict) else {}
+    if p.returncode == 0 and 'parts' in said:
+        return
+    code = said.get('code') or ('memory' if p.returncode == -9 else 'failed')     # -9: the system took it
+    detail = said.get('error') or LM._tail(os.path.join(work, 'worker.log'), 200)
+    raise RuntimeError(tr(key + (code if code in codes else 'failed'), error=detail))
+
+
 class BackingOps(Host):
     _window = None
 
@@ -62,7 +94,8 @@ class BackingOps(Host):
 
     def song_open(self, id):
         """one song with its parts and waveform, loaded in the player (another one playing stops): dict(id, name,
-        frames, rate, gain_db, region, repeat, parts=[dict(key, name, out, gain_db, solo)], model, bytes, overview)"""
+        frames, rate, gain_db, region, repeat, parts=[dict(key, name, out, gain_db, solo)], model, bytes, overview, plan
+        (of a song the band made: song_make(); else None))"""
         with self._song_lock:
             data = self._songs.read(id)
             if self._song.id != id:
@@ -85,7 +118,7 @@ class BackingOps(Host):
         parts = [dict(p, solo=p['key'] in self._song_solo) for p in data['parts']]
         return dict(id=song_id, name=data['name'], frames=data['frames'], rate=LB.RATE, gain_db=data['gain_db'],
                     region=data['region'], repeat=data['repeat'], parts=parts, model=data['model'],
-                    bytes=self._songs.size(song_id), overview=self._songs.overview(song_id))
+                    bytes=self._songs.size(song_id), overview=self._songs.overview(song_id), plan=data.get('plan'))
 
     def _song_loaded(self):
         if not self._song.id:
@@ -231,7 +264,8 @@ class BackingOps(Host):
     def song_state(self):
         """read while playing: dict(available, id (the song loaded), status ('stopped', 'playing', 'paused'),
         playing, pos (frames), peak (0..1), reason (why it stopped by itself), rev (changes with the songs and their
-        settings), access (other programs may call), wanted (a file for the window to read, or None))"""
+        settings), access (other programs may call), wanted (a file for the window to read, or None), split (as
+        song_split() says), make (as song_make() says; only while the song maker is on))"""
         with self._song_lock:
             want = self._song_wanted
             if want is not None and not want['done'].is_set():
@@ -239,7 +273,7 @@ class BackingOps(Host):
             else:
                 want = None
             return dict(self._song.state(), rev=self._song_rev, access=self._song_bridge is not None, wanted=want,
-                        split=dict(self._split_job) if self._split_job else None)
+                        split=dict(self._split_job) if self._split_job else None, **self._make_state())
 
     def song_play(self, on):
         """starts or pauses the loaded song; re-amping or a level measurement under way is stopped first (the answer's
@@ -404,6 +438,10 @@ class BackingOps(Host):
         return self.separator_info()
 
     # ------------------------------------------------------------------ splitting a song
+    def _make_state(self):
+        """what the song maker adds to song_state() (songmaker.py)"""
+        return {}
+
     def _split_running(self):
         return self._split_thread is not None and self._split_thread.is_alive()
 
@@ -458,37 +496,15 @@ class BackingOps(Host):
 
     def _split_worker(self, job, spec, song, work):
         """runs the worker to its end; RuntimeError in the person's language when it did not write every part"""
-        env = {k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}
-        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0)
-        said = {}
-        with open(os.path.join(work, 'worker.log'), 'wb') as log:
-            p = subprocess.Popen(self._split_command(spec, song, work), stdout=subprocess.PIPE, stderr=log, env=env,
-                                 cwd=work, creationflags=flags)
+        def heard(said):
+            if 'progress' in said:
+                job['progress'] = min(max(float(said['progress']), 0.0), 1.0)
+
+        def started(p):
             self._split_proc = p
-            try:
-                if self._split_cancel.is_set():
-                    p.kill()
-                for line in p.stdout:
-                    try:
-                        said = json.loads(line)
-                        if 'progress' in said:
-                            job['progress'] = min(max(float(said['progress']), 0.0), 1.0)
-                    except (ValueError, TypeError):
-                        pass                        # something a library printed
-                p.wait()
-            finally:
-                if p.poll() is None:
-                    p.kill()
-                    p.wait()
-                p.stdout.close()
-                self._split_proc = None
-        if p.returncode == 0 and 'parts' in said:
-            return
-        code = said.get('code') or ('memory' if p.returncode == -9 else 'failed')     # -9: the system took it
-        if code not in ('memory', 'disk'):
-            code = 'failed'
-        detail = said.get('error') or LM._tail(os.path.join(work, 'worker.log'), 200)
-        raise RuntimeError(tr(SPLIT_KEY + code, error=detail))
+            if p is not None and self._split_cancel.is_set():
+                p.kill()
+        run_worker(self._split_command(spec, song, work), work, heard, started, SPLIT_KEY)
 
     def _split_keep(self, song_id, spec, work):
         """the parts moved into the song, all of them written (under the lock)"""
@@ -570,10 +586,14 @@ class BackingOps(Host):
             r.pop('wanted', None)                   # the window's business
         return r
 
+    def _maker_close(self):
+        pass
+
     def _song_close(self):
         self._song_door(False)
         self._setup_cancel.set()
         self.song_split_cancel()
+        self._maker_close()
         if self._setup_thread is not None:
             self._setup_thread.join(5)
         want = self._song_wanted

@@ -51,6 +51,33 @@ these files; they come from their publishers (versions pinned in `studio/waveod_
 | `lameenc` (with LAME), a dependency of Demucs that splitting does not use | PyPI | LGPL |
 | Model files `htdemucs_6s`, `htdemucs` | huggingface.co/adefossez | **not clear**: the author says so, and that the six-part weights are probably CC BY-NC ([statement](https://github.com/adefossez/demucs#license)) |
 
+## Downloaded on request by the song maker, not included
+
+The band that plays the assistant's songs is an add-on the person installs from waveod Studio. Studio ships none of
+these files (versions pinned in `studio/waveod_studio/backing/band.json` and `backing/locks/band-*`). uv and CPython
+are the ones of the table above.
+
+| Part | From | Licence |
+|---|---|---|
+| NumPy, SciPy | PyPI | BSD-3-Clause, with parts under their own |
+| SoundFile, with libsndfile | PyPI | BSD-3-Clause; LGPL-2.1-or-later |
+| cffi, pycparser | PyPI | MIT; BSD-3-Clause |
+
+The instrument set, `waveod-band-1.zip`, is made by `tools/gen_band.py` from a selection of these recordings, trimmed,
+faded, some mixed to mono, and stored as 16-bit FLAC. Its authors did not make or endorse it. The archive holds the
+credits and licence of each.
+
+| Instruments | Author | Licence |
+|---|---|---|
+| Salamander Grand Piano V3 | Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): credit required |
+| [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) | Karoryfer Samples | CC0 1.0 |
+| [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars) | Karoryfer Samples | CC0 1.0 |
+| [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) | Karoryfer Samples | CC0 1.0 |
+| [Pastabass](https://github.com/sfzinstruments/karoryfer.pastabass) | Karoryfer Samples | CC0 1.0 |
+| [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) | Karoryfer Samples | CC0 1.0 |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios | CC0 1.0 |
+| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 1.0 |
+
 ## In fwports' download
 
 `tools/package_fwports.py` puts these in the app (`fwports-vX.Y.Z-windows.zip`, `-macos.zip`), each under its own

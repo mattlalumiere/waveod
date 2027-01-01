@@ -727,10 +727,11 @@ forget a provider's key or tokens; assistant_status()
 
 ### `assistant_offered(since=0)`
 
-the sounds the assistant app offered after offer number `since`: dict(serial, note, options), or None
+the sounds the assistant app offered after offer number `since`: dict(serial, note, options), or None. A song
+or loop it offered (only while song_maker() is on) has no options and also plan, seconds and bytes
 
 - Effect: computer.
-- Returns `(AiSounds & { serial: number }) | null`.
+- Returns `AiOffer | null`.
 
 ### `assistant_app(on)`
 
@@ -739,6 +740,7 @@ stopped. assistant_status()
 
 - Effect: computer.
 - Returns `AiStatus`.
+- Raises `py.song_off`.
 
 ### `assistant_open(page, provider='')`
 
@@ -841,7 +843,7 @@ catalogue to the provider. assistant_start() does the same in the background, wi
 
 - Effect: network.
 - Returns `AiSounds`.
-- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`.
+- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`, `py.song_invalid`, `py.song_off`.
 
 ### `assistant_themes(provider, model, request)`
 
@@ -851,15 +853,17 @@ Writes nothing. Sends the request to the provider.
 
 - Effect: network.
 - Returns `AiLooks`.
-- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`.
+- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`, `py.song_invalid`, `py.song_off`.
 
 ### `assistant_start(kind, provider, model, request)`
 
-begin assistant_patches ('patches') or assistant_themes ('themes') in the background; assistant_progress()
+begin assistant_patches ('patches') or assistant_themes ('themes') in the background, or the plan of a song
+('song') or of a loop ('loop'), both only while song_maker() is on (the result is dict(note, plan, seconds, bytes), as song_plan_check()
+gives it); assistant_progress()
 
 - Effect: network.
 - Returns `AiJob`.
-- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`.
+- Raises `py.ai_empty`, `py.ai_invalid`, `py.ai_no_account`, `py.song_invalid`, `py.song_off`.
 
 ### `assistant_progress()`
 
@@ -1262,7 +1266,8 @@ the songs kept, dict(songs=[dict(id, name, frames, parts, bytes)], total (bytes)
 ### `song_open(id)`
 
 one song with its parts and waveform, loaded in the player (another one playing stops): dict(id, name,
-frames, rate, gain_db, region, repeat, parts=[dict(key, name, out, gain_db, solo)], model, bytes, overview)
+frames, rate, gain_db, region, repeat, parts=[dict(key, name, out, gain_db, solo)], model, bytes, overview, plan
+(of a song the band made: song_make(); else None))
 
 - Effect: computer.
 - Returns `Song`.
@@ -1339,7 +1344,8 @@ for the window: the wanted file became song `id`, or could not be read (error)
 
 read while playing: dict(available, id (the song loaded), status ('stopped', 'playing', 'paused'),
 playing, pos (frames), peak (0..1), reason (why it stopped by itself), rev (changes with the songs and their
-settings), access (other programs may call), wanted (a file for the window to read, or None))
+settings), access (other programs may call), wanted (a file for the window to read, or None), split (as
+song_split() says), make (as song_make() says; only while the song maker is on))
 
 - Effect: computer.
 - Returns `SongState`.
@@ -1456,6 +1462,89 @@ deletes the songs that were split: separator_info()
 - Deletes what the separation setup installed.
 - Returns `SeparatorInfo`.
 - Raises `py.backing_disk`, `py.backing_split_busy`.
+
+## Song maker
+
+### `song_maker(on=None)`
+
+whether the assistant can make songs and loops (off until turned on); given a value, sets it. Turning it off stops
+what is under way and keeps the songs and the add-on
+
+- Effect: computer.
+- Returns `boolean`.
+
+### `band_info()`
+
+the add-on that plays the songs: dict(reason ('' when it runs here, else 'platform' or 'macos'), min_macos,
+installed, present (it takes disk space), free (bytes), source (the address), download (bytes still to fetch),
+disk (bytes it takes), accept (what band_install must be given), credits=[dict(title, author, licence, url)],
+job (the install under way or last ended: dict(step ('uv', 'python', 'packages', 'check', 'instruments'), done,
+total (bytes, 0 = unknown), state ('running', 'done', 'failed', 'cancelled'), error) or None))
+
+- Effect: computer.
+- Returns `BandInfo`.
+
+### `band_cancel()`
+
+stops the install; what was downloaded stays and is taken up next time: band_info()
+
+- Effect: computer.
+- Returns `BandInfo`.
+
+### `song_plan_check(plan, tonic=None)`
+
+a plan as it can be played: dict(plan, seconds, bytes (on disk, about)), or why it cannot. tonic: the key
+to move it to, chords and all
+
+- Effect: computer.
+- Returns `PlanView`.
+- Raises `py.song_off`, `py.song_plan`.
+
+### `song_make(plan)`
+
+the band plays the plan (song_plan_check()'s) of a song or a loop, in the background, and it joins the
+songs with its parts; a loop is set to repeat. song_state().make follows it: dict(title, kind ('song', 'loop'),
+progress 0..1, part (being played), state ('running', 'done', 'failed', 'cancelled'), error, id (of the new song, once done)). song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+- Raises `py.band_disk`, `py.song_busy`, `py.song_no_band`, `py.song_off`, `py.song_plan`.
+
+### `song_make_cancel()`
+
+stops the song being made and leaves nothing of it: song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+
+### `song_export(id)`
+
+a loop the band made, as it is now heard (parts left out and their levels; not the song's level), into a
+WAV file chosen in a dialog: 16-bit stereo at 44.1 kHz, exactly its bars long, marked to repeat for samplers
+that read it. The path, None when cancelled
+
+- Effect: computer.
+- Returns `string | null`.
+- Raises `py.backing_disk`, `py.loop_only`, `py.no_window`.
+
+### `band_install(accept)`
+
+download and install the add-on in the background; band_info() follows it. Refused unless `accept` is the
+one band_info() gives, whose size, source and credits the person was shown
+
+- Effect: network.
+- Downloads and installs on this computer the program that plays songs and its instruments.
+- Returns `BandInfo`.
+- Raises `py.band_accept`, `py.song_off`.
+
+### `band_remove()`
+
+deletes the add-on. The songs it made stay: band_info()
+
+- Effect: computer.
+- Deletes what band_install installed. The songs stay.
+- Returns `BandInfo`.
+- Raises `py.backing_disk`, `py.song_busy`, `py.song_off`.
 
 ## Re-amp and level volumes
 

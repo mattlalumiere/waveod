@@ -156,6 +156,13 @@ SUBJECTS = {
                               'model.'),
         'separator_remove': (LOCAL, ASK, 0, 'Deletes what the separation setup installed.'),
     },
+    'Song maker': {
+        **_plain(LOCAL, 'song_maker', 'band_info', 'band_cancel', 'song_plan_check', 'song_make', 'song_make_cancel',
+                 'song_export'),
+        'band_install': (NET, ASK, 0, 'Downloads and installs on this computer the program that plays songs and its '
+                         'instruments.'),
+        'band_remove': (LOCAL, ASK, 0, 'Deletes what band_install installed. The songs stay.'),
+    },
     'Re-amp and level volumes': {
         **_plain(LOCAL, 'reamp_state', 'reamp_info', 'reamp_begin', 'reamp_chunk', 'reamp_end', 'reamp_seek',
                  'reamp_region', 'reamp_gain', 'level_plan', 'level_undo_info'),

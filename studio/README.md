@@ -131,6 +131,7 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
 | `waveod_studio/audio.py` | finding the pedal's sound device, for re-amping and the backing track |
 | `waveod_studio/backing/`, `api/backing.py` | the backing track: songs kept on disk, mixed and played on the pedal's USB playback 1 / 2 |
+| `waveod_studio/backing/band/`, `backing/band_setup.py`, `api/songmaker.py`, `assistant/songs.py` | the song maker: the band that plays the plan of a song or a loop (run by its own Python), its add-on, the operations, and what the assistant is asked |
 | `waveod_studio/client.py` | the backing track from your own programs |
 | `waveod_studio/level.py` | preset volume levelling: the chain's output read back over USB, BS.1770 loudness, the volumes |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
@@ -142,6 +143,8 @@ follow `.specify/memory/constitution.md`; features start with a spec under `spec
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
 | `tests/test_backing_setup.py` | the splitting add-on: nothing without the accepted notice, checksums, resume, removal (fake downloads) |
 | `tests/test_backing.py` | the backing track: the songs on disk, what the audio callback writes, the passage and parts, other programs' access (no pedal, nothing played) |
+| `tests/test_songmaker.py` | the song maker: plans checked, keys and tempos read from a request, the option off, the add-on, a song put in the library all or nothing (fake downloads and answers) |
+| `tests/test_band.py` | the band: every guitar shape; with NumPy, SciPy, SoundFile and the instruments given (`python tests/test_band.py INSTRUMENTS`), its tuning in every key and whole songs |
 | `tests/test_level.py` | levelling: K-weighting and gated loudness against BS.1770, a run against a pretend pedal, apply / undo |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
 
@@ -270,6 +273,17 @@ when accepted: a pinned `uv`, its own Python, the locked packages with their has
 `backing/worker.py` runs under that Python with the network off, in two minute blocks so that a long song takes no
 more memory than a short one.
 
+**Song maker** (optional, off by default: **Song** or **Loop** on the Ai Assistant screen): the AI Assistant writes a plan
+(style, key, tempo, chords, sections, parts) for a request, Studio checks it and shows it to be changed, and the band
+plays it into a song with separate parts. The model never writes code or sound, only the plan
+(`backing/band/plan.py` says what is allowed). Online models write the chords; local ones pick from progressions that
+come with Studio. The band is a second add-on, in `backing/band/` of the data folder: its own Python with NumPy, SciPy
+and SoundFile, and an instrument set (`backing/band.json`, `backing/locks/band-*`, both written by
+`tools/gen_band.py`). `backing/band/worker.py` runs under that Python with the network off. The person's own assistant
+app gets the tools `propose_song` and `propose_loop` only while the option is on. A loop is 1, 2, 4 or 8 bars of any
+parts, cut to the sample and repeated without a fade, and **Save as WAV** writes it to a file. `specs/013-song-maker/`
+has the design.
+
 **From your own programs**: switch on **Let other programs control it** at the bottom of the panel (off by default;
 this computer and user only). With Studio open:
 
@@ -349,6 +363,7 @@ set it up for screenshots; files are not offered there);
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
 | `components/BackingPanel.svelte`, `lib/backing.svelte.ts` | the backing track: the overlay, decoding and sending songs, the player's state |
+| `components/BandSetup.svelte`, `components/SongPlan.svelte`, `lib/songmaker.svelte.ts` | the song maker: turning it on and its band's download, the plan on the assistant's screen, making the song |
 | `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
 | `lib/route.ts` | the routing grid's lanes and path, the rows' ends, and the insert into a gap (as src/model/route.c) |
 | `lib/wires.ts`, `lib/floating.ts` | the grid's wires, end marks and joints at any size, drawn from the rows' ends; pop-up lists placed outside clipped boxes |

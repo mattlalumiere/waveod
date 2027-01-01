@@ -13,7 +13,8 @@
   const dot = $derived(!s?.on ? 'off' : s.clients.length ? 'connected' : 'ready');
   const line = $derived(dot === 'off' ? t('ai.svc_off') : dot === 'ready' ? t('ai.svc_ready')
     : t('ai.svc_connected', { name: s!.clients.filter(Boolean).join(', ') || t('ai.svc_an_app') }));
-  const ACTIONS = { catalog: 'ai.svc_did_catalog', preset: 'ai.svc_did_preset', propose: 'ai.svc_did_propose' } as const;
+  const ACTIONS = { catalog: 'ai.svc_did_catalog', preset: 'ai.svc_did_preset', propose: 'ai.svc_did_propose',
+                    propose_song: 'songs.did_propose', propose_loop: 'songs.did_propose_loop' } as const;
   const last = $derived(s?.last
     ? t(ACTIONS[s.last.action as keyof typeof ACTIONS] ?? 'ai.svc_did_catalog',
         { name: s.last.client || t('ai.svc_an_app'), time: new Date(s.last.at * 1000).toLocaleTimeString() })

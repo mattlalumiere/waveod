@@ -639,6 +639,7 @@ export interface Song {
   model: string;
   bytes: number;
   overview: [number, number][];
+  plan: SongPlan | null;      // of a song the band made
 }
 export interface SongWanted { token: string; name: string; size: number }
 export interface SongState {
@@ -653,6 +654,7 @@ export interface SongState {
   access: boolean;            // other programs may call
   wanted: SongWanted | null;  // a file for the window to read (song_import)
   split: SplitJob | null;     // the split under way or last ended
+  make?: MakeJob | null;      // the song being made or last ended (only while the song maker is on)
   notice?: string;            // what a play stopped, in words
 }
 export interface SplitJob {
@@ -691,6 +693,46 @@ export interface SeparatorInfo {
   terms: string;
   models: SeparatorModel[];
   job: SetupJob | null;
+}
+/** what the band plays (studio/waveod_studio/backing/band/plan.py) */
+export interface PlanSection { name: string; energy: 'low' | 'medium' | 'high'; bars: string[] }
+export interface SongPlan {
+  version: number;
+  kind: 'song' | 'loop';      // a loop: one section of 1, 2, 4 or 8 bars that follows itself
+  title: string;
+  style: string;
+  tonic: string;
+  mode: 'major' | 'minor';
+  bpm: number;
+  parts: string[];
+  sections: PlanSection[];
+  order: string[];
+  seed: number;               // the performance: another one is another version
+}
+export interface PlanView { plan: SongPlan; seconds: number; bytes: number }
+export interface AiSong extends PlanView { note: string }
+export interface MakeJob {
+  title: string;
+  kind: 'song' | 'loop';
+  progress: number;           // 0..1
+  part: string;               // being played ('' while it starts or mixes)
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  error: string;
+  id: string;                 // the new song's, once done
+}
+export interface BandInfo {
+  reason: '' | 'platform' | 'macos';   // why it does not run here
+  min_macos: number;
+  installed: boolean;
+  present: boolean;           // it takes disk space
+  free: number;
+  source: string;
+  download: number;           // bytes still to fetch
+  disk: number;
+  accept: string;             // what bandInstall must be given
+  credits: { title: string; author: string; licence: string; url: string }[];
+  job: { step: 'uv' | 'python' | 'packages' | 'check' | 'instruments'; done: number; total: number;
+         state: 'running' | 'done' | 'failed' | 'cancelled'; error: string } | null;
 }
 export interface SongSettings { gain_db?: number; region?: [number, number]; repeat?: boolean }
 export interface PartChange { key: string; out?: boolean; gain_db?: number; solo?: boolean }
@@ -801,10 +843,13 @@ export type AiHow = 'new' | 'pick' | 'replace' | 'add';
 export interface AiServer {
   id: string; name: string; port: number; url: string; running: boolean; locked: boolean; has_key: boolean; models: string[];
 }
+export type AiKind = 'patches' | 'themes' | 'song' | 'loop';
 export interface AiJob {
-  id: number; kind: 'patches' | 'themes'; state: 'running' | 'done' | 'failed' | 'cancelled';
+  id: number; kind: AiKind; state: 'running' | 'done' | 'failed' | 'cancelled';
   stage: 'connecting' | 'loading' | 'reading' | 'writing' | 'waiting' | 'checking';
-  attempt: number; chars: number; seconds: number; error: string; result: AiSounds | AiLooks | null;
+  attempt: number; chars: number; seconds: number; error: string; result: AiSounds | AiLooks | AiSong | null;
   where: 'local' | 'online'; provider: AiProvider; model: string;
 }
+/** what the person's own app offered: four patches, a song or a loop */
+export type AiOffer = (AiSounds | AiSong) & { serial: number };
 export type AiMode = 'new' | 'replace' | 'add';

@@ -65,6 +65,57 @@ To play the guitar yourself, click **Leave out** beside **Guitar**. Here a passa
 It runs on Windows and on macOS (on a Mac with Apple silicon, macOS 14 or newer). To free the space, open
 **Splitting tool** and click **Remove the splitting tool**: your songs and their parts stay.
 
+## Asking for a song or a loop
+
+Studio can make a song for you to play over, or a loop: a few bars that repeat without a gap. You describe it, Studio's AI Assistant writes a plan (key, tempo, chords,
+sections), and Studio's own band plays the plan on recorded instruments. Every part is separate from the start: there
+is nothing to split. This is off until you turn it on.
+
+1. Open the **Ai Assistant** screen and choose **Song** or **Loop** at the top. Tick **Let the assistant make songs and
+   loops**. (**Song maker**, in the backing track's panel, has the same switch.)
+2. Click **Download and install**. The band is a separate download of about 250 MB and takes about 400 MB of disk;
+   the screen shows the exact sizes and who recorded each instrument.
+
+   ![The Ai Assistant screen with Loop chosen, before the band is installed](images/14_song_band.png)
+
+3. If you have not used the assistant before, set it up on the left.
+4. Write what you want, such as *a slow blues in A at 70 bpm*, and click **Plan the song**. An online assistant gets
+   your request; a model on this computer sends nothing. A small local model picks from chord progressions that come
+   with Studio, a large online one writes its own.
+5. Look at the plan. You can change the title, the key, the tempo and which instruments play. Changing the key moves
+   every chord with it.
+
+   ![The plan of a song](images/14_song_plan.png)
+
+6. Click **Make the song**. It is made on this computer, usually in under half a minute, and you can cancel it. Then
+   click **Open it**.
+
+The song is in the list with the others. To play the guitar yourself, click **Leave out** beside **Guitar**.
+**Make another version** plays the same plan again a little differently. **Change its plan**, under the parts of a
+song made this way, brings its plan back.
+
+### Loops
+
+Choose **Loop** and say what you want: *a 4 bar rock drum loop at 120*, *two bars of slow blues in E with bass and
+drums*. A loop has 1, 2, 4 or 8 bars, and one instrument alone is enough. The plan, its changes and **Make the loop** work
+as for a song; you can also change the number of bars.
+
+![The plan of a loop](images/14_loop_plan.png)
+
+The loop joins the songs of the backing track with **Repeat** already on. It is cut exactly to its bars, and the notes
+still ringing at its end carry on over its start, so you do not hear where it begins again. **Save as WAV** writes it to a
+file for a looper or a music program, as you have the parts set at that moment.
+
+### What the band can do
+
+The band knows eight styles: slow rock, rock, slow blues, shuffle blues, jump blues, latin rock, folk and a 6/8 ballad.
+It plays accompaniment only: no singing, and no copy of a known song. It runs on Windows and on macOS.
+
+If a song has piano and you share a recording of it, say whose piano it is: *Salamander Grand Piano by Alexander Holm,
+CC BY 3.0*. The other instruments ask for no credit.
+
+To free the space, open **Song maker** and click **Remove the band**: the songs and loops it made stay.
+
 ## Your songs
 
 Studio keeps its own copy of each song, about 10 MB a minute, more with parts. The bin beside a song deletes that

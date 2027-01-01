@@ -11,6 +11,7 @@ and revision the screen showed.
 
 An engine is an entry of separate.json with a lock per computer and a way for worker.py to run it, so another one
 (for Apple silicon, say: research R9) is added without touching the rest."""
+import contextlib
 import hashlib
 import json
 import os
@@ -58,9 +59,18 @@ def _macos():
         return 0
 
 
-class Addon:
-    def __init__(self, root, engine=ENGINE):
+class Runtime:
+    """a Python of its own with the pinned packages of one engine, in a folder of its own. Both add-ons are one: the
+    splitting tool (Addon) and the band (band_setup.py)"""
+    check = ''                      # what has to run in it once installed
+
+    def __init__(self, root, engine):
         self.root, self.engine = root, engine
+
+    @staticmethod
+    def data():
+        """what is pinned: uv, python and engines, as in separate.json"""
+        raise NotImplementedError
 
     def path(self, *names):
         return os.path.join(self.root, *names)
@@ -69,7 +79,7 @@ class Addon:
     def target(self):
         """(computer, its entry of the engine) or (None, None)"""
         key = computer()
-        entry = manifest()['engines'][self.engine]['platforms'].get(key) if key else None
+        entry = self.data()['engines'][self.engine]['platforms'].get(key) if key else None
         return (key, entry) if entry else (None, None)
 
     def unsupported(self):
@@ -105,64 +115,18 @@ class Addon:
         except (OSError, ValueError, KeyError, TypeError):
             return False
 
-    def model(self, model_id):
-        for m in manifest()['models']:
-            if m['id'] == model_id:
-                return m
-        raise SetupError('model', str(model_id)[:40])
-
-    def model_file(self, model_id):
-        return self.path('models', self.model(model_id)['file']['name'])
-
-    def installed(self):
-        """the ids of the models that can split now, the preferred first"""
-        if not self.runtime():
-            return []
-        return [m['id'] for m in manifest()['models']
-                if os.path.isfile(self.model_file(m['id']))
-                and os.path.getsize(self.model_file(m['id'])) == m['file']['size']]
-
-    @staticmethod
-    def accept_token(m):
-        """what an install must be given: the model and revision whose terms were shown"""
-        return '%s@%s' % (m['id'], m['revision'])
-
-    def info(self):
-        key, entry = self.target()
+    def free(self):
+        """bytes free on the disk that holds the add-on, or will"""
         at = self.root
         while not os.path.isdir(at) and os.path.dirname(at) != at:
             at = os.path.dirname(at)
-        have, runtime = self.installed(), self.runtime()
-        models = []
-        for m in manifest()['models']:
-            download = m['file']['size'] + (0 if runtime or not entry else entry['download'])
-            disk = m['file']['size'] + (0 if runtime or not entry else entry['disk'])
-            models.append(dict(id=m['id'], parts=m['parts'], size=m['file']['size'], revision=m['revision'],
-                               publisher='https://huggingface.co/' + m['repo'], download=download, disk=disk,
-                               accept=self.accept_token(m), installed=m['id'] in have))
-        return dict(reason=self.unsupported(), engine=manifest()['engines'][self.engine]['name'], runtime=runtime,
-                    present=os.path.isdir(self.root), free=shutil.disk_usage(at).free,
-                    min_macos=entry['min_macos'] if entry else 0, terms=manifest()['notice'], models=models)
+        return shutil.disk_usage(at).free
 
-    # ------------------------------------------------------------------ installing
-    def install(self, model_id, accept, step, progress, cancelled):
-        """the runtime when it is missing, then the model's file. step(name), progress(done, total) (0: unknown)"""
-        m = self.model(model_id)
-        if accept != self.accept_token(m):
-            raise SetupError('accept')
-        reason = self.unsupported()
-        if reason:
-            raise SetupError(reason)
-        os.makedirs(self.root, exist_ok=True)
-        need = m['file']['size'] if self.runtime() else m['file']['size'] + self.target()[1]['disk'] + MARGIN
-        if shutil.disk_usage(self.root).free < need:
-            raise SetupError('disk', '%.1f GB' % (need / 1e9))
+    @contextlib.contextmanager
+    def _told(self):
+        """what goes wrong while installing, as a SetupError"""
         try:
-            if not self.runtime():
-                self._install_runtime(step, progress, cancelled)
-            step('model')
-            self._fetch('https://huggingface.co/%s/resolve/%s/%s' % (m['repo'], m['revision'], m['file']['name']),
-                        self.model_file(model_id), m['file'], progress, cancelled)
+            yield
         except LM.Cancelled:
             raise
         except LM.LocalError as e:                  # from the shared download code
@@ -170,6 +134,7 @@ class Addon:
         except OSError as e:
             raise SetupError('install', str(e)[:300]) from None
 
+    # ------------------------------------------------------------------ installing
     def _fetch(self, url, path, f, progress, cancelled):
         done = [0]
 
@@ -182,7 +147,7 @@ class Addon:
 
     def _install_runtime(self, step, progress, cancelled):
         key, entry = self.target()
-        data = manifest()
+        data = self.data()
         step('uv')
         asset = data['uv']['assets'][key]
         archive = self.path('downloads', 'uv.zip' if asset['url'].endswith('.zip') else 'uv.tar.gz')
@@ -201,7 +166,7 @@ class Addon:
         self._run([uv, 'pip', 'sync', '--python', self.python(), '--require-hashes', '--only-binary', ':all:',
                    '--default-index', INDEX, self._lock()], cancelled)
         step('check')
-        self._run([self.python(), '-I', '-c', 'import torch, demucs.apply, demucs.hf'], cancelled)
+        self._run([self.python(), '-I', '-c', self.check], cancelled)
         with open(self.path('installed.json'), 'w', encoding='utf-8') as f:
             json.dump({self.engine: self._lock_id()}, f)
         for name in ('cache', 'downloads'):         # only needed while installing
@@ -245,6 +210,73 @@ class Addon:
             os.remove(self.root)
         elif os.path.isdir(self.root):
             shutil.rmtree(self.root)
+
+
+class Addon(Runtime):
+    """the splitting tool: the runtime and the models"""
+    check = 'import torch, demucs.apply, demucs.hf'
+
+    def __init__(self, root, engine=ENGINE):
+        super().__init__(root, engine)
+
+    @staticmethod
+    def data():
+        return manifest()
+
+    def model(self, model_id):
+        for m in manifest()['models']:
+            if m['id'] == model_id:
+                return m
+        raise SetupError('model', str(model_id)[:40])
+
+    def model_file(self, model_id):
+        return self.path('models', self.model(model_id)['file']['name'])
+
+    def installed(self):
+        """the ids of the models that can split now, the preferred first"""
+        if not self.runtime():
+            return []
+        return [m['id'] for m in manifest()['models']
+                if os.path.isfile(self.model_file(m['id']))
+                and os.path.getsize(self.model_file(m['id'])) == m['file']['size']]
+
+    @staticmethod
+    def accept_token(m):
+        """what an install must be given: the model and revision whose terms were shown"""
+        return '%s@%s' % (m['id'], m['revision'])
+
+    def info(self):
+        key, entry = self.target()
+        have, runtime = self.installed(), self.runtime()
+        models = []
+        for m in manifest()['models']:
+            download = m['file']['size'] + (0 if runtime or not entry else entry['download'])
+            disk = m['file']['size'] + (0 if runtime or not entry else entry['disk'])
+            models.append(dict(id=m['id'], parts=m['parts'], size=m['file']['size'], revision=m['revision'],
+                               publisher='https://huggingface.co/' + m['repo'], download=download, disk=disk,
+                               accept=self.accept_token(m), installed=m['id'] in have))
+        return dict(reason=self.unsupported(), engine=manifest()['engines'][self.engine]['name'], runtime=runtime,
+                    present=os.path.isdir(self.root), free=self.free(),
+                    min_macos=entry['min_macos'] if entry else 0, terms=manifest()['notice'], models=models)
+
+    def install(self, model_id, accept, step, progress, cancelled):
+        """the runtime when it is missing, then the model's file. step(name), progress(done, total) (0: unknown)"""
+        m = self.model(model_id)
+        if accept != self.accept_token(m):
+            raise SetupError('accept')
+        reason = self.unsupported()
+        if reason:
+            raise SetupError(reason)
+        os.makedirs(self.root, exist_ok=True)
+        need = m['file']['size'] if self.runtime() else m['file']['size'] + self.target()[1]['disk'] + MARGIN
+        if shutil.disk_usage(self.root).free < need:
+            raise SetupError('disk', '%.1f GB' % (need / 1e9))
+        with self._told():
+            if not self.runtime():
+                self._install_runtime(step, progress, cancelled)
+            step('model')
+            self._fetch('https://huggingface.co/%s/resolve/%s/%s' % (m['repo'], m['revision'], m['file']['name']),
+                        self.model_file(model_id), m['file'], progress, cancelled)
 
 
 def _sha256(path):

@@ -66,6 +66,58 @@ marcado e repetindo:
 Funciona no Windows e no macOS (em um Mac com Apple silicon, macOS 14 ou mais novo). Para liberar o espaço, abra
 **Ferramenta de separação** e clique em **Remover a ferramenta de separação**: suas músicas e as partes ficam.
 
+## Pedir uma música ou um loop
+
+O Studio pode fazer uma música para você tocar por cima, ou um loop: alguns compassos que se repetem sem pausa. Você
+descreve o que quer, o assistente de IA do Studio escreve um
+plano (tom, andamento, acordes, seções) e a banda do próprio Studio toca o plano com instrumentos gravados. Cada parte
+já nasce separada: não há nada para separar depois. Isto fica desligado até você ligar.
+
+1. Abra a tela **Assistente Ai** e escolha **Música** ou **Loop** no alto. Marque **Deixar o assistente fazer músicas
+   e loops**. (O **Criador de músicas**, no painel da faixa de acompanhamento, tem a mesma opção.)
+2. Clique em **Baixar e instalar**. A banda é baixada à parte, cerca de 250 MB, e ocupa cerca de 400 MB em disco; a
+   tela mostra os tamanhos exatos e quem gravou cada instrumento.
+
+   ![A tela do assistente com Loop escolhido, antes de instalar a banda](../images/14_song_band.png)
+
+3. Se você ainda não usou o assistente, configure-o à esquerda.
+4. Escreva o que quer, como *um blues lento em lá a 70 bpm*, e clique em **Planejar a música**. Um assistente online
+   recebe o seu pedido; um modelo neste computador não envia nada. Um modelo local pequeno escolhe entre sequências de
+   acordes que vêm com o Studio; um modelo online grande escreve as suas.
+5. Confira o plano. Dá para mudar o título, o tom, o andamento e quais instrumentos tocam. Mudar o tom leva todos os
+   acordes junto.
+
+   ![O plano de uma música](../images/14_song_plan.png)
+
+6. Clique em **Fazer a música**. Ela é feita neste computador, em geral em menos de meio minuto, e dá para cancelar.
+   Depois clique em **Abrir**.
+
+A música fica na lista com as outras. Para tocar a guitarra você mesmo, clique em **Tirar** ao lado de **Guitarra**.
+**Fazer outra versão** toca o mesmo plano de novo, um pouco diferente. **Mudar o plano**, abaixo das partes de uma
+música feita assim, traz o plano de volta.
+
+### Loops
+
+Escolha **Loop** e diga o que quer: *um loop de bateria de rock de 4 compassos a 120*, *dois compassos de blues lento em
+mi com baixo e bateria*. Um loop tem 1, 2, 4 ou 8 compassos, e um só instrumento basta. O plano, as mudanças e **Fazer o
+loop** funcionam como numa música; dá para mudar também o número de compassos.
+
+![O plano de um loop](../images/14_loop_plan.png)
+
+O loop entra nas músicas da faixa de acompanhamento já com **Repetir** ligado. Ele é cortado exatamente nos compassos, e
+as notas que ainda soam no fim continuam por cima do começo, então não se ouve onde ele recomeça. **Salvar como WAV** grava
+um arquivo para um looper ou um programa de música, com as partes como estão naquele momento.
+
+### O que a banda sabe fazer
+
+A banda conhece oito estilos: rock lento, rock, blues lento, blues shuffle, jump blues, rock latino, folk e uma balada
+em 6/8. Ela só acompanha: não canta nem copia uma música conhecida. Funciona no Windows e no macOS.
+
+Se a música tem piano e você publicar uma gravação dela, diga de quem é o piano: *Salamander Grand Piano, de Alexander
+Holm, CC BY 3.0*. Os outros instrumentos não pedem crédito.
+
+Para liberar o espaço, abra **Criador de músicas** e clique em **Remover a banda**: as músicas e os loops que ela fez ficam.
+
 ## Suas músicas
 
 O Studio guarda uma cópia própria de cada música, cerca de 10 MB por minuto, mais quando há partes. A lixeira ao

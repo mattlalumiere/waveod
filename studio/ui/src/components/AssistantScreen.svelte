@@ -8,14 +8,17 @@
   import { untrack } from 'svelte';
   import AssistantService from './AssistantService.svelte';
   import LocalModel from './LocalModel.svelte';
+  import BandSetup from './BandSetup.svelte';
   import AssistantProgress from './AssistantProgress.svelte';
+  import SongPlan from './SongPlan.svelte';
   import { assistant, PROVIDER_NAMES } from '../lib/assistant.svelte';
   import { t } from '../lib/i18n.svelte';
   import { meters } from '../lib/meters.svelte';
+  import { KINDS, maker } from '../lib/songmaker.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
   import type { AiHow, AiProvider, AiWay } from '../lib/types';
 
-  $effect(() => { untrack(() => void assistant.enter()); });
+  $effect(() => { untrack(() => { void assistant.enter(); void maker.load(); }); });
 
   const account = $derived(assistant.account);
   const current = $derived(studio.rig ? presetLabel(studio.rig.index) : '');
@@ -33,13 +36,22 @@
     : assistant.way === 'local' ? t('ai.runs_local', { model: modelName(assistant.model) })
     : t('ai.runs_online', { name: nameOf(assistant.provider), model: modelName(assistant.model) }));
   let key = $state('');
+  /** the texts of what is being asked for */
+  const TEXTS = {
+    patches: { sub: 'ai.sub', ask: 'ai.ask', make: 'ai.make', runs: 'ai.runs_app', prompt: 'ai.app_prompt' },
+    song: { sub: 'songs.sub', ask: 'songs.ask', make: 'songs.make_plan', runs: 'songs.runs_app', prompt: 'songs.app_prompt' },
+    loop: { sub: 'songs.sub_loop', ask: 'songs.ask_loop', make: 'songs.make_plan_loop', runs: 'songs.runs_app_loop', prompt: 'songs.app_prompt_loop' },
+  } as const;
+  const texts = $derived(TEXTS[maker.kind]);
+  const ask = $derived(t(texts.ask));
+  const off = $derived(!!maker.planning && !maker.on);
   const BANKS = Array.from({ length: 60 }, (_, i) => i);
   const places = $derived((assistant.result?.options ?? []).map((_, i) => assistant.target(i)));
 
   /** the request as the person's own app should get it: Studio cannot send it there, so it is copied */
   async function copy() {
     try {
-      await navigator.clipboard.writeText(t('ai.app_prompt', { request: assistant.request.trim() }));
+      await navigator.clipboard.writeText(t(texts.prompt, { request: assistant.request.trim() }));
       studio.say(t('ai.app_copied'));
     } catch {
       assistant.problem = t('ai.app_copy_failed');
@@ -124,27 +136,39 @@
   <div class="main">
     <header>
       <h1>{t('tab.assistant')}</h1>
-      <span class="sub">{t('ai.sub')}</span>
+      <span class="sub">{t(texts.sub)}</span>
     </header>
-    {#if assistant.way === 'app'}
-      <p class="runs">{t('ai.runs_app')}</p>
+    <div class="kinds" role="radiogroup" aria-label={t('songs.kind')}>
+      {#each KINDS as k (k)}
+        <button role="radio" aria-checked={maker.kind === k} disabled={assistant.busy} onclick={() => (maker.kind = k)}>{t(`songs.kind_${k}`)}</button>
+      {/each}
+      {#if maker.planning && maker.ready}<button class="link" onclick={() => maker.openPage()}>{t('songs.title')}…</button>{/if}
+    </div>
+    {#if maker.planning && !maker.ready}<BandSetup here />{/if}
+    {#if off}
+      <!-- nothing is asked before it is turned on -->
+    {:else if assistant.way === 'app'}
+      <p class="runs">{t(texts.runs)}</p>
       {#if !assistant.status?.app}<p class="runs">{t('ai.app_enable_first')}</p>{/if}
       <div class="ask">
-        <textarea rows="2" maxlength="2000" placeholder={t('ai.ask')} aria-label={t('ai.ask')}
+        <textarea rows="2" maxlength="2000" placeholder={ask} aria-label={ask}
                   bind:value={assistant.request}></textarea>
         <button class="primary" disabled={!assistant.request.trim()} onclick={copy}>{t('ai.app_copy')}</button>
       </div>
-      <p>{t('ai.app_paste')}</p>
+      <p>{t('ai.app_paste')}{#if maker.planning}&nbsp;{t('songs.app_restart')}{/if}</p>
     {:else}
       <p class="runs">{runs}</p>
       <div class="ask">
-        <textarea rows="2" maxlength="2000" placeholder={t('ai.ask')} aria-label={t('ai.ask')}
+        <textarea rows="2" maxlength="2000" placeholder={ask} aria-label={ask}
                   bind:value={assistant.request}></textarea>
         <button class="primary" disabled={assistant.busy || !assistant.model || !assistant.request.trim()}
-                onclick={() => assistant.make()}>{t('ai.make')}</button>
+                onclick={() => (maker.planning ? maker.plan() : assistant.make())}>{t(texts.make)}</button>
       </div>
     {/if}
-    <AssistantProgress kind="patches" />
+    {#if !off}<AssistantProgress kind={maker.kind} />{/if}
+    {#if maker.planning && maker.on}
+      <SongPlan />
+    {/if}
     {#if assistant.trying}
       <div class="trying" role="status">
         <span>{t('ai.trying', { name: assistant.trying.name, label: presetLabel(assistant.trying.index) })}
@@ -154,7 +178,7 @@
         <button class="primary" onclick={() => assistant.save()}>{t(assistant.occupant(assistant.trying.index) === null ? 'ai.save' : 'ai.overwrite', { label: presetLabel(assistant.trying.index) })}</button>
       </div>
     {/if}
-    {#if assistant.result}
+    {#if assistant.result && !maker.planning}
       {#if madeLine}<h3>{madeLine}</h3>{/if}
       {#if assistant.result.note}<p class="note">{assistant.result.note}</p>{/if}
       {#if assistant.result.options.length > 1}
@@ -231,6 +255,10 @@
   h3 { margin: 0; font: 600 15px var(--f-display); }
   .sub { font-size: 14px; color: var(--quiet); }
   .runs { color: var(--second); }
+  .kinds { display: flex; gap: 6px; }
+  .kinds { flex-wrap: wrap; align-items: center; }
+  .kinds button:not(.link) { min-height: 32px; padding: 0 16px; border-radius: 16px; background: var(--surface); font: 600 14px/1 var(--f-display); }
+  .kinds button[aria-checked='true'] { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ways { display: flex; flex-direction: column; gap: 6px; }
   .ways button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface); text-align: left; }
   .ways button[aria-checked='true'] { outline: 2px solid var(--accent); outline-offset: -2px; }
