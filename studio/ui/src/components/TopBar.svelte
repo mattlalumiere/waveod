@@ -39,7 +39,7 @@
   </div>
   <nav aria-label={t('top.screens')}>
     {#each TABS as tab (tab.id)}
-      <button class={{ current: tab.id === studio.screen }} disabled={!tab.ready || !studio.everConnected}
+      <button class={{ current: tab.id === studio.screen }} disabled={!tab.ready}
               aria-current={tab.id === studio.screen ? 'page' : undefined}
               onclick={() => tab.ready && studio.show(tab.id as Screen)}
               title={tab.ready ? '' : t('top.classic')}>{t(tab.label)}</button>

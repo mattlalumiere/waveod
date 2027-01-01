@@ -344,7 +344,7 @@ set it up for screenshots; files are not offered there);
 | `components/IrsScreen.svelte`, `lib/irs.svelte.ts`, `lib/irmath.ts` | the IRs tab (user IR slots) |
 | `components/GlobalScreen.svelte`, `EqPanel.svelte`, `lib/globals.svelte.ts`, `lib/globalset.ts` | the GLOBAL tab (settings and global EQ) |
 | `components/FirmwareSheet.svelte` | the firmware update (from the pedal screen or the waiting screen) |
-| `components/ConnectScreen.svelte` | waiting for the pedal (before it connects, and over the screens when it goes away) |
+| `components/ConnectScreen.svelte` | waiting for the pedal (before it connects, and over the screens when it goes away; not Ai Assistant and Themes, which work without one) |
 | `components/Dialog.svelte` | the app's questions and the progress of backup / restore |
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |

@@ -472,6 +472,7 @@
   "studio.connect.updating_lead": "No apagues el pedal ni desconectes el cable. Cuando termine, se reinicia y el Studio se conecta solo.",
   "studio.connect.attempt": "intento {n}",
   "studio.connect.retry": "Intentar ahora",
+  "studio.connect.without": "{assistant} y {themes} funcionan sin el pedal.",
   "studio.grid.turn_off": "Apagar el bloque (doble clic)",
   "studio.grid.scene_mark_switch": "Cambia entre escenas: encendido en unas, apagado en otras (C1 a C4, iluminado = encendido)",
   "studio.grid.scene_mark_values": "Cambia entre escenas: valores de parámetros (C1 a C4, iluminado = encendido)",

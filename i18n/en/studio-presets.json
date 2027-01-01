@@ -472,6 +472,7 @@
   "studio.connect.updating_lead": "Do not switch the pedal off or unplug the cable. When it finishes, it restarts and the Studio connects by itself.",
   "studio.connect.attempt": "attempt {n}",
   "studio.connect.retry": "Try now",
+  "studio.connect.without": "You can use {assistant} and {themes} without the pedal.",
   "studio.grid.turn_off": "Turn the block off (double click)",
   "studio.grid.scene_mark_switch": "Changes between scenes: on in some, off in others (C1 to C4, lit = on)",
   "studio.grid.scene_mark_values": "Changes between scenes: parameter values (C1 to C4, lit = on)",

@@ -1,7 +1,8 @@
 <!--
   Waiting for the pedal: what is missing in words a player acts on (switch it on, plug the cable, close the other
   program, update the firmware), and the Studio keeps looking by itself; nobody has to close and open the app.
-  Full window before the first connection; over the dimmed screens when the pedal goes away later.
+  In the place of a screen that needs the pedal before the first connection; over it, dimmed, when the pedal goes
+  away later. The screens that need none (store.svelte.ts, needsPedal), the tabs and the bottom bar stay in use.
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -92,6 +93,9 @@
       <p class="lead">{s?.message}</p>
     {/if}
 
+    {#if !loading && phase !== 'updating'}
+      <p class="free">{t('connect.without', { assistant: t('tab.assistant'), themes: t('tab.themes') })}</p>
+    {/if}
     {#if !loading && phase !== 'failed' && phase !== 'updating'}
       <div class="foot">
         <span class="mono">
@@ -106,7 +110,7 @@
 <style>
   .wait { flex: 1; display: grid; place-items: center; padding: 24px; min-height: 0; overflow-y: auto; }
   .wait.overlay {
-    position: fixed; inset: 52px 0 0; z-index: 55; background: var(--veil-strong); backdrop-filter: blur(3px);
+    position: fixed; inset: 52px 0 32px; z-index: 54; background: var(--veil-strong); backdrop-filter: blur(3px);
     animation: fade 0.25s;
   }
   .card { width: min(560px, 100%); text-align: center; }
@@ -129,6 +133,7 @@
   @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
   h1 { margin: 0 0 12px; font: 600 34px/1.15 var(--f-display); color: var(--primary); }
   .lead { margin: 0 auto 20px; max-width: 470px; color: var(--second); font-size: 15px; line-height: 1.5; }
+  .free { margin: 0 auto 20px; max-width: 470px; color: var(--quiet); font-size: 14px; line-height: 1.45; }
   .steps { list-style: none; counter-reset: s; margin: 0 auto 24px; padding: 0; max-width: 460px; text-align: left; }
   .steps li {
     counter-increment: s; position: relative; padding: 12px 0 12px 36px; border-top: 1px solid var(--surface);

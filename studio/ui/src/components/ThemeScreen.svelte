@@ -19,6 +19,8 @@
     untrack(() => { void themes.enter(); void assistant.load(); });
     return () => untrack(() => void themes.leave());
   });
+  // the pedal's themes: read when there is one, and again when one comes with this screen open
+  $effect(() => { if (studio.loaded) untrack(() => void themes.readPedal()); });
 
   const theme = $derived(themes.theme);
   const palettes = $derived(themes.palettes);
@@ -163,7 +165,9 @@
       </div>
 
       <h2>{t('theme.on_pedal')}</h2>
-      {#if pedal && !pedal.supported}
+      {#if !studio.online}
+        <p>{t('theme.need_pedal')}</p>
+      {:else if pedal && !pedal.supported}
         <p>{t('theme.needs_firmware')}</p>
       {:else if pedal}
         <button class={themes.trying ? 'quiet' : 'primary'} onclick={() => (themes.trying ? themes.stopTrying() : themes.tryOnPedal().then(() => { if (themes.trying) screen = 'pedal'; }))}>
