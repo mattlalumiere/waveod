@@ -170,9 +170,9 @@ def main():
     check(raises(api.vault_restore, 'nothing') is not None, 'an unknown one neither')
     cab, amp = p.irs[1], p.captures[24]
     check(raises(api.ir_delete, 1) is not None and p.irs[1] == cab, 'an older firmware deletes no IR')
-    p.protocol = 32
-    api._info = dict(protocol=32)
-    check(api.memory()['can_free'], 'protocol 32: IRs and captures can be freed')
+    p.protocol = 34
+    api._info = dict(protocol=34)
+    check(api.memory()['can_free'], 'protocol 34: IRs and captures can be freed')
     vault.root = lambda: block
     check(isinstance(raises(api.ir_delete, 1), vault.VaultError) and p.irs[1] == cab, 'no copy, no delete of an IR')
     vault.root = lambda: folder

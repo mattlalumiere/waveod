@@ -36,7 +36,7 @@ int main(int argc, char **argv)
             return route_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--looper") == 0) {     /* the looper's tests alone */
             test_looper();
-            test_practice();
+            test_samples();
             printf("%d checks, %d failed\n", test_checks, test_failures);
             return test_failures ? 1 : 0;
         }
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
     test_setting_restore();
     test_theme();
     test_looper();
-    test_practice();
+    test_samples();
     test_route_insert();
     test_lanes();
     test_level_view();
@@ -83,6 +83,16 @@ int main(int argc, char **argv)
     test_capture();
     test_spectrum();
     test_synth();
+    test_poly_read();
+    test_status();
+    test_studio_comp();
+    test_gate_sc();
+    test_wvui();
+    test_editor_image();
+    test_spatial_reverb();
+    test_graphic_eq();
+    test_pattern_tremolo();
+    test_delay_echoes();
     test_io_volume();
     test_eq_profile();
     if (fw) {
