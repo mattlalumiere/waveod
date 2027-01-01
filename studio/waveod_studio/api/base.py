@@ -19,3 +19,11 @@ class Host:
     def _ask_path(self, save, types, kind, name='', many=False):
         """a file dialog; the path (many: the paths) or None"""
         raise NotImplementedError
+
+    def _editors_dir(self):
+        """the folder of the blocks' own editors kept on this computer (editors.py)"""
+        raise NotImplementedError
+
+    def _editors_run(self):
+        """whether an editor that came in an effect package runs on this system"""
+        raise NotImplementedError

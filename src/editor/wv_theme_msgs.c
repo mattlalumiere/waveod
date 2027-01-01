@@ -1,6 +1,6 @@
 /* Author: Matt Lalumiere */
 /*
- * Group 0xF of the editor protocol, protocol 32: the custom themes of waveod Studio (fw/wv_theme.h: the pedal keeps,
+ * Group 0xF of the editor protocol, protocol 34: the custom themes of waveod Studio (fw/wv_theme.h: the pedal keeps,
  * shows and lists them, it makes none) and emptying a user IR or Clone slot. Requests and answers as in
  * editor/wv_msgs.c.
  *

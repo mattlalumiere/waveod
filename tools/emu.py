@@ -33,7 +33,7 @@ import zlib
 from unicorn import Uc, UcError, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_READ, \
     UC_ERR_INSN_INVALID, UC_ERR_EXCEPTION
 from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, \
-    UC_ARM_REG_R2, UC_ARM_REG_C1_C0_2, UC_ARM_REG_FPEXC, UC_CPU_ARM_MAX
+    UC_ARM_REG_R2, UC_ARM_REG_C1_C0_2, UC_ARM_REG_FPEXC, UC_ARM_REG_CPSR, UC_CPU_ARM_MAX
 from unicorn import arm_const
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,6 +82,7 @@ BOOT_CLOCKS = {
     0x402f0040: 0x00000f31, 0x402f0044: 0x00652922, 0x402f0048: 0x00010920, 0x402f004c: 0x50210a08,
 }
 BKPT_TRAP = 0xbe5c                          # BKPT #0x5C: a system instruction, emulated (Board.system_trap)
+FLAGS = 0xf8000000                          # N Z C V Q of the APSR
 
 
 def code_ranges(elf):
@@ -114,6 +115,7 @@ CLOCK_PLLS = (0x400d8000, 0x400d8010, 0x400d8020, 0x400d8030, 0x400d8070, 0x400d
 FLEXSPI_PLAIN = tuple(0x402a8000 + o for o in (0x04, 0x08, 0x0c, 0x60, 0x70, 0x80, 0x94, 0xc0))
 ANA1_CAL = 0x5A0 << 20 | 0x4A0 << 8 | 105
 WARM_KEPT = (0x400d4100, 0x400d4104, 0x400d4108, 0x400d410c, 0x400a4000, SRC_SRSR)   # SNVS LPGPR0-3, request word
+WARM_RAM = ((0x2027ffc0, 0x40), (0x81fff000, 0x40))    # ... and the crash record's copies in RAM (board/qme200/safety.c)
 # footswitch LEDs: (red, green, blue) virtual pins of the shift register outputs (board/qme200/leds.c), active low
 LED_PINS = {'A': (0x09, 0x0a, 0x0b), 'B': (0x0e, 0x0d, 0x0c), 'C': (0x03, 0x02, 0x01), 'D': (0x04, 0x05, 0x06),
             'BANK-': (0x11, 0x12, 0x13), 'BANK+': (0x16, 0x15, 0x14), 'EXP': (0x1d, 0x1c, None)}
@@ -482,10 +484,16 @@ class Board:
             self.primask = 1 if hw1 == 0xb672 else 0
             uc.reg_write(UC_ARM_REG_PC, (address + 2) | 1)
             return
-        if hw1 == 0xf3ef:                       # MRS Rd, sysreg: MSP, IPSR, PRIMASK; the others read 0
+        if hw1 == 0xf3ef:                       # MRS Rd, sysreg: MSP, IPSR, PRIMASK, the flags; the others read 0
             sysm = hw2 & 0xff
             v = uc.reg_read(UC_ARM_REG_SP) if sysm == 8 else self.ipsr if sysm == 5 else self.primask if sysm == 16 else 0
+            if sysm < 4:                        # APSR, IAPSR, EAPSR, XPSR: the compiler saves the flags across a compare
+                v = uc.reg_read(UC_ARM_REG_CPSR) & FLAGS | (self.ipsr if sysm & 1 else 0)
             uc.reg_write(getattr(arm_const, 'UC_ARM_REG_R%d' % ((hw2 >> 8) & 0xf)), v)
+        elif (hw2 & 0xff) < 4:                  # MSR APSR_nzcvq, Rn (and the other views of it): the flags back
+            if hw2 & 0x0800:
+                v = uc.reg_read(getattr(arm_const, 'UC_ARM_REG_R%d' % (hw1 & 0xf)))
+                uc.reg_write(UC_ARM_REG_CPSR, uc.reg_read(UC_ARM_REG_CPSR) & ~FLAGS | v & FLAGS)
         elif (hw2 & 0xff) == 8:                 # MSR MSP, Rn
             uc.reg_write(UC_ARM_REG_SP, uc.reg_read(getattr(arm_const, 'UC_ARM_REG_R%d' % (hw1 & 0xf))))
         elif (hw2 & 0xff) == 16:                # MSR PRIMASK, Rn
@@ -964,12 +972,15 @@ def png(path, rgb, w=480, h=272):
 
 def warm_reset(b, fw, elf, boot_ms):
     """the chip restarted (AIRCR or RTWDOG): the firmware boots again on the same flash; the SNVS general
-    purpose registers, the bootloader's request word and the reset status survive"""
+    purpose registers, the bootloader's request word, the reset status and the record's copies in RAM survive"""
     print('reset: %s at %.0f ms' % (b.reset_req, b.emu_ms))
     areas = [(lo, bytes(b.uc.mem_read(FLASH + lo, hi - lo))) for lo, hi in WRITE_AREAS]
     kept = {a: b.regs[a] for a in WARM_KEPT if a in b.regs}
     log = b.flash_log
+    ram = [(at, bytes(b.uc.mem_read(at, n))) for at, n in WARM_RAM]
     nb = Board(fw, elf)
+    for at, data in ram:
+        nb.uc.mem_write(at, data)
     for lo, data in areas:
         nb.uc.mem_write(FLASH + lo, data)
     nb.regs.update(kept)

@@ -11,6 +11,26 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   asks for the update instead of installing it, and a preset that uses it, opened and saved there, loses the values
   past the 15th. See [Effect blocks](docs/blocks.md#more-than-15-parameters).
 
+- waveod Studio, Effects: `Install modules…` also opens effect packages (`.wvfx`), one file with an effect and, when it
+  has one, its editor for the Studio, which is kept on this computer and goes away when the effect is removed. The
+  effect's page says who made it and which release it is. An effect that would take the place of another author's, or of
+  a later release, is installed only if you tick `Install anyway`. The `.elf` files install as before. See
+  [Effect packages](docs/wvfx_package.md).
+
+- An effect module can bring its own screen for the pedal, opened from a button on the edit screen, as some of waveod's
+  effects have. waveod Studio shows the same screen when the effect came in a `.wvfx`; if the effect also has an editor
+  made for the Studio, a **Studio / Pedal** switch chooses. An older firmware plays such an effect with its knobs, and
+  the Studio says so before installing it. If a screen stops the pedal, it starts again on the same preset, says whose
+  screen failed and turns that screen off. See [A module with its own editor](docs/blocks.md#a-module-with-its-own-editor).
+
+- waveod Studio, preset packs (`.wvpack`): an effect that came in an effect package takes its editor along. Whoever
+  imports the pack gets it with the effect, or with `Keep its editor here` when the pedal has the effect already. An
+  installed effect of another author with the same id is now named, instead of being called another version. Earlier
+  versions of the Studio open these packs too, without the editors. See [Preset packs](docs/preset_pack.md).
+
+- Fix: importing a preset pack with `Use the pack's version` ticked installed the effect and then stopped with an error,
+  without storing the preset.
+
 - waveod Studio, Effects: a module on the pedal made for a newer version of the module format no longer hides the
   others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
   removed.
