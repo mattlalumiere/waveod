@@ -80,6 +80,16 @@ int main(int argc, char **argv)
     test_capture();
     test_spectrum();
     test_synth();
+    test_poly_read();
+    test_status();
+    test_studio_comp();
+    test_gate_sc();
+    test_wvui();
+    test_editor_image();
+    test_spatial_reverb();
+    test_graphic_eq();
+    test_pattern_tremolo();
+    test_delay_echoes();
     test_io_volume();
     test_eq_profile();
     if (fw) {

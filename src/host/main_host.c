@@ -34,6 +34,8 @@
  *                samples beyond the buffers' LAT_BUFFERS (the latency test)
  *   wait:MS      let time pass
  *   mem          print the UI heap's use (on the PC pointers are twice the pedal's: an upper bound for it)
+ *   status:HEX   bytes that stand for the status of the block an editor shows (the simulator runs no module, so
+ *                no block of the library gives its own: sdk/wvfx.h); status: alone takes them away
  *   shot:NAME    save the screen as DIR/NAME.png
  *   wav=PATH[|DB]  a WAV file on the guitar input from now on (its first channel; DB: gain), at the level USB
  *                playback channel 3 (re-amping) brings into the chain at full scale
@@ -65,6 +67,7 @@
 #include "platform/controls.h"
 #include "platform/safety.h"
 #include "ui/ui.h"
+#include "ui/block_ui.h"
 #include "model/control.h"
 #include "ui/footswitch.h"
 #include "ui/ui_internal.h"
@@ -353,6 +356,17 @@ static void command(const char *cmd, const char *out_dir)
         lv_mem_monitor(&mon);
         printf("ui heap: %u of %u bytes used, %u at most so far, largest free %u\n", (unsigned)(mon.total_size - mon.free_size),
                (unsigned)mon.total_size, (unsigned)mon.max_used, (unsigned)mon.free_biggest_size);
+    } else if (strcmp(a, "status") == 0) {      /* what a block's editor is given as its block's status */
+        uint8_t bytes[128];
+        int n = 0;
+        const char *hex = strchr(cmd, ':');     /* (not b: a status is longer than a command's other arguments) */
+        for (const char *h = hex ? hex + 1 : b; h[0] && h[1] && n < (int)sizeof bytes; h += 2) {
+            unsigned v = 0;
+            sscanf(h, "%2x", &v);
+            bytes[n++] = (uint8_t)v;
+        }
+        block_ui_fake_status(bytes, n);
+        run(120);
     } else if (strcmp(a, "window") == 0) {
         window_dir = out_dir;
         host_window(run, window_command, out_dir, b[0] ? atoi(b) : 2);
@@ -426,11 +440,11 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--theme") == 0 && i + 1 < argc)
             theme = atoi(argv[++i]);
         else if (strcmp(argv[i], "--crash") == 0 && i + 1 < argc) {
-            unsigned v[6] = { 0, 0, SAFETY_NONE, 0, 1, 0 };
-            sscanf(argv[++i], "%u,%u,%u,%u,%u,%u", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]);
+            unsigned v[7] = { 0, 0, SAFETY_NONE, 0, 1, 0, 0 };
+            sscanf(argv[++i], "%u,%u,%u,%u,%u,%u,%i", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], (int *)&v[6]);
             struct crash_info c = { .cause = (uint8_t)v[0], .preset = (uint8_t)v[1], .slot = (uint8_t)v[2],
                                     .uptime_s = v[3], .count = (uint8_t)v[4], .in_audio = (uint8_t)v[5],
-                                    .pc = 0x0005a1c2u, .detail = 0x00010000u };
+                                    .pc = 0x0005a1c2u, .detail = 0x00010000u, .editor = v[6] };
             host_crash_set(&c);
         }
         else {

@@ -149,6 +149,7 @@
 #include "input/remote.h"
 #include "model/drum_user.h"
 #include "model/modulation.h"
+#include "model/settings.h"
 #include "model/sysmon.h"
 #include "platform/audio.h"
 #include "platform/clocks.h"
@@ -164,7 +165,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 31                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 33                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -192,7 +193,9 @@
                                                block does to the level (0x1F00002E, wv_levels_msgs.c), 30: a MIDI
                                                key's links for one value of its CC (CW_VALUE), 31: 32 knob words
                                                per block (modules of ABI 2, sdk/wvfx.h; the bench's long form,
-                                               describe and block in parts) */
+                                               describe and block in parts), 32: what a block shows of itself
+                                               as it runs (0x1F00002F, wv_status_msgs.c), 33: nothing new to send:
+                                               an effect's module may carry its editor (sdk/wvui_image.h) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };
@@ -585,6 +588,7 @@ static void library_commit(const struct msg *m)
     int err = wvlib_commit(msg_word(m, 2)) == 0 ? 0 : -11;
     engine_resume();
     rig_library_changed(srv.rig);                   /* failed: no library, the effects in it missing */
+    settings_editors_on(srv.settings);              /* an editor that failed: the module may be another now */
     w32(0, (uint32_t)err);
     reply(m->cmd, out, 4);
 }
@@ -844,6 +848,7 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
     case CMD_WV_EQ_PROFILES: msg_waveod_eq_profiles(m); break;
     case CMD_WV_LEVELS: msg_waveod_levels(m); break;
+    case CMD_WV_STATUS: msg_waveod_status(m); break;
     case CMD_WV_FW_BEGIN:
     case CMD_WV_FW_DATA:
     case CMD_WV_FW_COMMIT:

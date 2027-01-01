@@ -6,8 +6,9 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, EqProfiles, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, BlockStatus,
 } from './types';
+import type { EditorFile, EditorInfo } from './editors';
 
 export interface Backend {
   // the page's own preferences (kept between runs) and its language, for the backend's messages
@@ -18,6 +19,11 @@ export interface Backend {
   retry(): Promise<void>;
   meters(): Promise<Meters | null>;      // the status bar's meters; null while the pedal is busy or too old
   levels(): Promise<Levels | null>;      // what each block does to the level (protocol 29); null likewise
+  /** what the block in a slot shows of itself as it runs, up to `size` bytes (protocol 32); null likewise */
+  blockStatus(slot: number, size: number): Promise<BlockStatus | null>;
+  /** blocks' own editors kept in the Studio's data folder (`folder`), and one's file (lib/editors.ts) */
+  editors(): Promise<{ folder: string; list: EditorInfo[] }>;
+  editorFile(dir: string): Promise<EditorFile>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -39,7 +45,7 @@ export interface Backend {
   pickPreset(): Promise<PresetFile | null>;
   importPreset(index: number, path: string): Promise<void>;
   packPlan(index: number, path: string, choices: Record<string, PackChoice>, fresh?: boolean): Promise<PackPlan>;
-  importPack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[] }>;
+  importPack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[]; notes?: string[] }>;
   backup(): Promise<BackupInfo | null>;
   pickBackup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
@@ -74,7 +80,7 @@ export interface Backend {
   // the effects screen
   library(): Promise<FxLibrary>;
   pickModules(): Promise<ModulePick[] | null>;
-  installModules(paths: string[]): Promise<FxLibrary>;
+  installModules(paths: string[]): Promise<FxLibrary & { notes?: string[] }>;
   removeModules(ids: number[]): Promise<FxLibrary>;
   // the community's library (wvlib): list, check a module, install it
   wvlibList(q: string, menu: string): Promise<WvlibList>;
@@ -153,6 +159,9 @@ interface PyApi {
   retry(): Promise<null>;
   meters(): Promise<Meters | null>;
   levels(): Promise<Levels | null>;
+  block_status(slot: number, size: number): Promise<BlockStatus | null>;
+  editors(): Promise<{ folder: string; list: EditorInfo[] }>;
+  editor_file(name: string): Promise<EditorFile>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -172,7 +181,7 @@ interface PyApi {
   pick_preset(): Promise<PresetFile | null>;
   import_preset(index: number, path: string): Promise<null>;
   pack_plan(index: number, path: string, choices: Record<string, PackChoice>, fresh: boolean): Promise<PackPlan>;
-  import_pack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[] }>;
+  import_pack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[]; notes?: string[] }>;
   backup(): Promise<BackupInfo | null>;
   pick_backup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
@@ -201,7 +210,7 @@ interface PyApi {
   block_paste(slot: number, cell: number): Promise<number>;
   library(): Promise<FxLibrary>;
   pick_modules(): Promise<ModulePick[] | null>;
-  install_modules(paths: string[]): Promise<FxLibrary>;
+  install_modules(paths: string[]): Promise<FxLibrary & { notes?: string[] }>;
   remove_modules(ids: number[]): Promise<FxLibrary>;
   wvlib_list(q: string, menu: string): Promise<WvlibList>;
   wvlib_preview(slug: string, file: string): Promise<ModulePick>;
@@ -261,6 +270,7 @@ interface PyApi {
 declare global {
   interface Window {
     pywebview?: { api: PyApi };
+    __waveodKey?: string;
   }
 }
 
@@ -283,6 +293,9 @@ class PyBackend implements Backend {
   async retry() { await this.api.retry(); }
   meters() { return this.api.meters(); }
   levels() { return this.api.levels(); }
+  blockStatus(slot: number, size: number) { return this.api.block_status(slot, size); }
+  editors() { return this.api.editors(); }
+  editorFile(dir: string) { return this.api.editor_file(dir); }
   hello() { return this.api.hello(); }
   rig() { return this.api.rig(); }
   block(slot: number) { return this.api.block(slot); }
@@ -392,9 +405,37 @@ class PyBackend implements Backend {
   levelUndo(discard: boolean) { return this.api.level_undo(discard); }
 }
 
+/** The window hands this page (its top frame, and nothing else) the key that every call must bring
+ *  (waveod_studio/door.py): it comes as the page finishes loading, before or after this asks. */
+function waitForKey(ms: number): Promise<string | null> {
+  const take = () => {
+    const k = window.__waveodKey ?? null;
+    delete window.__waveodKey;
+    return k;
+  };
+  return new Promise((resolve) => {
+    if (window.__waveodKey) return resolve(take());
+    const done = () => resolve(take());
+    window.addEventListener('waveodkey', done, { once: true });
+    setTimeout(done, ms);
+  });
+}
+
+/** the window's calls with the key put first in each */
+function keyed(py: PyApi, key: string): PyApi {
+  const calls = py as unknown as Record<string, (...args: unknown[]) => unknown>;
+  return new Proxy({} as PyApi, {
+    get: (_, name) => (typeof name === 'string' ? (...args: unknown[]) => calls[name](key, ...args) : undefined),
+  });
+}
+
 export async function connectBackend(): Promise<Backend> {
   const py = await waitForPywebview(4000);
-  if (py) return new PyBackend(py);
+  if (py) {
+    const key = await waitForKey(15000);
+    if (key === null) throw new Error('the window gave this page no key');
+    return new PyBackend(keyed(py, key));
+  }
   const { DemoBackend } = await import('./demo');
   return new DemoBackend();
 }

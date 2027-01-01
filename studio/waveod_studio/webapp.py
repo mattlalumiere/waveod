@@ -9,13 +9,16 @@ The page calls the methods of Api (window.pywebview.api); they reach the pedal o
 open while the window is: close the original editor first, the MIDI port is exclusive.
 """
 import argparse
+import io
 import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import threading
 import time
+import webbrowser
 
 from waveod_studio import paths
 from waveod_studio import backup as B
@@ -25,6 +28,7 @@ from waveod_studio import clonefit as CF
 from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
+from waveod_studio import editors as ED
 from waveod_studio import favorites as FV
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
@@ -37,9 +41,11 @@ from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
 from waveod_studio import tone3000 as T3K
 from waveod_studio import updates as UP
+from waveod_studio import wvfxpkg as FXP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio import wvstore
+from waveod_studio.door import door, key_script
 from waveod_studio.i18n import tr
 from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
@@ -62,7 +68,7 @@ FILES = dict(
     backup=(('py.file_backup', '*.wvbak'),),
     firmware=(('py.file_firmware', '*.bin'),),
     nam=(('py.file_nam_any', '*.nam;*.tone;*.clo'), ('py.file_nam', '*.nam'), ('py.file_clone', '*.tone;*.clo')),
-    module=(('py.file_module', '*.elf'),),
+    module=(('py.file_module', '*.wvfx;*.elf'), ('py.file_fx_package', '*.wvfx'), ('py.file_module_elf', '*.elf')),
     bench=(('py.file_bench_any', '*.elf;*.c'), ('py.file_bench_elf', '*.elf'), ('py.file_bench_c', '*.c')),
     dump=(('py.file_dump', '*.bin'),),
     ir=(('py.file_ir', '*.wav'),),
@@ -291,10 +297,17 @@ def preset_view(index, origin, data):
         controls=pr.chunk(WP.CONTROLS) is not None)
 
 
+def package_editors():
+    """whether an editor that came in an effect package runs here: its frame was not measured on macOS
+    (docs/wvfx_package.md)"""
+    return sys.platform != 'darwin'
+
+
 def module_view(m):
-    """an effect module (wvlib.Module) as the effects screen shows it"""
-    return dict(id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
-                state=m.state, buffer=m.buffer, size=len(m.elf), problem=m.problem, abi=m.abi,
+    """an effect module (wvlib.Module) as the effects screen shows it; uid and release '' when it does not say them"""
+    uid, release = FXP.origin(m.elf) or ('', '')
+    return dict(uid=uid, release=release, id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
+                state=m.state, buffer=m.buffer, size=len(m.elf), problem=m.problem, abi=m.abi, screen=FXP.has_screen(m.elf),
                 params=[dict(name=q['name'] or '', min=q['min'], max=q['max'], step=q['step'], default=q['default'],
                              unit=q['unit'] or '', options=q['options'] or [], knob=q['knob'], sync=bool(q['sync']))
                         for q in m.params])
@@ -391,18 +404,40 @@ def flash_view(data):
             for area, name, lo, hi, n, last in FM.areas(data)]
 
 
+def outside_env(env, packed):
+    """the environment `env` for a program that is not ours, from the packed Linux app: without what points into its
+    folder `packed` (LD_LIBRARY_PATH, Qt's paths), with the user's own LD_LIBRARY_PATH back (PyInstaller keeps it)"""
+    out = {k: v for k, v in env.items() if packed not in v}
+    own = out.pop('LD_LIBRARY_PATH_ORIG', None)
+    return dict(out, LD_LIBRARY_PATH=own) if own else out
+
+
+def browse(url):
+    """`url` in the computer's browser. The packed Linux app must not hand it its own libraries: with them Fedora's
+    Firefox does not start"""
+    if sys.platform == 'linux' and getattr(sys, 'frozen', False):
+        try:
+            subprocess.Popen(['xdg-open', url], env=outside_env(os.environ, sys._MEIPASS), start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:                             # no xdg-open here
+            pass
+    webbrowser.open(url)
+
+
 def file_name(text):
     """a name Windows takes for a file"""
     return re.sub(r'[\\/:*?"<>|]+', ' ', text).strip() or 'preset'
 
 
 def pack_choices(choices):
-    """the pack import dialog's choices from the page: {key: slot (int) | 'skip' | 'install' | 'replace' | 'keep'}"""
+    """the pack import dialog's choices from the page: {key: slot (int) | 'skip' | 'install' | 'replace' | 'keep' |
+    'editor'}; 'editor': only the editor of a module the pedal has is kept, on this computer"""
     out = {}
     for k, v in dict(choices or {}).items():
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             out[str(k)] = int(v)
-        elif v in ('skip', 'install', 'replace', 'keep'):
+        elif v in ('skip', 'install', 'replace', 'keep', 'editor'):
             out[str(k)] = v
     return out
 
@@ -421,6 +456,7 @@ class Api:
         self._dirs = {}                             # the folder of the last file of each kind
         self._lib_cache = None                      # ((total, crc), wvlib.Library): the library last read
         self._pack_cache = None                     # ((path, mtime), pack, survey): the pack import dialog's
+        self._picked = {}                           # path -> (ELF, package or None): the files pick_modules() read
         self._wvlib = {}                            # slug -> the .elf last previewed (the 4 most recent)
         self._updating = False                      # a firmware update has the port: the watcher keeps off
         self._sticky = ''                           # why the pedal is away (lost, rebooting: a key), until it is back
@@ -430,6 +466,7 @@ class Api:
         self._closing = False
         self._attempts = 0
         self._connections = 0                       # bumped on every connection: the page reads everything again
+        self._status_off = (0, 0)                   # (connection, block_status calls that failed in a row there)
         self._link = None
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
@@ -441,6 +478,7 @@ class Api:
         self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
         self._t3k_win = None                        # its window
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
+        self._searching = threading.Lock()
         threading.Thread(target=self._watch, daemon=True).start()
 
     # ------------------------------------------------------------------ the page's preferences, the language
@@ -466,6 +504,20 @@ class Api:
     def set_language(self, code):
         """the language of the messages from here on (the page's: docs/i18n.md)"""
         I18N.set_language(str(code))
+
+    # ------------------------------------------------------------------ blocks' own editors kept on this computer
+    def editors(self):
+        """the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
+        the manifest's fields}]}. Nothing of them runs here."""
+        root = os.path.join(LOG_DIR, 'editors')
+        return dict(folder=root, list=[e for e in ED.listing(root) if package_editors() or not e.get('uid')])
+
+    def editor_file(self, name):
+        """an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}"""
+        try:
+            return ED.read(os.path.join(LOG_DIR, 'editors'), name)
+        except ED.EditorError as e:
+            raise RuntimeError(tr('py.editor_file', error=str(e))) from None
 
     # ------------------------------------------------------------------ the connection
     # The page asks status() (never blocked by a call to the pedal) and shows the phase:
@@ -500,7 +552,9 @@ class Api:
             if self._updating:
                 wait = WATCH_S
             elif self._pedal is None:
-                self._try()
+                with self._searching:               # update_firmware waits for a search under way to free the port
+                    if not self._updating:
+                        self._try()
                 wait = SEARCH_S if self._link['phase'] in ('searching', 'starting') else RETRY_S
             else:
                 if not self._present():
@@ -637,6 +691,32 @@ class Api:
         finally:
             self._lock.release()
 
+    def block_status(self, slot, size):
+        """what the block in `slot` shows of itself as it runs (protocol.block_status; `data` as a list of the
+        bytes), or None: no pedal, one older than protocol 32, or the pedal is busy. The block's editor asks many
+        times a second while it shows: the call waits a turn of the pedal's for its own (the page's other calls
+        each take about one: without the wait a busy page would leave the editor's trace a quarter of a second
+        between answers), no longer. A pedal that says protocol 32 and does not answer (three times in a row) is
+        not asked again until it connects anew: each try holds the pedal for its timeout."""
+        if self._pedal is None or self._updating or (self._info or {}).get('protocol', 0) < P.STATUS_PROTOCOL:
+            return None
+        if self._status_off == (self._connections, 3) or not self._lock.acquire(timeout=0.04):
+            return None
+        try:
+            pedal = self._pedal
+            if pedal is None:
+                return None
+            s = pedal.block_status(int(slot), int(size), timeout=0.2)
+            s['data'] = list(s['data'])
+            self._status_off = (self._connections, 0)
+            return s
+        except Exception:                           # noqa: BLE001 - the link's own watch tells when it is gone
+            n = self._status_off[1] if self._status_off[0] == self._connections else 0
+            self._status_off = (self._connections, min(3, n + 1))
+            return None
+        finally:
+            self._lock.release()
+
     def levels(self):
         """what each block does to the level (protocol.levels), or None: no pedal, one older than protocol 29, or
         another call has it (the levels view asks a few times a second, like the meters: never queued)"""
@@ -745,7 +825,7 @@ class Api:
     def export_preset(self, index):
         """a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
         it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
-        missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
+        editors (modules that take their editor along), missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         name = WP.Preset.decode(data).name.strip()
@@ -756,14 +836,15 @@ class Api:
         if path.lower().endswith('.wvp'):
             with open(path, 'wb') as f:
                 f.write(data)
-            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, missing=[])
+            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, editors=0, missing=[])
         if not path.lower().endswith(PK.EXT):
             path += PK.EXT
         label = tr('py.task_pack_export')
-        m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label)),
+        m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label), self._editor_of),
                        unit=tr('py.unit_items'))
         return dict(file=os.path.basename(path), pack=True, clones=sum(1 for c in m['clones'] if c.get('file')),
                     irs=sum(1 for c in m['irs'] if c.get('file')), modules=sum(1 for c in m['modules'] if c.get('file')),
+                    editors=sum(1 for c in m['modules'] if c.get('package')),
                     missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
 
     def pick_preset(self):
@@ -809,6 +890,32 @@ class Api:
             self._progress = dict(label=label, done=done_kb, total=total_kb, unit='KB')
         return lambda: self._lib_now(p, prog)
 
+    @staticmethod
+    def _editor_of(uid, release, block, params):
+        """a module's editors that came in its package, for a pack to take along (pack.export)"""
+        return ED.packaged(os.path.join(LOG_DIR, 'editors'), uid, release, block, params)
+
+    def _pack_editors(self, pk, items, choices):
+        """the items of a plan with what becomes of each module's editor, `editor`: None (the pack has none for this
+        Studio), else dict(kinds {kind: abi}, runs (not on macOS), here (this computer has one of that uid), keep, error). It goes
+        with a module that is installed. For one the pedal has already, only when asked, and never over the one that
+        is here: whoever made the pack need not be who made the effect."""
+        errors = {m['id']: m.get('package_error') for m in pk.manifest['modules']}
+        for it in items:
+            if it['type'] != 'module':
+                continue
+            p = pk.packages.get(it['src'])
+            kinds = self._kinds(p) if p else {}
+            it['editor'] = None
+            if kinds:
+                here = any(ED.state(os.path.join(LOG_DIR, 'editors'), p.uid, k) != 'free' for k in ED.KINDS)
+                keep = it['action'] in ('install', 'replace') or \
+                    it['action'] == 'installed' and not here and choices.get(it['key']) == 'editor'
+                it['editor'] = dict(kinds=kinds, runs=package_editors(), here=here, keep=keep and package_editors(), error='')
+            elif errors.get(it['src']):
+                it['editor'] = dict(kinds={}, runs=False, here=False, keep=False, error=errors[it['src']])
+        return items
+
     def pack_plan(self, index, path, choices=None, fresh=False):
         """what importing a pack at `index` would do, nothing written: dict(file, name, label (where it was made),
         created, firmware, items (pack.plan), ready)"""
@@ -816,14 +923,16 @@ class Api:
             pk, t = self._pack_state(path, bool(fresh))
         except (OSError, PK.PackError) as e:
             raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
-        items = PK.plan(pk, t, pack_choices(choices))
+        ch = pack_choices(choices)
+        items = self._pack_editors(pk, PK.plan(pk, t, ch), ch)
         m = pk.manifest
         return dict(file=os.path.basename(path), name=pk.name, label=m['preset'].get('label', ''),
                     created=m.get('created', ''), firmware=m.get('firmware', ''), items=items, ready=PK.ready(items))
 
     def import_pack(self, index, path, choices=None):
         """a pack into the pedal (pack.apply): its modules, captures and IRs where pack_plan put them, then the
-        preset at `index`. The items as written."""
+        preset at `index`; last, the editors of its modules, on this computer. dict(items (as written), notes: [text]
+        about an editor that was not kept)"""
         i, ch = int(index), pack_choices(choices)
         try:
             pk = PK.read(path)
@@ -842,7 +951,11 @@ class Api:
             items = self._long(label, go, unit=tr('py.unit_items'))
         except PK.PackError as e:
             raise RuntimeError(str(e)) from None
-        return dict(items=items)
+        self._drop_editors([it['old']['uid'] for it in items if it['type'] == 'module' and it['action'] == 'replace' and
+                            it['old'] and it['old']['uid'] and it['old']['uid'] != it['uid']])
+        self._pack_editors(pk, items, ch)
+        notes = [self._keep_editor(pk.packages[it['src']]) for it in items if it.get('editor') and it['editor']['keep']]
+        return dict(items=items, notes=[n for n in notes if n])
 
     def _native(self, path):
         """(the record's fields, native.survey) of an original editor's .prst, against the pedal's catalogs"""
@@ -1118,7 +1231,7 @@ class Api:
         except WL.LibraryError as e:
             return dict(slug=slug, file=name, error=str(e))
         self._remember(slug, elf)
-        return dict(module_view(m), slug=slug, file=name, source='wvlib', error='')
+        return dict(module_view(m), slug=slug, file=name, source='wvlib', error='', fate=self._fate(m))
 
     def wvlib_install(self, slug):
         """the library's effect in the pedal's library (one with the same id is replaced), from the last preview
@@ -1144,53 +1257,145 @@ class Api:
             self._wvlib.pop(next(iter(self._wvlib)))
 
     def pick_modules(self):
-        """module files (.elf) the user picks, read: [dict(path, file, ...module, error)] or None when cancelled"""
+        """effect packages (.wvfx) and module files (.elf) the user picks, read: [dict(path, file, ...module, error,
+        fate, package)] or None when cancelled. fate: what installing it does to the pedal's module of the same id
+        (wvfxpkg.fate; '' when the library was not read); package: what a package says of itself, None for an .elf"""
         paths = self._ask_path(False, file_types('module'), 'modules', many=True)
         if not paths:
             return None
-        out = []
+        out, ids = [], {}
+        self._picked = {}
         for path in paths:
+            name = os.path.basename(path)
             try:
-                with open(path, 'rb') as f:
-                    m = WL.describe(f.read())
-                out.append(dict(module_view(m), path=path, file=os.path.basename(path), error=''))
-            except (OSError, WL.LibraryError) as e:
-                out.append(dict(path=path, file=os.path.basename(path), error=str(e)))
+                elf, pk = self._read_module(path)
+                m = pk.module if pk else WL.describe(elf)
+                WL.check_protocol(m, (self._info or {}).get('protocol'))
+                if m.id in ids:
+                    raise RuntimeError(tr('py.fx_twice', file=ids[m.id]))
+            except (OSError, RuntimeError, WL.LibraryError) as e:
+                out.append(dict(path=path, file=name, error=str(e)))
+                continue
+            ids[m.id] = name
+            self._picked[path] = (elf, pk)
+            out.append(dict(module_view(m), path=path, file=name, error='', fate=self._fate(m),
+                            package=self._package_view(pk) if pk else None))
         return out
 
+    def _read_module(self, path):
+        """a file to install: (its module's ELF, its package or None). RuntimeError when it is a package that does not
+        read."""
+        with open(path, 'rb') as f:
+            data = f.read(FXP.MAX_FILE + 1)
+        if data[:4] == b'\x7fELF' or not (data[:2] == b'PK' or path.lower().endswith(FXP.EXT)):
+            return data, None
+        try:
+            pk = FXP.read(io.BytesIO(data))
+        except FXP.PackageError as e:
+            raise RuntimeError(tr('py.fx_package', error=str(e))) from None
+        return pk.elf, pk
+
+    def _package_view(self, pk):
+        """what a package says of itself, as the confirmation shows it. editor: {kinds {kind: abi}, runs (not on
+        macOS)} of its editors for the Studio, or None"""
+        man, kinds = pk.manifest, self._kinds(pk)
+        d = man.get('description') or {}
+        return dict(author=man.get('author', ''), license=man.get('license', ''),
+                    description=d if isinstance(d, dict) else {'en': d},
+                    editor=dict(kinds=kinds, runs=package_editors()) if kinds else None)
+
+    @staticmethod
+    def _kinds(pk):
+        return {e['kind']: e['abi'] for e in pk.editors}
+
+    def _fate(self, m):
+        """what installing module `m` does, against the library last read; '' when there is none"""
+        if self._lib_cache is None:
+            return ''
+        old = self._lib_cache[1].find(m.id)
+        return FXP.fate(m.elf, old.elf if old else None)
+
     def install_modules(self, paths):
-        """module files added to the pedal's library (one with the same id is replaced); the library afterwards"""
-        elfs = []
+        """packages and module files added to the pedal's library (one with the same id is replaced), as pick_modules()
+        read them; then the packages' editors into the data folder. The library afterwards, with notes: [text], what
+        the user should know of an editor that was not kept"""
+        files = []
         for path in paths:
-            with open(path, 'rb') as f:
-                elfs.append(f.read())
-        return self._install_elfs(elfs)
+            files.append(self._picked.get(path) or self._read_module(path))
+        lib = self._install_elfs([elf for elf, _ in files])
+        self._picked = {}
+        return dict(lib, notes=[n for n in (self._keep_editor(pk) for _, pk in files if pk) if n])
+
+    def _keep_editor(self, pk):
+        """the editors of a package just installed, on this computer; one an earlier release left goes when this one
+        has none of its kind. A text when one was not kept: the module is on the pedal all the same."""
+        root, note = os.path.join(LOG_DIR, 'editors'), ''
+        info = {k: pk.manifest[k] for k in FXP.INFO if k in pk.manifest}
+        try:
+            ED.remove(root, pk.uid, [k for k in ED.KINDS if k not in self._kinds(pk)])
+            for e in pk.editors if package_editors() else ():
+                if not ED.install(root, pk.uid, pk.release, pk.module.id, len(pk.module.params), e, info):
+                    note = tr('py.fx_editor_own', name=pk.module.name, folder=ED.place(root, pk.uid, e['kind']))
+        except (OSError, ED.EditorError) as e:
+            return tr('py.fx_editor_lost', name=pk.module.name, error=str(e))
+        return note
+
+    def _drop_editors(self, uids):
+        """the editors packages left for modules that are not on the pedal any more"""
+        for uid in uids:
+            try:
+                ED.remove(os.path.join(LOG_DIR, 'editors'), uid)
+            except OSError:
+                pass                                # it stays: a block of another uid does not get it
 
     def _install_elfs(self, elfs):
-        """module ELFs added to the pedal's library (one with the same id is replaced); the library afterwards"""
+        """module ELFs added to the pedal's library (one with the same id is replaced); the library afterwards. Nothing
+        is written when the pedal has them all."""
+        gone = []
 
         def go(p, prog):
-            lib = self._lib_now(p, prog)
+            lib = WL.Library(list(self._lib_now(p, prog)))      # (the one last read stays, should this fail)
+            changed = False
             for elf in elfs:
                 try:                                # refused before anything is written
+                    m = WL.describe(elf)
+                    old, new = lib.find(m.id), FXP.origin(elf)
+                    if old and (old.elf == elf or new is None and FXP.body(old.elf) == FXP.body(elf)):
+                        continue                    # there already, perhaps with a note of its origin this one lacks
                     WL.check_protocol(lib.add(elf), (self._info or {}).get('protocol'))
                 except WL.LibraryError as e:
                     raise RuntimeError(str(e)) from None
+                changed = True
+                was = FXP.origin(old.elf) if old else None
+                if was and (new is None or was[0] != new[0]):
+                    gone.append(was[0])
+            if not changed:
+                return self._library(p)
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
             return self._written(p, lib)
-        return self._long(tr('py.task_lib_write'), go, unit='KB')
+        r = self._long(tr('py.task_lib_write'), go, unit='KB')
+        self._drop_editors(gone)
+        return r
 
     def remove_modules(self, ids):
-        """modules taken out of the pedal's library; the library afterwards"""
+        """modules taken out of the pedal's library, and the editors their packages left here; the library
+        afterwards"""
         ids = [int(i) for i in ids]
+        gone = []
 
         def go(p, prog):
-            lib = self._lib_now(p, prog)
+            lib = WL.Library(list(self._lib_now(p, prog)))
             for i in ids:
+                m = lib.find(i)
+                was = FXP.origin(m.elf) if m else None
+                if was:
+                    gone.append(was[0])
                 lib.remove(i)
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
             return self._written(p, lib)
-        return self._long(tr('py.task_lib_write'), go, unit='KB')
+        r = self._long(tr('py.task_lib_write'), go, unit='KB')
+        self._drop_editors(gone)
+        return r
 
     def _lib_now(self, p, prog=None):
         """the pedal's library: the one last read while the pedal still has it (same size and crc), else read"""
@@ -1405,6 +1610,8 @@ class Api:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
         self._updating, self._cancel_update = True, False
+        with self._searching:                       # a search under way holds the port; no other starts from here on
+            pass
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
         if pedal is not None:
@@ -1534,8 +1741,7 @@ class Api:
         downloads it"""
         if not UP.openable(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     # ------------------------------------------------------------------ user IRs (the original's group 4)
     def irs(self):
@@ -1600,8 +1806,7 @@ class Api:
         except Exception:                           # noqa: BLE001 - the browser then
             win = None
         if win is None:
-            import webbrowser
-            webbrowser.open(flow.url)
+            browse(flow.url)
             return dict(window=False)
         self._t3k_win = win
         win.events.closed += flow.cancel           # the user closed it: canceled (nothing if it already ended)
@@ -1672,8 +1877,7 @@ class Api:
         """a page of TONE3000's site (the tone, its creator, the home page) in the computer's browser"""
         if not T3K.is_site_url(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     @staticmethod
     def _t3k_text(code):
@@ -2038,10 +2242,14 @@ def main(argv=None):
         print(tr('py.page_missing'), file=sys.stderr)
         return 1
     api = Api(a.emu, a.port)
-    window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=api, width=1440,
+    # the page reaches Api through a door that asks for this run's key (door.py), and the key goes to the page itself:
+    # a block's editor that is a page's code runs in a frame of its own, which gets neither
+    way, key = door(api)
+    window = webview.create_window('waveod Studio', DEV_URL if a.dev else index, js_api=way, width=1440,
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
     window.events.closed += api._close
+    window.events.loaded += lambda *_: window.evaluate_js(key_script(key))
     # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. Its HTTP cache is emptied
     # when the page changes (fresh_page); the page's preferences are the backend's (prefs.json)
     storage = os.path.join(LOG_DIR, 'webview')

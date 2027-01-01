@@ -136,7 +136,7 @@ export interface NativeBlock {
 }
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
-export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }
+export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; editors: number; missing: string[] }
 
 /** where one thing a pack brings goes (waveod_studio/pack.py plan) */
 export type PackAction =
@@ -154,8 +154,16 @@ export interface PackItem {
   options?: PackSlotOption[];           // the slots it may go to
   size: number;
   category?: string;
+  // a module: against the pedal's one of the same id (keep, replace), whose the pack's is, and what was there
+  fate?: FxFate | '';
+  uid?: string;
+  release?: string;
+  old?: { name: string; uid: string; release: string } | null;
+  screen?: boolean;                     // the module in the pack carries its block's screen on the pedal
+  /** its editor for the Studio, when the pack has one (webapp.Api._pack_editors) */
+  editor?: { kinds: Partial<Record<'web' | 'wvui', number>>; runs: boolean; here: boolean; keep: boolean; error: string } | null;
 }
-export type PackChoice = number | 'skip' | 'install' | 'replace' | 'keep';
+export type PackChoice = number | 'skip' | 'install' | 'replace' | 'keep' | 'editor';
 export interface PackPlan {
   file: string; name: string; label: string; created: string; firmware: string;
   items: PackItem[];
@@ -203,6 +211,9 @@ export interface FxModule {
   size: number;         // bytes of the module
   problem?: string;     // why this Studio cannot read it ('' = it can); state and buffer are then unknown
   abi?: number | null;  // its version of the module interface, null when that could not be read
+  uid?: string;         // whose block it is (author.effect) and its release: '' when the module does not say them
+  release?: string;
+  screen?: boolean;     // it carries its block's screen on the pedal
   params: FxParam[];
 }
 export interface FxLibrary { capacity: number; used: number; modules: FxModule[] }
@@ -210,7 +221,18 @@ export interface FxLibrary { capacity: number; used: number; modules: FxModule[]
  *  library (slug, source 'wvlib') */
 export type ModulePick = Partial<FxModule> & {
   path?: string; slug?: string; source?: 'file' | 'wvlib'; file: string; error: string;
+  fate?: FxFate | '';                 // against the pedal's module of the same id; '' when that is not known
+  package?: FxPackage | null;         // from an effect package (.wvfx)
 };
+/** what installing a module does to the pedal's one of the same id (waveod_studio/wvfxpkg.py: fate) */
+export type FxFate = 'new' | 'same' | 'update' | 'replace' | 'rebuilt' | 'back' | 'other' | 'unknown' | 'unnamed';
+/** what an effect package says of itself (docs/wvfx_package.md); its editor for the Studio, when it has one */
+export interface FxPackage {
+  author: string;
+  license: string;
+  description: Record<string, string>;
+  editor: { kinds: Partial<Record<'web' | 'wvui', number>>; runs: boolean } | null;      // kind: the version it is for
+}
 
 /** an effect of the community's library (wvlib's /api/effects, waveod_studio/wvstore.py) */
 export interface WvlibItem {
@@ -555,6 +577,11 @@ export interface LevelsCol {
    *  than volume */
   drive: number;
 }
+/** what a block shows of itself as it runs (protocol 32), for its own editor (lib/wvui.ts): `data` is the block's
+ *  bytes (what they are is between the block and its editor; empty: it gives none), `id` and `loads` say whose they
+ *  are (the block in the slot, the rig's count of preset loads) */
+export interface BlockStatus { slot: number; id: number; loads: number; data: number[] }
+
 /** what each block of the edited preset does to the level, the mean of the last 3 s played (protocol 29) */
 export interface Levels {
   gen: number; loads: number;

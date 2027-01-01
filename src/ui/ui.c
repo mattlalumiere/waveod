@@ -61,7 +61,7 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_CONTROL_MAP] = &screen_control_map,
     [SCR_TARGET] = &screen_target,
     [SCR_LATENCY] = &screen_latency,
-    [SCR_MIC] = &screen_mic,
+    [SCR_BLOCK] = &screen_block,
     [SCR_EXP_CAL] = &screen_exp_cal,
     [SCR_PRESETS] = &screen_presets,
     [SCR_MENU] = &screen_menu,
@@ -905,7 +905,7 @@ static void retheme(void)
 /* a screen about one block or link of the preset (its slot, cell or link index would point into the next one) */
 static int block_screen(enum screen_id id)
 {
-    return id == SCR_EDIT || id == SCR_BROWSE || id == SCR_MIC || id == SCR_LINK ||
+    return id == SCR_EDIT || id == SCR_BROWSE || id == SCR_BLOCK || id == SCR_LINK ||
            (id == SCR_TARGET && !ctx.ctl_global);
 }
 
@@ -962,9 +962,10 @@ static int global_input(const struct input_event *ev)
         ui_open_save();
         return 1;
     }
-    /* EXP: what controls the edited parameter (the edit screen does that itself), elsewhere EXP 1's links */
-    if (b == BTN_EXP && ctx.current != SCR_EDIT && ctx.current != SCR_CONTROLS && ctx.current != SCR_LINK &&
-        ctx.current != SCR_CONTROL_MAP) {
+    /* EXP: what controls the edited parameter (the edit screen and a block's editor do that themselves), elsewhere
+       EXP 1's links */
+    if (b == BTN_EXP && ctx.current != SCR_EDIT && ctx.current != SCR_BLOCK && ctx.current != SCR_CONTROLS &&
+        ctx.current != SCR_LINK && ctx.current != SCR_CONTROL_MAP) {
         ui_controls(ctx.rig->preset.exp_group ? CK_EXP1B : CK_EXP1A, 0, -1);
         return 1;
     }

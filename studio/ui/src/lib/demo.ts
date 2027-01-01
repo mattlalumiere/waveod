@@ -15,7 +15,7 @@ import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol,
+  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol, BlockStatus,
 } from './types';
 import data from './demo.json';
 
@@ -224,6 +224,55 @@ export class DemoBackend implements Backend {
              pools: [{ used: 41_216, size: 131_072 }, { used: 9_984, size: 131_072 }, { used: 158_720, size: 278_528 },
                      { used: 1_258_496, size: 7_139_328 }],
              mods: this.modsNow() };
+  }
+
+  /** a block's status in a demonstration. Pattern Tremolo: the step the clock says. For the two blocks whose
+   *  editors draw a trace (Studio Comp, Gate SC:
+   *  src/blocks/studio_comp_status.h, gate_sc_status.h): a made-up guitar, a note every 1.4 s that dies away, cut
+   *  into the block's points (86 a second) and put through the block's own curve at its settings. Not the block's
+   *  sound: only something for the editor to draw. */
+  /** no data folder in a browser: the editors are the ones the page carries */
+  async editors() { return { folder: '', list: [] }; }
+  async editorFile(dir: string): Promise<never> { throw new Error(`${dir}: no data folder here`); }
+
+  async blockStatus(slot: number, size: number): Promise<BlockStatus | null> {
+    const r = this.cur(), b = r.blocks.find((x) => x.slot === slot);
+    const none = { slot, id: b ? b.id >>> 0 : 0, loads: r.loads, data: [] as number[] };
+    const COMP = 0x57000004, GATE = 0x57000001, STEPS = 0x57080007, POINTS = 32;
+    if (!b || !b.on || ![COMP, GATE, STEPS].includes(b.id >>> 0)) return none;
+    const v = (k: number, or: number) => r.params[slot]?.find((p) => p.k === k)?.value ?? or;
+    if ((b.id >>> 0) === STEPS) {                        // Pattern Tremolo (pattern_tremolo.h): the step and the
+      const BEATS = [4, 2, 3, 4 / 3, 1, 1.5, 2 / 3, 0.5, 0.75, 1 / 3, 0.25];     // pulse by the clock, no Swing
+      const PULSES = [0, 1, 2, 3, 4, 6, 8, 12, 16];
+      const sec = v(1, 0) >= 0.5 ? (60 / (r.tempo || 120)) * BEATS[Math.min(10, Math.max(0, Math.round(v(0, 4))))] : 1 / Math.max(0.1, v(0, 2));
+      const n = Math.min(8, Math.max(1, Math.round(v(6, 8)))), order = Math.round(v(10, 0));
+      const slots = order === 1 && n > 2 ? 2 * n - 2 : n, t = Date.now() / 1000 / sec, slot = Math.floor(t) % slots;
+      const step = order === 2 ? (Math.floor(t) * 7919) % n : slot < n ? slot : 2 * (n - 1) - slot;
+      const pulses = PULSES[Math.min(8, Math.max(0, Math.round(v(19 + step, 0))))];
+      return { ...none, data: [2, step, n, 1, 0, 0, 0, 0, Math.floor((t % 1) * pulses), pulses, 0, 0].slice(0, size) };
+    }
+    const count = Math.floor((Date.now() / 1000) * (44100 / 512)) >>> 0;
+    const level = (n: number) => {                       // dB of point n: the same whenever it is asked
+      const s = (n * 512) / 44100, note = s % 1.4, loud = -8 - 6 * (0.5 + 0.5 * Math.sin(Math.floor(s / 1.4) * 2.4));
+      return Math.max(-90, loud - 22 * note - (note < 0.012 ? 10 : 0) + 1.5 * Math.sin(n * 12.9898));
+    };
+    const d = [1, POINTS, 512 & 255, 512 >> 8, count & 255, (count >> 8) & 255, (count >> 16) & 255, count >>> 24];
+    const reduce: number[] = [];
+    for (let i = 0; i < POINTS; i++) {
+      const db = level(count - POINTS + i);
+      if ((b.id >>> 0) === COMP) {                       // Threshold, Ratio, Knee: stc_reduction
+        const thr = v(0, -20), ratio = Math.max(1, v(1, 4)), knee = v(2, 6), over = db - thr, slope = 1 - 1 / ratio;
+        const t = over + knee / 2;
+        const cut = knee > 0 && over > -knee / 2 && over < knee / 2 ? (slope * t * t) / (2 * knee) : Math.max(0, slope * over);
+        d.push(Math.min(255, Math.round(-db / 0.5)));
+        reduce.push(Math.min(255, Math.round(cut / 0.25)));
+      } else {                                           // Threshold, Range
+        const open = db > v(0, -55), range = v(1, 90);
+        d.push(Math.min(127, Math.round(-db)) | (open ? 0x80 : 0));
+        reduce.push(open ? 0 : range >= 89.5 ? 255 : Math.min(254, Math.round(range / 0.5)));
+      }
+    }
+    return { ...none, data: [...d, ...reduce].slice(0, size) };
   }
 
   /** the levels of a demonstration: each kind of block changes the level by what such a block usually does, the
@@ -670,11 +719,35 @@ export class DemoBackend implements Backend {
     return clone(this.lib);
   }
 
-  /** the demonstration's module files: three modules and one that is not */
-  async pickModules(): Promise<ModulePick[] | null> { return clone(FIX.fx?.picks ?? []); }
+  /** the demonstration's files: a package, two modules and one that is neither, and a package whose block has the id of
+   *  one on the pedal */
+  async pickModules(): Promise<ModulePick[] | null> {
+    const picks = clone(FIX.fx?.picks ?? []);
+    const first = picks.find((p) => !p.error);
+    if (first) {
+      Object.assign(first, {
+        file: 'tremolo.wvfx', uid: 'waveod.tremolo', release: '1.2.0', fate: this.lib.modules.some((m) => m.id === first.id) ? 'same' : 'new',
+        package: {
+          author: 'waveod', license: 'MIT', description: { en: 'The classic volume pulse, in five shapes.', 'pt-BR': 'O pulso de volume clássico, em cinco formas.' },
+          editor: { kinds: { web: 1 }, runs: true },
+        },
+      } satisfies Partial<ModulePick>);
+    }
+    const there = this.lib.modules.find((m) => m.name === 'Stereo Util');
+    if (there) {
+      picks.push({
+        ...clone(there), name: 'Wide Room', uid: 'someone.wide-room', release: '1.0.0', path: 'C:/waveod/fx/wide_room.wvfx', file: 'wide_room.wvfx', error: '',
+        fate: there.uid ? (there.uid === 'someone.wide-room' ? 'same' : 'other') : 'unknown',
+        package: { author: 'Someone', license: '', description: {}, editor: null },
+      });
+    }
+    this.fxPicks = clone(picks);
+    return picks;
+  }
+  private fxPicks: ModulePick[] = [];
 
   async installModules(paths: string[]) {
-    const add = (FIX.fx?.picks ?? []).filter((p) => p.path !== undefined && paths.includes(p.path) && !p.error) as unknown as FxModule[];
+    const add = this.fxPicks.filter((p) => p.path !== undefined && paths.includes(p.path) && !p.error) as unknown as FxModule[];
     for (const m of add) this.lib.modules = [...this.lib.modules.filter((x) => x.id !== m.id), clone(m)];
     this.lib.used = this.lib.modules.reduce((n, m) => n + m.size + 256, 0);
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
