@@ -19,3 +19,11 @@ class Host:
     def _ask_path(self, save, types, kind, name='', many=False):
         """a file dialog; the path (many: the paths) or None"""
         raise NotImplementedError
+
+    def _log_dir(self):
+        """the folder of the Studio's files"""
+        raise NotImplementedError
+
+    def _package_editors(self):
+        """whether an editor that came in an effect package runs here (webapp.package_editors)"""
+        raise NotImplementedError

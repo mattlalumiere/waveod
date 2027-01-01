@@ -105,6 +105,18 @@ another call has it (the levels view asks a few times a second, like the meters:
 - Effect: reads the pedal; protocol 29.
 - Returns `Levels | null`.
 
+### `block_status(slot, size)`
+
+what the block in `slot` shows of itself as it runs (protocol.block_status; `data` as a list of the
+bytes), or None: no pedal, one older than protocol 32, or the pedal is busy. The block's editor asks many
+times a second while it shows: the call waits a turn of the pedal's for its own (the page's other calls
+each take about one: without the wait a busy page would leave the editor's trace a quarter of a second
+between answers), no longer. A pedal that says protocol 32 and does not answer (three times in a row) is
+not asked again until it connects anew: each try holds the pedal for its timeout.
+
+- Effect: reads the pedal; protocol 32.
+- Returns `BlockStatus | null`.
+
 ## Edited preset
 
 ### `rig()`
@@ -171,7 +183,7 @@ two presets side by side (compare.compare); -1 = the edited one, unsaved edits i
 
 a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
 it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
-missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled
+editors (modules that take their editor along), missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled
 
 - Effect: reads the pedal.
 - Returns `ExportDone | null`.
@@ -265,11 +277,12 @@ a .wvp or the original editor's .prst (from pick_preset) stored at index
 ### `import_pack(index, path, choices=None)`
 
 a pack into the pedal (pack.apply): its modules, captures and IRs where pack_plan put them, then the
-preset at `index`. The items as written.
+preset at `index`; last, the editors of its modules, on this computer. dict(items (as written), notes: [text]
+about an editor that was not kept)
 
 - Effect: writes the pedal; the page asks: review sheet.
 - The preset replaces its place; modules, captures and IRs go where pack_plan said. No copy.
-- Returns `{ items: PackItem[] }`.
+- Returns `{ items: PackItem[]; notes?: string[] }`.
 
 ### `restore(path)`
 
@@ -486,11 +499,29 @@ the effect modules on the pedal: dict(capacity, used (bytes of the packed librar
 
 ### `pick_modules()`
 
-module files (.elf) the user picks, read: [dict(path, file, ...module, error)] or None when cancelled
+effect packages (.wvfx) and module files (.elf) the user picks, read: [dict(path, file, ...module, error,
+fate, package)] or None when cancelled. fate: what installing it does to the pedal's module of the same id
+(wvfxpkg.fate; '' when the library was not read); package: what a package says of itself, None for an .elf
 
 - Effect: computer.
 - Returns `ModulePick[] | null`.
-- Raises `py.no_window`.
+- Raises `py.fx_package`, `py.fx_twice`, `py.no_window`.
+
+### `editors()`
+
+the editors in the Studio's data folder (editors.py): {folder: where they are, list: [{dir, problem, and
+the manifest's fields}]}. Nothing of them runs here.
+
+- Effect: computer.
+- Returns `{ folder: string; list: EditorInfo[] }`.
+
+### `editor_file(name)`
+
+an editor's file, for the page to run: {kind: 'web', text} or {kind: 'wvui', data (base64)}
+
+- Effect: computer.
+- Returns `EditorFile`.
+- Raises `py.editor_file`.
 
 ### `wvlib_list(q='', menu='')`
 
@@ -511,11 +542,14 @@ ELF is unusable, and then the rest is absent)
 
 ### `install_modules(paths)`
 
-module files added to the pedal's library (one with the same id is replaced); the library afterwards
+packages and module files added to the pedal's library (one with the same id is replaced), as pick_modules()
+read them; then the packages' editors into the data folder. The library afterwards, with notes: [text], what
+the user should know of an editor that was not kept
 
 - Effect: writes the pedal; the page asks: review sheet.
 - Rewrites the library; a module with the same id is replaced. No copy.
-- Returns `FxLibrary`.
+- Returns `FxLibrary & { notes?: string[] }`.
+- Raises `py.fx_package`.
 
 ### `wvlib_install(slug)`
 
@@ -528,7 +562,8 @@ or downloaded again: dict(library, module)
 
 ### `remove_modules(ids)`
 
-modules taken out of the pedal's library; the library afterwards
+modules taken out of the pedal's library, and the editors their packages left here; the library
+afterwards
 
 - Effect: writes the pedal; the page asks: question.
 - Rewrites the library without them. A copy goes to the vault first.
@@ -542,7 +577,7 @@ what the pedal holds, by kind, each None when its firmware does not have it: dic
 modules=dict(used, capacity (bytes), items=[dict(id, name, menu, size)]), irs=dict(total, items=[dict(slot,
 name, size)]), captures=dict(total, items=[dict(slot, name, kind)]), drums=dict(total, items=[dict(place,
 name, bpm)]), favorites=dict(total, items=[dict(key, name, menu)]), themes=dict(total, items=[dict(place,
-name)]), can_free: IRs and captures can be deleted (protocol 32)). Only what can be listed: a module that
+name)]), can_free: IRs and captures can be deleted (protocol 34)). Only what can be listed: a module that
 came with the update file is not one of them.
 
 - Effect: reads the pedal.
@@ -578,19 +613,19 @@ while that is taken. dict(kind, place). The copy stays.
 
 ### `ir_delete(slot)`
 
-empty user IR slot 0..19 (protocol 32), its content saved in the vault first and the slot read back
+empty user IR slot 0..19 (protocol 34), its content saved in the vault first and the slot read back
 
-- Effect: writes the pedal; the page asks: question; protocol 32.
+- Effect: writes the pedal; the page asks: question; protocol 34.
 - Empties the slot. A copy goes to the vault first.
 - Returns `null`.
 - Raises `py.slot_empty`.
 
 ### `capture_delete(slot)`
 
-empty Clone slot 0..32 (protocol 32), its capture saved in the vault first and the slot read back. A
+empty Clone slot 0..32 (protocol 34), its capture saved in the vault first and the slot read back. A
 factory capture has nothing of its own to delete.
 
-- Effect: writes the pedal; the page asks: question; protocol 32.
+- Effect: writes the pedal; the page asks: question; protocol 34.
 - Empties the slot. A copy goes to the vault first.
 - Returns `null`.
 - Raises `py.slot_empty`.
@@ -656,7 +691,7 @@ bytes each: blue, green, red, 0)
 
 the theme stored in `place`, to be edited
 
-- Effect: reads the pedal; protocol 32.
+- Effect: reads the pedal; protocol 34.
 - Returns `PedalTheme`.
 - Raises `py.theme_gone`.
 
@@ -664,14 +699,14 @@ the theme stored in `place`, to be edited
 
 show `theme` on the pedal's screen without storing it; it lasts 30 s unless sent again
 
-- Effect: live, not stored; protocol 32.
+- Effect: live, not stored; protocol 34.
 - Returns `null`.
 
 ### `theme_preview_end()`
 
 the pedal's screen back to its own theme
 
-- Effect: live, not stored; protocol 32.
+- Effect: live, not stored; protocol 34.
 - Returns `null`.
 
 ### `theme_install(theme, place)`
@@ -679,7 +714,7 @@ the pedal's screen back to its own theme
 store `theme` in place 0..7 of the pedal and read it back; what the place held is saved in the vault
 first. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: question; protocol 32.
+- Effect: writes the pedal; the page asks: question; protocol 34.
 - Replaces the place. A copy of what it held goes to the vault first.
 - Returns `PedalThemes`.
 - Raises `py.vault_verify`.
@@ -689,7 +724,7 @@ first. theme_pedal() afterwards.
 take the theme of `place` off the pedal (a copy goes to the vault first); if it was the one in use the
 pedal shows Dark. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: question; protocol 32.
+- Effect: writes the pedal; the page asks: question; protocol 34.
 - Empties the place. A copy goes to the vault first.
 - Returns `PedalThemes`.
 
@@ -697,7 +732,7 @@ pedal shows Dark. theme_pedal() afterwards.
 
 set the pedal's Theme setting: 0..6 a built-in, 128 + place a stored one. theme_pedal() afterwards.
 
-- Effect: writes the pedal; the page asks: none; protocol 32.
+- Effect: writes the pedal; the page asks: none; protocol 34.
 - The Theme setting only.
 - Returns `PedalThemes`.
 

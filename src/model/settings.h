@@ -18,6 +18,8 @@ enum io_jack { JACK_INPUT, JACK_RETURN, JACK_AUX, JACK_OUT_L, JACK_OUT_R, JACK_S
    their volumes kept for MASTER_LR). New values go at the end: the value is stored. */
 enum master_out { MASTER_LR, MASTER_L, MASTER_R, MASTER_SEND, MASTER_LR_SAME, SETTINGS_MASTER_OUTS };
 
+#define SETTINGS_EDITORS_OFF 4
+
 struct settings {
     uint8_t brightness;                     /* 10..100 % */
     uint16_t a4;                            /* 430..450 Hz */
@@ -51,6 +53,8 @@ struct settings {
     uint8_t stomp_view;                     /* the stomp tab: 0 the cards, 1 the cards under the chain's tiles, 2 the
                                                chain tab's grid over the pairs, A, B and C / D under BANK - / +
                                                (SETTINGS_STOMP_VIEWS) */
+    uint32_t editor_off[SETTINGS_EDITORS_OFF];  /* the blocks whose module's editor failed (app/recovery.c), 0 = none:
+                                               edited with their rows until the effects' library is written again */
     uint8_t sleep_min;                      /* minutes with no control touched before the screen and the footswitch LEDs
                                                go off (0 = never; ui/idle_plan.h), at most SETTINGS_SLEEP_MAX: REST on the screen */
     uint8_t standby_min;                    /* minutes not in use before STANDBY (0 = never), at most
@@ -80,6 +84,11 @@ static inline unsigned settings_hold_ms(uint8_t fs_hold)
     return fs_hold ? fs_hold * 100u : 700u;
 }
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
+
+/* The editor in the module of block `id`: whether it is off; off from now on; all of them on again. */
+int settings_editor_is_off(const struct settings *s, uint32_t id);
+void settings_editor_off(struct settings *s, uint32_t id);
+void settings_editors_on(struct settings *s);
 
 void settings_load(struct settings *s, const struct preset_source *src);
 void settings_apply(const struct settings *s);

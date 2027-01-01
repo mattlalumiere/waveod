@@ -5,6 +5,7 @@
 // latest value once the previous one is answered.
 
 import { connectBackend, errorText, type Backend } from './api';
+import { loadEditors, type OwnEditor } from './editors';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
@@ -38,6 +39,8 @@ const LINK_MS = 1500, SEARCH_MS = 700;      // the connection asked: while conne
 /** the menus of the chain's own links (src/fw/library.h: MENU_LOOP, MENU_SND, MENU_RTN) */
 const LINK_MENUS = new Set([12, 13, 14]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** the sizes a block's own editor is shown at: times the pedal's screen (480 pixels wide) */
+export const EDITOR_SIZES = [1, 1.25, 1.5, 2];
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
 export const isVacant = (p: PresetEntry | undefined) => !p || p.place === 2 || p.origin === 2;
@@ -83,6 +86,9 @@ class Studio {
   rail = $state(false);               // the chain screen's list of presets at the left: hidden until shown (kept in the preferences)
   toast = $state<{ text: string; kind: 'info' | 'error'; at: number; action?: { label: string; run: () => void } } | null>(null);
   dragging = $state(false);           // a knob is held: the poll leaves the parameters alone
+  editorSize = $state(1.25);          // a block's own editor: times the pedal's screen (EDITOR_SIZES), kept
+  editorView = $state<'studio' | 'pedal'>('studio');      // ... of a block that has both: the Studio's or the pedal's, kept
+  ownEditors = $state.raw<OwnEditor[]>([]);               // the editors beside the ones the Studio carries (lib/editors.ts)
   // the presets screen
   picked = $state<number | null>(null);                   // the preset shown in the details
   details = $state<Record<number, PresetDetail>>({});     // stored presets read so far
@@ -114,7 +120,12 @@ class Studio {
 
   /** the window opened: follow the connection for good (the pedal may come, go and come back) */
   async start() {
-    this.backend = await connectBackend();
+    try {
+      this.backend = await connectBackend();
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      throw e;
+    }
     const b = this.backend;
     const prefs = await b.prefs().catch(() => ({} as Record<string, unknown>));
     i18n.persist = (choice, lang) => {
@@ -123,7 +134,27 @@ class Studio {
     };
     i18n.set(typeof prefs.language === 'string' ? (prefs.language as Choice) : 'system');
     this.rail = prefs.presetRail === true;
+    if (EDITOR_SIZES.includes(prefs.editorSize as number)) this.editorSize = prefs.editorSize as number;
+    if (prefs.editorView === 'pedal') this.editorView = 'pedal';
+    this.reloadEditors();
     void this.watchLink();
+  }
+
+  /** the editors beside the Studio's own, read again (a package installed or removed one) */
+  reloadEditors() {
+    if (this.backend) void loadEditors(this.backend).then((list) => (this.ownEditors = list));
+  }
+
+  /** a block with both editors shows this one from now on */
+  setEditorView(view: 'studio' | 'pedal') {
+    this.editorView = view;
+    void this.backend?.setPrefs({ editorView: view }).catch(() => {});
+  }
+
+  /** a block's own editor (BlockEditor.svelte) at this many times the pedal's screen, from now on */
+  setEditorSize(size: number) {
+    this.editorSize = size;
+    void this.backend?.setPrefs({ editorSize: size }).catch(() => {});
   }
 
   /** the chain screen's list of presets shown or not, from now on */
@@ -1083,6 +1114,8 @@ class Studio {
   get canExact() { return (this.hello?.protocol ?? 0) >= 30 || this.link?.transport === 'demonstração'; }
   /** what each block does to the level (the pedal's Levels screen; lib/levels.svelte.ts) */
   get canLevels() { return (this.hello?.protocol ?? 0) >= 29 || this.link?.transport === 'demonstração'; }
+  /** the pedal tells what a block shows of itself as it runs (protocol 32: lib/status.ts) */
+  get canStatus() { return (this.hello?.protocol ?? 0) >= 32 || this.link?.transport === 'demonstração'; }
   get canEqProfiles() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
 
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
@@ -1158,7 +1191,8 @@ class Studio {
         return;
       }
       const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.irs ? tn('store.pack_n_irs', r.irs) : '',
-                     r.modules ? tn('store.pack_n_modules', r.modules) : ''].filter(Boolean);
+                     r.modules ? tn('store.pack_n_modules', r.modules) : '',
+                     r.editors ? tn('store.pack_n_editors', r.editors) : ''].filter(Boolean);
       this.say(t('store.exported_pack', { label: presetLabel(index), file: r.file,
                                           what: parts.length ? parts.join(', ') : t('store.pack_preset_only') }) +
                (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : ''));
@@ -1204,9 +1238,11 @@ class Studio {
     this.epoch++;
     const wrote = pk.plan.items.filter((it) => ['write', 'replace', 'install'].includes(it.action));
     try {
-      await this.withProgress(t('store.pack_importing'), () => this.backend!.importPack(pk.index, pk.path, pk.choices));
+      const r = await this.withProgress(t('store.pack_importing'), () => this.backend!.importPack(pk.index, pk.path, pk.choices));
       this.pack = null;
-      this.say(t('store.pack_imported', { name: pk.plan.name || t('ctl.unnamed'), label: presetLabel(pk.index) }));
+      const done = t('store.pack_imported', { name: pk.plan.name || t('ctl.unnamed'), label: presetLabel(pk.index) });
+      this.say([done, ...(r.notes ?? [])].join(' '), r.notes?.length ? 'error' : 'info');
+      this.reloadEditors();
     } catch (e) {
       this.say(errorText(e), 'error');
       // part of it may be written: the dialog shows the pedal as it is now
