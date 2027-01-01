@@ -163,7 +163,7 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `tools/` | Firmware packer, ARM emulator harness, loader and record store cross-checks, font / table generators |
 | `third_party/lvgl` | LVGL v9.2.2 (git submodule) |
 | `assets/fonts` | Barlow Semi Condensed (SIL Open Font License) |
-| `assets/practice` | The looper's practice loops, from Guitar-TECHS (CC BY 4.0) |
+| `assets/practice` | Practice loops from Guitar-TECHS (CC BY 4.0), not in the firmware |
 | `assets/logo` | The waveOD logo (boot animation, `tools/mkimages.py`) |
 
 ## Building
@@ -252,6 +252,9 @@ in the flash that waveod Studio installs (Effects tab) without a firmware update
 effects in each category: Stereo Util (VOL › Utility), Gate SC and Comp SC (DYN › Sidechain, keyed by the clean
 input), Auto Swell (DYN › Swell). FX Loop, SND and RTN run on waveod's own block in place of the original's modules (same knobs, gains
 ramped, Return Phase added). See [docs/blocks.md](docs/blocks.md).
+
+**Write your own:** [the tutorial](docs/tutorial_effect.md) goes from an empty C file to a package (`.wvfx`) others can
+install.
 
 **Community effect library:** [wvlib.vercel.app](https://wvlib.vercel.app/) is where waveod users share the effect
 blocks they build with the SDK; a block downloaded there installs from waveod Studio's Effects tab like any other

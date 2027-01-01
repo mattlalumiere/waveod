@@ -27,6 +27,7 @@ SUBJECTS = {
                  'set_language'),
         **_plain(READ, 'meters', protocol=21),
         **_plain(READ, 'levels', protocol=29),
+        **_plain(READ, 'block_status', protocol=32),
     },
     'Edited preset': {
         **_plain(READ, 'rig', 'block', 'catalog'),
@@ -74,7 +75,7 @@ SUBJECTS = {
     },
     'Effect library': {
         **_plain(READ, 'library', protocol=5),
-        **_plain(LOCAL, 'pick_modules'),
+        **_plain(LOCAL, 'pick_modules', 'editors', 'editor_file'),
         **_plain(NET, 'wvlib_list', 'wvlib_preview'),
         'install_modules': (WRITE, SHEET, 5, 'Rewrites the library; a module with the same id is replaced. No copy.'),
         'wvlib_install': (WRITE, SHEET, 5, 'As install_modules, downloading the effect.'),
@@ -85,17 +86,17 @@ SUBJECTS = {
         **_plain(LOCAL, 'vault_list'),
         'vault_restore': (WRITE, ASK, 0, 'Adds only: a taken place goes to a free one; an IR or capture waits for its '
                           'own slot to be free.'),
-        'ir_delete': (WRITE, ASK, 32, 'Empties the slot. A copy goes to the vault first.'),
-        'capture_delete': (WRITE, ASK, 32, 'Empties the slot. A copy goes to the vault first.'),
+        'ir_delete': (WRITE, ASK, 34, 'Empties the slot. A copy goes to the vault first.'),
+        'capture_delete': (WRITE, ASK, 34, 'Empties the slot. A copy goes to the vault first.'),
     },
     'Themes': {
         **_plain(LOCAL, 'theme_palettes', 'theme_problems', 'theme_derive', 'theme_open', 'theme_save'),
         **_plain(READ, 'theme_pedal', 'theme_picture'),
-        **_plain(READ, 'theme_read', protocol=32),
-        **_plain(LIVE, 'theme_preview', 'theme_preview_end', protocol=32),
-        'theme_install': (WRITE, ASK, 32, 'Replaces the place. A copy of what it held goes to the vault first.'),
-        'theme_remove': (WRITE, ASK, 32, 'Empties the place. A copy goes to the vault first.'),
-        'theme_use': (WRITE, NONE, 32, 'The Theme setting only.'),
+        **_plain(READ, 'theme_read', protocol=34),
+        **_plain(LIVE, 'theme_preview', 'theme_preview_end', protocol=34),
+        'theme_install': (WRITE, ASK, 34, 'Replaces the place. A copy of what it held goes to the vault first.'),
+        'theme_remove': (WRITE, ASK, 34, 'Empties the place. A copy goes to the vault first.'),
+        'theme_use': (WRITE, NONE, 34, 'The Theme setting only.'),
     },
     'Remote control': {
         **_plain(LOCAL, 'remote_status', 'remote_pair_state', 'remote_pair_answer', 'remote_pair_cancel',
