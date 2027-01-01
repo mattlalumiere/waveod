@@ -7,7 +7,7 @@ import type {
   BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem,
-  Song, SongGroup, SeparatorInfo, SongList, SongSettings, SongState, PartChange,
+  Song, SongGroup, DemoSong, SeparatorInfo, SongList, SongSettings, SongState, PartChange,
 } from './types';
 
 export interface Backend {
@@ -199,6 +199,11 @@ export interface Backend {
   songAccess(on: boolean): Promise<boolean>;
   songSplit(id: string, model: string): Promise<SongState>;
   songSplitCancel(): Promise<SongState>;
+  songDemos(): Promise<DemoSong[]>;
+  songDemoGet(id: string): Promise<SongState>;
+  songDemoCancel(): Promise<SongState>;
+  songDemoRead(id: string, part: number): Promise<string>;
+  songDemoDone(id: string, error: string): Promise<void>;
   separatorInfo(): Promise<SeparatorInfo>;
   separatorInstall(model: string, accept: string): Promise<SeparatorInfo>;
   separatorCancel(): Promise<SeparatorInfo>;
@@ -372,6 +377,11 @@ interface PyApi {
   song_access(on: boolean): Promise<boolean>;
   song_split(id: string, model: string): Promise<SongState>;
   song_split_cancel(): Promise<SongState>;
+  song_demos(): Promise<DemoSong[]>;
+  song_demo_get(id: string): Promise<SongState>;
+  song_demo_cancel(): Promise<SongState>;
+  song_demo_read(id: string, part: number): Promise<string>;
+  song_demo_done(id: string, error: string): Promise<void>;
   separator_info(): Promise<SeparatorInfo>;
   separator_install(model: string, accept: string): Promise<SeparatorInfo>;
   separator_cancel(): Promise<SeparatorInfo>;
@@ -571,6 +581,11 @@ class PyBackend implements Backend {
   songAccess(on: boolean) { return this.api.song_access(on); }
   songSplit(id: string, model: string) { return this.api.song_split(id, model); }
   songSplitCancel() { return this.api.song_split_cancel(); }
+  songDemos() { return this.api.song_demos(); }
+  songDemoGet(id: string) { return this.api.song_demo_get(id); }
+  songDemoCancel() { return this.api.song_demo_cancel(); }
+  songDemoRead(id: string, part: number) { return this.api.song_demo_read(id, part); }
+  songDemoDone(id: string, error: string) { return this.api.song_demo_done(id, error); }
   separatorInfo() { return this.api.separator_info(); }
   separatorInstall(model: string, accept: string) { return this.api.separator_install(model, accept); }
   separatorCancel() { return this.api.separator_cancel(); }

@@ -1254,7 +1254,8 @@ bench.stamp: the page watches a module's file with it (no pedal involved)
 
 ### `songs()`
 
-the songs kept, dict(songs=[dict(id, name, frames, parts, bytes)], total (bytes))
+the songs kept, dict(songs=[dict(id, name, frames, parts, bytes, demo (the demo song it is, or ''))],
+total (bytes))
 
 - Effect: computer.
 - Returns `SongList`.
@@ -1279,12 +1280,12 @@ the song loaded, as song_open() gives it, without loading anything: None when th
 
 a decoded file on its way: `frames` frames of 16-bit stereo at 44.1 kHz follow in song_chunk(). Several
 files make one song with a part each: part_of=dict(name (the song's), files=[dict(name, frames)], pad), and
-one song_begin .. song_end per file, in that order. dict(differ): the files' names when their lengths differ
-and pad is not set, and then nothing was started
+one song_begin .. song_end per file, in that order. part_of.demo: the files are that demo song's parts.
+dict(differ): the files' names when their lengths differ and pad is not set, and then nothing was started
 
 - Effect: computer.
 - Returns `{ differ: string[] }`.
-- Raises `py.backing_disk`.
+- Raises `py.backing_bad_data`, `py.backing_disk`.
 
 ### `song_chunk(data)`
 
@@ -1339,7 +1340,8 @@ for the window: the wanted file became song `id`, or could not be read (error)
 
 read while playing: dict(available, id (the song loaded), status ('stopped', 'playing', 'paused'),
 playing, pos (frames), peak (0..1), reason (why it stopped by itself), rev (changes with the songs and their
-settings), access (other programs may call), wanted (a file for the window to read, or None))
+settings), access (other programs may call), wanted (a file for the window to read, or None), split (as
+song_split() says), demo (as song_demo_get() says))
 
 - Effect: computer.
 - Returns `SongState`.
@@ -1395,6 +1397,37 @@ stops the split under way, leaving the song as it was: song_state()
 - Effect: computer.
 - Returns `SongState`.
 
+### `song_demos()`
+
+the songs made for waveod that can be downloaded: [dict(id, name, bpm, seconds, parts (their keys), size (of
+the download), disk (bytes once added), song (the id it has among the songs kept, '' when it is not there))]
+
+- Effect: computer.
+- Returns `DemoSong[]`.
+
+### `song_demo_cancel()`
+
+stops the download; what came stays and is taken up next time: song_state()
+
+- Effect: computer.
+- Returns `SongState`.
+
+### `song_demo_read(id, part)`
+
+for the window: the sound file of the downloaded demo song's part number `part`, in base64
+
+- Effect: computer.
+- Returns `string`.
+- Raises `py.backing_bad_data`, `py.backing_disk`.
+
+### `song_demo_done(id, error='')`
+
+for the window: the demo song was added, or could not be (error); the download is deleted
+
+- Effect: computer.
+- Returns `void`.
+- Raises `py.backing_bad_data`.
+
 ### `separator_info()`
 
 the add-on that splits songs: dict(reason ('' when it runs here, else 'platform' or 'macos'), engine (its
@@ -1420,6 +1453,16 @@ opens in the computer's browser the publisher's statement on the models' licence
 
 - Effect: computer.
 - Returns `null`.
+
+### `song_demo_get(id)`
+
+downloads the demo song in the background, one at a time; the window then adds it to the songs.
+song_state().demo follows it: dict(id, done, total (bytes), state ('running', 'ready' (the window is reading
+it), 'done', 'failed', 'cancelled'), error). song_state()
+
+- Effect: network.
+- Returns `SongState`.
+- Raises `py.backing_demo_busy`.
 
 ### `song_play(on)`
 

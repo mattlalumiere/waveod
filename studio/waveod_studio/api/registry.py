@@ -149,8 +149,9 @@ SUBJECTS = {
     'Backing track': {
         **_plain(LOCAL, 'songs', 'song_open', 'song_info', 'song_begin', 'song_chunk', 'song_end', 'song_delete', 'song_import',
                  'song_import_read', 'song_import_done', 'song_state', 'song_seek', 'song_settings', 'song_parts',
-                 'song_access', 'song_split', 'song_split_cancel', 'separator_info', 'separator_cancel',
-                 'separator_terms'),
+                 'song_access', 'song_split', 'song_split_cancel', 'song_demos', 'song_demo_cancel', 'song_demo_read',
+                 'song_demo_done', 'separator_info', 'separator_cancel', 'separator_terms'),
+        **_plain(NET, 'song_demo_get'),
         **_plain(LIVE, 'song_play', 'song_stop'),
         'separator_install': (NET, ASK, 0, 'Downloads and installs on this computer the tool that splits songs, and a '
                               'model.'),

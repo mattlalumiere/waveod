@@ -618,7 +618,7 @@ export interface LevelPlan { loop: number; window: number; total: number }   // 
 export interface LevelUndo { created: string; count: number }
 
 /** the backing track (waveod_studio/api/backing.py): a song played on the pedal outside its effects */
-export interface SongEntry { id: string; name: string; frames: number; parts: number; bytes: number }
+export interface SongEntry { id: string; name: string; frames: number; parts: number; bytes: number; demo: string }
 export interface SongList { songs: SongEntry[]; total: number }
 export interface SongPart {
   key: string;                // 'drums', 'bass'... or 'file<n>' for a loaded file
@@ -653,7 +653,25 @@ export interface SongState {
   access: boolean;            // other programs may call
   wanted: SongWanted | null;  // a file for the window to read (song_import)
   split: SplitJob | null;     // the split under way or last ended
+  demo: DemoJob | null;       // the demo song on its way or last ended
   notice?: string;            // what a play stopped, in words
+}
+export interface DemoSong {
+  id: string;
+  name: string;
+  bpm: number;
+  seconds: number;
+  parts: string[];            // their keys
+  size: number;               // of the download, bytes
+  disk: number;               // bytes once added
+  song: string;               // its id among the songs kept ('' when not added)
+}
+export interface DemoJob {
+  id: string;                 // the demo song
+  done: number;
+  total: number;
+  state: 'running' | 'ready' | 'done' | 'failed' | 'cancelled';     // ready: downloaded, for the window to read
+  error: string;
 }
 export interface SplitJob {
   id: string;                 // the song
@@ -694,7 +712,7 @@ export interface SeparatorInfo {
 }
 export interface SongSettings { gain_db?: number; region?: [number, number]; repeat?: boolean }
 export interface PartChange { key: string; out?: boolean; gain_db?: number; solo?: boolean }
-export interface SongGroup { name: string; files: { name: string; frames: number }[]; pad: boolean }
+export interface SongGroup { name: string; files: { name: string; frames: number }[]; pad: boolean; demo?: string }
 
 export interface ReampInfo extends ReampState {
   name: string;         // '' when nothing is loaded

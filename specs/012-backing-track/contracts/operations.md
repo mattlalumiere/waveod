@@ -23,6 +23,10 @@ Operations the page calls, in the same style as the rest (`docs/studio_api.md`, 
 | `separator_terms(model?)` | computer | opens the publisher's statement, or the model's page, in the browser |
 | `song_split(id, model?)` | computer | starts the worker (the preferred installed model when none is named); `song_state().split` follows it |
 | `song_split_cancel()` | computer | stops it; the song stays as it was |
+| `song_demos()` | computer | the demo songs that can be downloaded, and which are among the songs kept |
+| `song_demo_get(id)` | network | downloads one, checked against its pinned SHA-256; `song_state().demo` follows it, and the window adds it |
+| `song_demo_cancel()` | computer | stops it; what came is taken up next time |
+| `song_demo_read(id, part)`, `song_demo_done(id, error?)` | computer | the window reads the parts it decodes, and says what became of the song |
 
 Errors are messages from the translation catalogue. `song_split` without the add-on, or `separator_install` without
 `accept`, changes nothing.
@@ -35,7 +39,7 @@ Errors are messages from the translation catalogue. `song_split` without the add
 
 Off unless the person turns it on. Allowed: `songs`, `song_open`, `song_info`, `song_import`, `song_split` (with the add-on already
 installed), `song_split_cancel`, `song_parts`, `song_settings`, `song_state`, `song_play`, `song_stop`, `song_seek`. Everything else is
-refused, `song_delete` and `separator_*` changes included.
+refused, `song_delete`, `song_demo_get` and `separator_*` changes included.
 
 `waveod_studio/client.py`: `connect()` gives an object with one method per allowed operation, with the same names,
 arguments and results. It raises a clear error when Studio is not running or access is off.

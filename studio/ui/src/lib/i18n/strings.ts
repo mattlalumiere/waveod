@@ -557,6 +557,10 @@ export type MsgKey =
   | 'backing.part_guitar'
   | 'backing.part_piano'
   | 'backing.part_other'
+  | 'backing.part_percussion'
+  | 'backing.part_organ'
+  | 'backing.part_strings'
+  | 'backing.part_melody'
   | 'backing.silent'
   | 'backing.note_sound'
   | 'backing.note_amp'
@@ -607,6 +611,20 @@ export type MsgKey =
   | 'backing.step_packages'
   | 'backing.step_model'
   | 'backing.step_check'
+  | 'py.backing_demo_none'
+  | 'py.backing_demo_busy'
+  | 'py.backing_demo_disk'
+  | 'py.backing_demo_download'
+  | 'py.backing_demo_checksum'
+  | 'backing.demos'
+  | 'backing.demos_what'
+  | 'backing.demos_credit'
+  | 'backing.demo_get'
+  | 'backing.demo_get_name'
+  | 'backing.demo_disk'
+  | 'backing.demo_adding'
+  | 'backing.demo_open'
+  | 'backing.demo_open_name'
   | 'common.cancel'
   | 'common.writing'
   | 'common.remove'
@@ -3036,6 +3054,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.part_guitar": "Guitar",
     "backing.part_piano": "Piano",
     "backing.part_other": "Other",
+    "backing.part_percussion": "Percussion",
+    "backing.part_organ": "Organ",
+    "backing.part_strings": "Strings",
+    "backing.part_melody": "Melody",
     "backing.silent": "Every part is left out: silence.",
     "backing.note_sound": "The pedal's Computer's sound setting and its MASTER knob also act on the song. Studio does not change them.",
     "backing.note_amp": "A guitar amplifier makes a whole song sound dull: use headphones or full-range speakers.",
@@ -3086,6 +3108,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.step_packages": "Installing the packages (this takes a while)…",
     "backing.step_model": "Downloading the model…",
     "backing.step_check": "Checking the installation…",
+    "py.backing_demo_none": "There is no such demo song.",
+    "py.backing_demo_busy": "Wait for the demo song on its way, or cancel it.",
+    "py.backing_demo_disk": "Not enough free disk space: {error} needed.",
+    "py.backing_demo_download": "The song could not be downloaded ({error}). Try again: it continues where it stopped.",
+    "py.backing_demo_checksum": "The downloaded song is not the expected one and was not used ({error}).",
+    "backing.demos": "Demo songs",
+    "backing.demos_what": "Songs made for waveod, each with its separate parts: leave out the guitar and play it yourself. Nothing is downloaded until you ask.",
+    "backing.demos_credit": "Piano sampled from the Salamander Grand Piano by Alexander Holm (CC BY 3.0).",
+    "backing.demo_get": "Download ({size})",
+    "backing.demo_get_name": "Download {name}",
+    "backing.demo_disk": "Takes {size} on disk once added",
+    "backing.demo_adding": "Adding…",
+    "backing.demo_open": "Open",
+    "backing.demo_open_name": "Open {name}",
     "common.cancel": "Cancel",
     "common.writing": "Writing…",
     "common.remove": "Remove",
@@ -5514,6 +5550,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.part_guitar": "Guitarra",
     "backing.part_piano": "Piano",
     "backing.part_other": "Outros",
+    "backing.part_percussion": "Percussão",
+    "backing.part_organ": "Órgão",
+    "backing.part_strings": "Cordas",
+    "backing.part_melody": "Melodia",
     "backing.silent": "Todas as partes foram tiradas: silêncio.",
     "backing.note_sound": "A configuração Som do computador do pedal e o botão MASTER também agem sobre a música. O Studio não os altera.",
     "backing.note_amp": "Um amplificador de guitarra deixa a música abafada: use fones ou caixas de faixa completa.",
@@ -5564,6 +5604,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.step_packages": "Instalando os pacotes (demora um pouco)…",
     "backing.step_model": "Baixando o modelo…",
     "backing.step_check": "Conferindo a instalação…",
+    "py.backing_demo_none": "Não existe essa música de demonstração.",
+    "py.backing_demo_busy": "Espere a música de demonstração que está sendo baixada ou cancele-a.",
+    "py.backing_demo_disk": "Não há espaço livre suficiente no disco: são necessários {error}.",
+    "py.backing_demo_download": "Não foi possível baixar a música ({error}). Tente de novo: o download continua de onde parou.",
+    "py.backing_demo_checksum": "A música baixada não é a esperada e não foi usada ({error}).",
+    "backing.demos": "Músicas de demonstração",
+    "backing.demos_what": "Músicas feitas para o waveod, cada uma com suas partes separadas: tire a guitarra e toque você. Nada é baixado até você pedir.",
+    "backing.demos_credit": "Piano com amostras do Salamander Grand Piano, de Alexander Holm (CC BY 3.0).",
+    "backing.demo_get": "Baixar ({size})",
+    "backing.demo_get_name": "Baixar {name}",
+    "backing.demo_disk": "Ocupa {size} no disco depois de adicionada",
+    "backing.demo_adding": "Adicionando…",
+    "backing.demo_open": "Abrir",
+    "backing.demo_open_name": "Abrir {name}",
     "common.cancel": "Cancelar",
     "common.writing": "Gravando…",
     "common.remove": "Remover",
@@ -7992,6 +8046,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.part_guitar": "Guitarra",
     "backing.part_piano": "Piano",
     "backing.part_other": "Otros",
+    "backing.part_percussion": "Percusión",
+    "backing.part_organ": "Órgano",
+    "backing.part_strings": "Cuerdas",
+    "backing.part_melody": "Melodía",
     "backing.silent": "Todas las partes están quitadas: silencio.",
     "backing.note_sound": "El ajuste Sonido del ordenador del pedal y su mando MASTER también actúan sobre la canción. Studio no los cambia.",
     "backing.note_amp": "Un amplificador de guitarra deja apagada la canción: usa auriculares o altavoces de rango completo.",
@@ -8042,6 +8100,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.step_packages": "Instalando los paquetes (tarda un rato)…",
     "backing.step_model": "Descargando el modelo…",
     "backing.step_check": "Comprobando la instalación…",
+    "py.backing_demo_none": "No existe esa canción de demostración.",
+    "py.backing_demo_busy": "Espera a que termine la canción de demostración en curso o cancélala.",
+    "py.backing_demo_disk": "No hay suficiente espacio libre en el disco: se necesitan {error}.",
+    "py.backing_demo_download": "No se pudo descargar la canción ({error}). Inténtalo de nuevo: sigue donde se quedó.",
+    "py.backing_demo_checksum": "La canción descargada no es la esperada y no se ha usado ({error}).",
+    "backing.demos": "Canciones de demostración",
+    "backing.demos_what": "Canciones hechas para waveod, cada una con sus partes separadas: quita la guitarra y tócala tú. No se descarga nada hasta que lo pidas.",
+    "backing.demos_credit": "Piano con muestras del Salamander Grand Piano, de Alexander Holm (CC BY 3.0).",
+    "backing.demo_get": "Descargar ({size})",
+    "backing.demo_get_name": "Descargar {name}",
+    "backing.demo_disk": "Ocupa {size} en el disco una vez añadida",
+    "backing.demo_adding": "Añadiendo…",
+    "backing.demo_open": "Abrir",
+    "backing.demo_open_name": "Abrir {name}",
     "common.cancel": "Cancelar",
     "common.writing": "Escribiendo…",
     "common.remove": "Quitar",
@@ -10470,6 +10542,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.part_guitar": "Gitarre",
     "backing.part_piano": "Klavier",
     "backing.part_other": "Sonstiges",
+    "backing.part_percussion": "Percussion",
+    "backing.part_organ": "Orgel",
+    "backing.part_strings": "Streicher",
+    "backing.part_melody": "Melodie",
     "backing.silent": "Alle Spuren sind weggelassen: Stille.",
     "backing.note_sound": "Die Pedal-Einstellung für den Computerton und der MASTER-Regler wirken auch auf den Song. Studio ändert sie nicht.",
     "backing.note_amp": "Über einen Gitarrenverstärker klingt ein ganzer Song dumpf: Nimm Kopfhörer oder Vollbereichslautsprecher.",
@@ -10520,6 +10596,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.step_packages": "Pakete werden installiert (das dauert etwas)…",
     "backing.step_model": "Modell wird heruntergeladen…",
     "backing.step_check": "Installation wird geprüft…",
+    "py.backing_demo_none": "Diesen Demosong gibt es nicht.",
+    "py.backing_demo_busy": "Warte auf den Demosong, der gerade geladen wird, oder brich ihn ab.",
+    "py.backing_demo_disk": "Nicht genug freier Speicherplatz: {error} nötig.",
+    "py.backing_demo_download": "Der Song konnte nicht geladen werden ({error}). Versuch es erneut: Es geht dort weiter, wo es aufgehört hat.",
+    "py.backing_demo_checksum": "Der geladene Song ist nicht der erwartete und wurde nicht verwendet ({error}).",
+    "backing.demos": "Demosongs",
+    "backing.demos_what": "Songs für waveod, jeder mit einzelnen Spuren: Lass die Gitarre weg und spiel sie selbst. Geladen wird erst, wenn du es willst.",
+    "backing.demos_credit": "Klavier mit Samples des Salamander Grand Piano von Alexander Holm (CC BY 3.0).",
+    "backing.demo_get": "Laden ({size})",
+    "backing.demo_get_name": "{name} laden",
+    "backing.demo_disk": "Belegt nach dem Hinzufügen {size} auf der Festplatte",
+    "backing.demo_adding": "Wird hinzugefügt…",
+    "backing.demo_open": "Öffnen",
+    "backing.demo_open_name": "{name} öffnen",
     "common.cancel": "Abbrechen",
     "common.writing": "Wird geschrieben…",
     "common.remove": "Entfernen",
@@ -12948,6 +13038,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.part_guitar": "Chitarra",
     "backing.part_piano": "Pianoforte",
     "backing.part_other": "Altro",
+    "backing.part_percussion": "Percussioni",
+    "backing.part_organ": "Organo",
+    "backing.part_strings": "Archi",
+    "backing.part_melody": "Melodia",
     "backing.silent": "Tutte le parti sono escluse: silenzio.",
     "backing.note_sound": "Anche l’impostazione Audio del computer del pedale e la manopola MASTER agiscono sul brano. Studio non le modifica.",
     "backing.note_amp": "Un amplificatore per chitarra rende cupo un brano intero: usa cuffie o diffusori a gamma intera.",
@@ -12998,6 +13092,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "backing.step_packages": "Installazione dei pacchetti (ci vuole un po')…",
     "backing.step_model": "Download del modello…",
     "backing.step_check": "Verifica dell'installazione…",
+    "py.backing_demo_none": "Questo brano dimostrativo non esiste.",
+    "py.backing_demo_busy": "Aspetta il brano dimostrativo in arrivo o annullalo.",
+    "py.backing_demo_disk": "Spazio libero su disco insufficiente: servono {error}.",
+    "py.backing_demo_download": "Non è stato possibile scaricare il brano ({error}). Riprova: riprende da dove si era fermato.",
+    "py.backing_demo_checksum": "Il brano scaricato non è quello previsto e non è stato usato ({error}).",
+    "backing.demos": "Brani dimostrativi",
+    "backing.demos_what": "Brani fatti per waveod, ognuno con le sue parti separate: togli la chitarra e suonala tu. Non si scarica nulla finché non lo chiedi.",
+    "backing.demos_credit": "Pianoforte con campioni del Salamander Grand Piano di Alexander Holm (CC BY 3.0).",
+    "backing.demo_get": "Scarica ({size})",
+    "backing.demo_get_name": "Scarica {name}",
+    "backing.demo_disk": "Occupa {size} su disco una volta aggiunto",
+    "backing.demo_adding": "Aggiunta…",
+    "backing.demo_open": "Apri",
+    "backing.demo_open_name": "Apri {name}",
     "common.cancel": "Annulla",
     "common.writing": "Scrittura…",
     "common.remove": "Rimuovi",

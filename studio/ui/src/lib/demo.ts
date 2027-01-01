@@ -15,7 +15,7 @@ import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  Song, SongGroup, SeparatorInfo, SplitJob, SongList, SongSettings, SongState, PartChange,
+  DemoJob, DemoSong, Song, SongGroup, SeparatorInfo, SplitJob, SongList, SongSettings, SongState, PartChange,
   Favorite, Release, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol,
 } from './types';
 import data from './demo.json';
@@ -154,6 +154,17 @@ function demoSong(id: string, name: string, frames: number, parts: { key: string
            parts: parts.map((p) => ({ ...p, out: false, gain_db: 0, solo: false })),
            bytes: frames * 4 * (parts.length + 1) };
 }
+/** backing/demos.json, as far as the demonstration needs it: id, name, BPM, seconds, download, parts */
+const DEMO_SONGS: [string, string, number, number, number, string][] = [
+  ['slow-rock', 'Slow Rock in A minor', 72, 167, 12820616, 'drums bass guitar organ piano'],
+  ['open-road-rock', 'Open Road Rock in A', 126, 136, 8843372, 'drums bass guitar organ'],
+  ['slow-blues', 'Slow Blues in A', 56, 170, 13159023, 'drums bass guitar organ piano'],
+  ['shuffle-blues', 'Shuffle Blues in E', 112, 143, 9959472, 'drums bass guitar organ piano'],
+  ['jump-blues', 'Jump Blues in G', 176, 125, 7980675, 'drums bass guitar piano'],
+  ['salsa-rock', 'Salsa Rock in A minor', 124, 137, 13961535, 'drums percussion bass guitar organ piano'],
+  ['folk-fingerpicking', 'Folk Fingerpicking in G', 104, 136, 8803772, 'drums bass guitar strings'],
+  ['silent-night', 'Silent Night, Rock Ballad', 46, 144, 13294634, 'drums bass guitar piano strings melody'],
+];
 const demoSongs = () => [
   demoSong('demo1', 'Slow blues in A', 44100 * 214,
            ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'].map((key) => ({ key, name: '' }))),
@@ -1686,7 +1697,8 @@ export class DemoBackend implements Backend {
   }
 
   async songs(): Promise<SongList> {
-    const songs = this.bt.songs.map((s) => ({ id: s.id, name: s.name, frames: s.frames, parts: s.parts.length, bytes: s.bytes }));
+    const songs = this.bt.songs.map((s) => ({ id: s.id, name: s.name, frames: s.frames, parts: s.parts.length, bytes: s.bytes,
+                                           demo: this.dem.added.get(s.id) ?? '' }));
     return { songs, total: songs.reduce((n, s) => n + s.bytes, 0) };
   }
   async songOpen(id: string): Promise<Song> {
@@ -1733,7 +1745,7 @@ export class DemoBackend implements Backend {
     const b = this.bt, pos = b.id ? this.btPos() : 0;
     const peak = b.status === 'playing' ? 0.35 + 0.2 * Math.abs(Math.sin(performance.now() / 260)) : 0;
     return { available: true, id: b.id, status: b.status, playing: b.status === 'playing', pos, peak, reason: '',
-             rev: b.rev, access: b.access, wanted: null, split: this.btSplit() };
+             rev: b.rev, access: b.access, wanted: null, split: this.btSplit(), demo: this.btDemo() };
   }
   async songPlay(on: boolean) {
     this.btSong();
@@ -1774,6 +1786,43 @@ export class DemoBackend implements Backend {
     return structuredClone(s);
   }
   async songAccess(on: boolean) { return (this.bt.access = on); }
+
+  // the demo songs, made up: a download takes a few seconds and brings a silent song
+  private dem = { added: new Map<string, string>(), job: null as null | (DemoJob & { at: number }) };
+  async songDemos(): Promise<DemoSong[]> {
+    const have = new Map([...this.dem.added].filter(([id]) => this.bt.songs.some((s) => s.id === id)).map(([id, d]) => [d, id]));
+    return DEMO_SONGS.map(([id, name, bpm, seconds, size, parts]) => ({
+      id, name, bpm, seconds, size, parts: parts.split(' '), disk: seconds * 176400 * (parts.split(' ').length + 1), song: have.get(id) ?? '',
+    }));
+  }
+  async songDemoGet(id: string) {
+    const d = (await this.songDemos()).find((x) => x.id === id);
+    if (!d) throw new Error(t('py.backing_demo_none'));
+    this.dem.job = { id, done: 0, total: d.size, state: 'running', error: '', at: performance.now() };
+    return this.songState();
+  }
+  async songDemoCancel() {
+    if (this.dem.job?.state === 'running') this.dem.job.state = 'cancelled';
+    return this.songState();
+  }
+  async songDemoRead() { return ''; }
+  async songDemoDone() {}
+  private btDemo(): DemoJob | null {
+    const j = this.dem.job;
+    if (!j) return null;
+    if (j.state === 'running') {
+      const k = Math.min(1, (performance.now() - j.at) / 3000);
+      j.done = Math.round(j.total * k);
+      const d = DEMO_SONGS.find((x) => x[0] === j.id);
+      if (k === 1 && d) {
+        const song = demoSong(`get${++this.bt.rev}`, d[1], d[3] * 44100, d[5].split(' ').map((key) => ({ key, name: '' })));
+        this.bt.songs.push(song);
+        this.dem.added.set(song.id, j.id);
+        j.state = 'done';
+      }
+    }
+    return { id: j.id, done: j.done, total: j.total, state: j.state, error: j.error };
+  }
 
   // the separation tool, made up: installing and splitting take a few seconds and do nothing
   private sep = { runtime: false, models: new Set<string>(), job: null as null | { model: string; at: number },

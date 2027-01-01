@@ -51,6 +51,19 @@ these files; they come from their publishers (versions pinned in `studio/waveod_
 | `lameenc` (with LAME), a dependency of Demucs that splitting does not use | PyPI | LGPL |
 | Model files `htdemucs_6s`, `htdemucs` | huggingface.co/adefossez | **not clear**: the author says so, and that the six-part weights are probably CC BY-NC ([statement](https://github.com/adefossez/demucs#license)) |
 
+## Heard in the backing track's demo songs, not included
+
+The demo songs were made for waveod and are downloaded one at a time on request. No sample is distributed by itself; the
+songs were recorded with these:
+
+| Part | From | Licence |
+|---|---|---|
+| Piano | Salamander Grand Piano V3 by Alexander Holm | CC BY 3.0 (credited in the app beside the songs) |
+| Drums, electric and acoustic guitar, bass guitar, upright bass | Karoryfer Samples (Big Rusty Drums, Black And Green Guitars, Shinyguitar, Pastabass, Meatbass) | CC0 1.0 |
+| Percussion | Versilian Community Sample Library | CC0 1.0 |
+| Strings | VSCO 2 Community Edition | CC0 1.0 |
+| "Silent Night" (Franz Xaver Gruber, 1818) | the melody | public domain |
+
 ## In fwports' download
 
 `tools/package_fwports.py` puts these in the app (`fwports-vX.Y.Z-windows.zip`, `-macos.zip`), each under its own

@@ -234,6 +234,8 @@ Someone writes a script, or uses their own assistant app, that loads a song, lea
 
 **Everywhere**
 
+- **FR-025**: Studio MUST offer demo songs made for waveod, with their parts separate, each downloaded only when the
+  person asks and checked before use. Studio's own download carries none of them. Other programs cannot start one.
 - **FR-017**: It MUST work the same on Windows and macOS. Where the separation tool cannot run, everything else does.
 - **FR-018**: Every text MUST be in the translation catalogue, in all of Studio's languages.
 - **FR-019**: Tests MUST run without a pedal, without the tool and without a real song, and never play to a pedal that
